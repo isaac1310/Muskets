@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(root,'game/musket-crown.html'),'utf8');
 let js=html.split('<script>')[1].split('</script>')[0];
 js=js.replace('/*__TEST__*/','globalThis.__t={get S(){return S},set S(v){S=v},get M(){return M},set M(v){M=v},UI,liveBattle,get BV(){return BV},get terrainPending(){return battleTerrainPending},startBattleArt,get queuedArt(){return battleArtQueue.length},newGame,endTurn,aiTurn,answer,willing,fitness,learnFromGame,pickGenome,owned,land};UI.headless=true;');
 const noop=new Proxy(function(){},{get:(t,k)=>k==='globalAlpha'?(t[k]??1):k==='measureText'?()=>({width:1}):noop,apply:()=>noop});
-const els={};const el=id=>els[id]||(els[id]={id,innerHTML:'',textContent:'',hidden:true,style:{},dataset:{},disabled:false,clientWidth:400,clientHeight:700,parentElement:{clientWidth:400,clientHeight:700},classList:{add(){},remove(){},toggle(){}},setAttribute(){},value:'gold',addEventListener(){},getContext:()=>noop,getBoundingClientRect:()=>({left:0,top:0})});
+const els={};const el=id=>els[id]||(els[id]={id,innerHTML:'',textContent:'',hidden:true,style:{},dataset:{},disabled:false,clientWidth:400,clientHeight:700,parentElement:{clientWidth:400,clientHeight:700},classList:{add(){},remove(){},toggle(){},contains:()=>false},setAttribute(){},value:'gold',addEventListener(){},getContext:()=>noop,getBoundingClientRect:()=>({left:0,top:0})});
 const store={};
 global.document={getElementById:el,addEventListener(){},createElement:()=>el('x'+Math.random())};
 global.window={};global.location={hash:"",protocol:"file:"};global.innerWidth=400;global.innerHeight=800;global.devicePixelRatio=1;global.addEventListener=()=>{};global.requestAnimationFrame=()=>{};global.performance={now:()=>Date.now()};

@@ -35,6 +35,8 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline
 .btn.brass{background:var(--brass);color:var(--brass-ink);border-color:var(--brass);font-weight:700}
 .btn.red{border-color:var(--danger);color:var(--danger)}
 .btn.sm{padding:5px 8px;font-size:12px}
+/* Fingers, not mouse pointers: every button is at least 42px on touch screens. */
+@media (pointer:coarse){.btn,.btn.sm,.opt,select,summary{min-height:42px}.btn.sm{min-width:42px;padding:6px 10px;font-size:13px}}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #mapwrap{flex:none;overflow:auto;max-width:100%;border-radius:3px;-webkit-overflow-scrolling:touch}
 #mapbox{position:relative;width:max-content;margin:0 auto}
@@ -119,32 +121,50 @@ canvas{display:block;touch-action:manipulation}
 .hmenu .btn{background:rgba(26,21,16,.82);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:12px 14px;font-family:var(--f-display);font-size:19px;text-align:left;border-color:rgba(207,169,94,.45)}
 .hmenu .btn.brass{background:var(--brass);color:var(--brass-ink)}
 .hmenu .btn small{display:block;font-family:var(--f-ui);font-size:11.5px;opacity:.75;margin-top:2px}
-/* battle */
-@media(min-width:1000px){#battle{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}#battle[hidden]{display:none!important}.bhead{grid-column:1/-1}.bfield{grid-column:1;grid-row:2}.bctl{grid-column:2;grid-row:2;max-height:100%!important;justify-content:center}.bctl .row{gap:6px}}
-
-#battle{position:fixed;inset:0;background:var(--table);z-index:20;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(8px + env(safe-area-inset-bottom,0px));gap:6px;box-sizing:border-box}
-.bhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
-.btitle{font-family:var(--f-display);font-size:24px;color:var(--brass);line-height:1}
-.bsub{font-family:var(--f-body);font-style:italic;font-size:12.5px;color:var(--muted)}
-#bnotice{font-size:13px;color:var(--brass);min-height:2.5em;max-width:650px;line-height:1.25;padding-top:4px}
-.bstat{display:flex;gap:10px;font-variant-numeric:tabular-nums;font-size:13px}
-.bstat span{display:flex;align-items:center;gap:5px}
-.bfield{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
-#bcv{border:1px solid var(--line);border-radius:3px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
-.bctl{display:flex;flex-direction:column;gap:3px;align-items:center;max-height:42vh;overflow-y:auto;flex-shrink:0;width:100%}
-.bctl .btn.sm{padding:8px 10px;font-size:13px;min-height:40px}
+/* battle: the field fills the screen and never changes size; bars around it have fixed heights */
+#battle{position:fixed;inset:0;background:var(--table);z-index:20;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;height:52px;padding:0 12px;box-sizing:border-box;border-bottom:1px solid var(--line);background:linear-gradient(#201a13,#171b17)}
+.btitle{font-family:var(--f-display);font-size:19px;color:var(--brass);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsub{font-family:var(--f-body);font-style:italic;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bstat{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-variant-numeric:tabular-nums;font-size:12.5px}
+.bstat span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.bstat span:last-child{justify-content:flex-end}
+.tug{grid-column:1/-1;display:flex;height:9px;border-radius:5px;overflow:hidden;border:1px solid #000;box-shadow:0 0 0 1px var(--brass)}
+.tug i{display:block;height:100%;transition:width .35s ease-out}
+.tug i+i{box-shadow:-2px 0 0 #f7e6b5}
+.bfield{min-width:0;min-height:0;position:relative;overflow:hidden}
+#bcv{position:absolute;left:0;top:0;-webkit-user-select:none;user-select:none}
+#battle.is-paused .bfield::after{content:'Paused · give orders, then Resume';position:absolute;inset:auto 0 0;padding:6px;text-align:center;font-size:13px;color:#f3d58a;background:rgba(20,18,14,.82);pointer-events:none}
+#bnotice{position:absolute;left:10px;right:10px;top:54px;margin:0 auto;z-index:2;width:fit-content;max-width:460px;padding:6px 14px;border-radius:4px;background:rgba(24,19,13,.84);border:1px solid rgba(207,169,94,.6);color:#f3e3b8;font-family:var(--f-body);font-size:13.5px;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#bnotice.on{opacity:1}
+#bzoom{position:absolute;top:8px;right:8px;z-index:2;display:flex;gap:6px}
+#bzoom .btn{background:rgba(26,21,16,.78);min-width:40px;min-height:38px}
+#bzoom .btn.brass{background:var(--brass)}
+#bexpand,#borders{display:none}
+.bbar{display:grid;gap:6px;padding:7px 8px 0;background:var(--table);border-top:1px solid var(--line);min-height:103px;box-sizing:border-box}
+.bbar:empty,.bquick:empty{display:none}
+.bwho,.bwhat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.bbar .btn,.bquick .btn{min-height:45px;padding:4px 3px;font-size:13.5px;white-space:nowrap;touch-action:manipulation}
+.bwhat .btn{font-family:var(--f-display);font-size:16.5px;border-color:#7b6138;background:linear-gradient(#3b2f21,#2b2219)}
+.bwhat .btn.brass,.bcard.brass{background:var(--brass);color:var(--brass-ink)}
+.bcard{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px}
+.bcard small{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.bcard i{position:absolute;left:0;bottom:0;height:4px;transition:width .3s}
+.bquick{display:flex;gap:6px;padding:6px 8px 8px;background:var(--table)}
+.bquick .btn{flex:1 1 0;min-width:0}
+.bquick .btn[data-act="bspeed"]{flex:.6 1 0;min-width:44px}
+/* detailed orders: a sheet over the field, so opening it never moves the map */
+.bctl{display:none;position:absolute;inset:auto 0 0;z-index:3;max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 12px;box-sizing:border-box;background:rgba(22,24,20,.96);border-top:1px solid var(--brass);flex-direction:column;gap:3px;align-items:center;-webkit-overflow-scrolling:touch}
+#battle.sheet-open .bctl{display:flex}
+.bctl .btn.sm{padding:8px 10px;font-size:13px;min-height:44px}
 .bctl .row{justify-content:center}
-.bquick{display:flex;gap:6px;justify-content:center;flex-shrink:0;padding:5px 0;background:var(--table);z-index:3}
-.bquick .btn{min-height:44px;flex:1;max-width:190px;font-size:13px}
 .battle-advice{font-size:12px;line-height:1.4;color:var(--brass);padding:2px 6px;text-align:center;max-width:620px}
 .context-help{border-left:3px solid var(--brass);padding:8px 10px;background:var(--walnut-2);display:flex;flex-direction:column;gap:6px}
 .context-help .btn{align-self:flex-start;min-height:40px}
 summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-height:1.4}
 .service-history .note{margin-top:10px}.service-history small{line-height:1.5;color:var(--muted)}
 #recovery{border:1px solid var(--brass);padding:8px;margin-bottom:6px;font-size:13px;line-height:1.4;max-height:18vh;overflow:auto}
-#bres{max-height:90%;overflow-y:auto;z-index:4}
-@media(min-width:1000px){#battle{grid-template-rows:auto minmax(0,1fr) auto}.bquick{grid-column:1/-1;grid-row:3}}
-@media(max-width:599px){#battle{padding-left:8px;padding-right:8px}.bctl{max-height:36vh}.bctl .btn.sm{min-height:44px;padding:7px 9px}.btitle{font-size:21px}.bhead{gap:4px}#bnotice{min-height:0;font-size:12px;max-height:3.5em;overflow:hidden}.bquick .btn{padding:7px 5px}}
+#bres{position:absolute;inset:0;margin:auto;width:calc(100% - 24px);max-width:380px;height:fit-content;max-height:92%;overflow-y:auto;z-index:5}
 .bctl .lbl{min-width:0;text-align:left}
 .order-section{width:100%;box-sizing:border-box;padding:8px 6px;border-top:1px solid var(--line)}
 .order-section .order-section{padding:6px 0;border:0}
@@ -157,13 +177,18 @@ summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-heig
 .border-option small{font-size:11px;font-weight:400;line-height:1.3;margin-top:4px;opacity:.85}
 .bctl>.bsel{padding:5px 6px;text-align:left;align-self:stretch}
 .bsel{font-size:12.5px;color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
-#bzoom{position:absolute;top:6px;right:6px;z-index:2;display:flex;gap:4px}
-#bzoom .btn{background:rgba(26,21,16,.82);min-width:34px}
-#bzoom .btn.brass{background:var(--brass)}
-#bexpand,#borders{display:none}
-@media(min-width:1000px){#bexpand{display:block}#battle.expanded{grid-template-columns:minmax(0,1fr)}#battle.expanded .bfield{grid-column:1/-1}#battle.expanded .bctl{display:none}#battle.expanded #borders{display:block}#battle.expanded.orders-open .bctl{display:flex;position:absolute;right:22px;top:132px;bottom:75px;width:300px;max-height:calc(100% - 210px)!important;background:var(--table);border:1px solid var(--line);padding:10px;z-index:4;justify-content:flex-start;box-shadow:0 8px 25px #0009}#bzoom{flex-wrap:wrap}}
-
-#bres{position:absolute;inset:auto 0;margin:auto;max-width:360px}
+@media(min-width:860px){
+  .bhead{height:58px;padding:0 18px;grid-template-columns:minmax(0,1fr) 380px}.btitle{font-size:24px}
+  .bbar,.bquick{padding-inline:max(18px,calc(50% - 420px))}
+  .bctl{inset:0 0 0 auto;width:340px;max-height:none;border-top:0;border-left:1px solid var(--brass)}
+  #battle.sheet-open #bzoom{right:350px}
+}
+/* short landscape phones: controls move beside the field */
+@media(max-height:520px) and (orientation:landscape){
+  #battle{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:44px minmax(0,1fr) auto;padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+  .bhead{grid-column:1/-1;height:44px}.bfield{grid-row:2/4}.bbar{grid-column:2;grid-row:2;align-content:start;padding:7px 8px}.bquick{grid-column:2;grid-row:3;flex-wrap:wrap;padding:6px 8px}
+  .bquick .btn{flex:1 1 28%}.bwhat{grid-auto-flow:row;grid-template-columns:1fr 1fr}.bbar .btn,.bquick .btn{min-height:40px}.bctl{max-height:100%;width:auto}#battle.sheet-open #bzoom{right:8px}
+}
 @media (min-width:860px){ main{flex-direction:row;align-items:stretch} #mapwrap{align-self:flex-start;max-height:calc(100vh - 150px)} #desk{max-width:400px} }
 @media (prefers-reduced-motion:no-preference){ #toast{animation:rise .25s ease-out} @keyframes rise{from{transform:translate(-50%,8px);opacity:.3}} }
 </style>
@@ -195,9 +220,9 @@ summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-heig
   <p class="hver" id="hver"></p>
 </div></div>
 <div id="battle" role="dialog" aria-modal="true" aria-labelledby="btitle" hidden>
-  <div class="bhead"><div><div class="btitle" id="btitle"></div><div class="bsub" id="bsub"></div><div id="bnotice" role="status" aria-live="polite">Give orders to your selected troops</div></div><div class="bstat" id="bstat"></div></div>
-  <div class="bfield"><div id="bzoom"><button class="btn sm" data-act="bexpand" id="bexpand" aria-pressed="false">Expand battlefield</button><button class="btn sm" data-act="borders" id="borders" aria-expanded="false" aria-controls="bctl">Show orders</button><button class="btn sm" data-act="bz" data-v="in" aria-label="Zoom in">+</button><button class="btn sm" data-act="bz" data-v="out" aria-label="Zoom out">−</button><button class="btn sm" data-act="bz" data-v="fort" id="bzfort" hidden>View fort</button><button class="btn sm" data-act="bz" data-v="auto" id="bzauto">Follow</button></div><canvas id="bcv" aria-label="Battlefield. Tap one of your units to command it."></canvas><div class="card" id="bres" role="dialog" aria-modal="true" aria-label="Battle result" hidden></div></div>
-  <div class="bctl" id="bctl"></div>
+  <div class="bhead"><div><div class="btitle" id="btitle"></div><div class="bsub" id="bsub"></div></div><div class="bstat" id="bstat"></div></div>
+  <div class="bfield"><div id="bnotice" role="status" aria-live="polite"></div><div id="bzoom"><button class="btn sm" data-act="bexpand" id="bexpand" aria-pressed="false">Expand battlefield</button><button class="btn sm" data-act="borders" id="borders" aria-expanded="false" aria-controls="bctl">Show orders</button><button class="btn sm" data-act="bz" data-v="in" aria-label="Zoom in">+</button><button class="btn sm" data-act="bz" data-v="out" aria-label="Zoom out">−</button><button class="btn sm" data-act="bz" data-v="fort" id="bzfort" hidden>View fort</button><button class="btn sm" data-act="bz" data-v="auto" id="bzauto">Follow</button></div><canvas id="bcv" aria-label="Battlefield. Tap one of your units to command it."></canvas><div class="card" id="bres" role="dialog" aria-modal="true" aria-label="Battle result" hidden></div><div class="bctl" id="bctl"></div></div>
+  <div class="bbar" id="bbar"></div>
   <div class="bquick" id="bquick"></div>
 </div>
 <div id="modal" role="dialog" aria-modal="true" aria-label="Campaign options" hidden><div class="card" id="card" tabindex="-1"></div></div>

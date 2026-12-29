@@ -195,7 +195,7 @@ One resource, **gold**, plus **people** (needed to recruit) and **popularity**.
 - **Wavering**: below 30 a unit fights at 60%.
 - **Breaking**: below 8 it runs. It rallies above 45, helped by its flag, its drum and its general.
 - **Rout**: an army whose steady strength drops below 35% routs.
-- **Time limit**: after 600 simulation seconds, the army retaining the larger fraction of its original steady strength holds the field; ties favour defenders.
+- **Time limit**: after 240 simulation seconds, the army retaining the larger fraction of its original steady strength holds the field; ties favour defenders.
 
 ### Historical balance (before the 15 October fixes)
 
@@ -443,3 +443,16 @@ Forest cover regions are shared by rendering and simulation; hill cover matches 
 Campaign presentation interpolates friendly arrivals without delaying state changes. Completion feedback waits behind reports and season processing, honours reduced motion and clears on a new campaign. All overlays have focus isolation, keyboard containment and focus restoration.
 
 See the sweep report for the current paired-seed balance results and cost comparisons. These supersede older unseeded diagnostic tables; human playtesting remains necessary.
+
+## Phone-first battle facelift, version 1.6.0 (29 December 2026)
+
+This section supersedes the older battle numbers and layout notes above.
+
+- **Pace**: normal play advances 1.05 simulation seconds per real second. Opening lines stand about 260 paces apart, so the first volley comes at about 15 seconds, and field battles end after roughly 45 to 75 seconds. Sieges take about 50 to 85.
+- **Numbers**: infantry 7.5, cavalry 21, guns 9 and howitzers 11 paces per second. Reloads are 5.2 (infantry), 5.4 (field guns) and 9.5 (howitzers). Musket hit chance .105, canister .5, melee .25, time limit 240 seconds. Lines close with the bayonet at a varying moment between 38 and 66 seconds.
+- **Orders**: `#bbar` holds the arms and four large orders; `#bquick` holds pause, speed, volley, rally and more. **Volley!** fires every loaded line in range at once, then needs 16 seconds. Retreat needs a second tap.
+- **Deployment**: guns stand behind the first line, horse and general behind the last one. A city garrison forms inside its walls.
+- **Layout**: the field always fills its panel at a fixed size, notices float over it, and detailed orders open as a sheet. Only selected troops move on a drag; any other drag moves the map.
+- **Scale**: foot soldiers are about 17 units tall, riders 22, cottages 40, townhouses 54, walls 21 to 31, towers 30 to 46. `WALL_H`, `FOOT_SCALE` and `HORSE_SCALE` hold these.
+- **Walls**: `wallPlan` lays out each fortification once; `drawWall`, `drawTower` and `drawGate` draw lit faces, walkways and battlements, and read the damage live.
+- **Sound**: `BANK` in `sound.part.js` computes the recordings on the device when sound starts. The older live synthesizer stands in until they are ready. Sounds follow the camera, and audio stops when the page is hidden.
