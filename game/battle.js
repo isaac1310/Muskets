@@ -319,10 +319,42 @@ function moveToward(B,r,tx,ty,sp,dt,stop){
   if(walled&&inside(B,nx,ny)!==inside(B,r.x,r.y)&&!nearBreach(B,nx,ny,16)&&!(r.side===1&&r.wallPost!=null&&r.wallEntry&&Math.hypot(nx-r.wallEntry.x,ny-r.wallEntry.y)<20)){r.atWall=true;return false}
   r.x=nx;r.y=ny;r.moving=true;return false}
 function strike(B,a,b,dt){
-  const fm=flankMult(a,b),rate=eff(B,a)*BT.melee*dt*(MELEE[a.type]?.[b.type]??(b.type==='gen'?1.2:.4))*fm*Math.sqrt(cover(B,b))*bayonetMeleeFactor(B,a,b);
+  const fm=flankMult(a,b),rate=eff(B,a)*BT.melee*dt*(a.shockT>B.t?(isFoot(b.type)&&bayonetBraced(B,b)?1.15:2.4):1)*(MELEE[a.type]?.[b.type]??(b.type==='gen'?1.2:.4))*fm*Math.sqrt(cover(B,b))*bayonetMeleeFactor(B,a,b);
   if(isHorse(a.type)&&bayonetBraced(B,b)&&flankMult(a,b)===1)battleInsight(B,`bayonet-brace-${b.id}`,`${formationName(b)} met cavalry frontally with fixed bayonets: 40% fewer cavalry melee hits while the line held.`,3);
   for(const m of a.men)if(operational(m)&&Math.random()<rate){const v=attackVictim(B,a,b,28,true);if(v){kill(B,v,fm,{reg:a,kind:'melee',flank:fm});if(B.fx&&Math.random()<.3)B.fx.spark(v.x,v.y)}}
 }
+const manHash=(m,k)=>{const x=Math.sin((m.ox||0)*12.9898+(m.rank||0)*78.233+k*37.719+(m.reg?.id||0)*4.1)*43758.5453;return x-Math.floor(x)};
+// Every frightened man picks his own moment, speed and path; nobody runs in formation.
+function runAway(B,r,m,dt){
+  if(m.fleeT==null){m.fleeT=0;m.fleeWait=manHash(m,1)*(r.broken?.75:.95);m.dropAt3=manHash(m,8)<.62?m.fleeWait+manHash(m,9)*1.6:1e9}
+  m.fleeT+=dt;const t=m.fleeT-m.fleeWait;if(t<=0)return;
+  const back=r.side===0?1:-1,horse=isHorse(r.type)||r.type==='gen',gun=isGun(r.type)&&!m.role,top=(gun?13:horse?42:25)*(.8+manHash(m,2)*.45),
+    stumble=!horse&&!gun&&Math.sin(t*1.7+manHash(m,6)*40)>.975?.35:1,go=top*Math.min(1,t*1.9)*stumble,
+    a=gun?0:(manHash(m,4)-.5)*1.25+Math.sin(t*(1.1+manHash(m,7))+manHash(m,5)*6.3)*.3;
+  m.x=Math.max(-14,Math.min(FW+14,m.x+Math.sin(a)*go*dt));
+  if(back>0?m.y<FH+30:m.y>-40)m.y+=back*Math.cos(a)*go*dt}
+// Rallied men walk back to a new line where most of them stopped.
+function gatherMen(r){const live=r.men.filter(m=>m.alive);if(live.length){r.x=clamp(live.reduce((n,m)=>n+m.x,0)/live.length,20,FW-20);r.y=clamp(live.reduce((n,m)=>n+m.y,0)/live.length,14,FH-14)}
+  for(const m of r.men)m.fleeT=null;r.formT=0;r.formProgress=0;r.forming=isFoot(r.type)&&!!r.form}
+// The shock of a charge that arrives at the gallop.
+function chargeHit(B,r,tg){
+  const d=Math.hypot(tg.x-r.x,tg.y-r.y)||1,dx=(tg.x-r.x)/d,dy=(tg.y-r.y)/d,force=r.rush||0;r.struck=true;r.rush=0;if(force>=.5)r.shockT=B.t+4;if(force<.5||tg.type==='gen')return;
+  const firm=bayonetBraced(B,tg)&&flankMult(r,tg)===1;
+  for(const m of tg.men){if(!m.alive||isGun(tg.type)&&!m.role)continue;const near=1-Math.min(1,Math.max(0,((m.x-tg.x)*dx+(m.y-tg.y)*dy)+14)/34);if(near<=0)continue;m.hitT=B.t;m.hitDX=dx*2;m.hitDY=dy*2;const push=(firm?2:7)*near*(.5+manHash(m,2));m.x+=dx*push+(manHash(m,4)-.5)*push;m.y+=dy*push}
+  if(!firm){tg.mor-=22;const hits=Math.min(12,Math.round(r.n/3));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
+  if(B.fx&&B.fx.chargeHit)B.fx.chargeHit(r,tg,(r.x+tg.x)/2,(r.y+tg.y)/2,dx,dy)}
+// Horsemen never ride through their own infantry: they stream round the nearer wing in a narrow column,
+// pass the front line, spread out again and wheel into the enemy.
+function roundTheWing(B,r,tg,dt){
+  if(B.fortKind||r.laneDone)return false;const back=r.side===0?1:-1,own=B.regs.filter(o=>o.side===r.side&&o.n&&isFoot(o.type)&&!o.broken&&!o.routing);
+  let lo=1e9,hi=-1e9,front=null;for(const o of own){if((r.y-o.y)*back<-14)front=front??o.y;for(const m of o.men)if(m.alive){lo=Math.min(lo,m.x);hi=Math.max(hi,m.x)}front=front==null?o.y:back>0?Math.min(front,o.y):Math.max(front,o.y)}
+  if(!own.length||(r.y-front)*back<-16){r.laneDone=true;r.lane=0;return false}
+  if(!r.lane){if(!own.some(o=>(r.y-o.y)*back>0&&Math.abs(o.x-r.x)<78)){r.laneDone=true;return false}
+    const mates=B.regs.filter(o=>o!==r&&o.side===r.side&&o.lane).map(o=>o.lane);r.lane=Math.abs(r.x-200)<24?(mates.filter(k=>k<0).length>mates.filter(k=>k>0).length?1:-1):r.x<200?-1:1}
+  const x=r.lane<0?Math.max(9,lo-24):Math.min(FW-9,hi+24),aside=Math.abs(r.x-x)>12,behind=own.some(o=>(r.y-o.y)*back>0&&(r.y-o.y)*back<44&&Math.abs(o.x-r.x)<80);
+  r.laneT=B.t;r.rush=Math.min(.8,(r.rush||0)+dt/1.6);moveToward(B,r,x,aside&&behind?r.y+back*4:front-back*30,BT.cavSpeed*(r.type==='hus'?1.15:1)*(.8+1.1*r.rush),dt,2);return true}
+// Walk, trot, gallop: a charge gathers speed and goes flat out for the last hundred paces.
+function chargeSpeed(r,d,dt){r.rush=Math.min(1,(r.rush||0)+dt/3);if(d>60)r.struck=false;return BT.cavSpeed*(r.type==='hus'?1.2:1)*(.62+.5*r.rush+(d<105?.8*r.rush:0))}
 function melee(B,r,tg,dt){
   if(B.fortKind&&inside(B,r.x,r.y)!==inside(B,tg.x,tg.y)){
     // Find the wall between the formation anchors. Close range alone cannot bypass it.
@@ -333,7 +365,7 @@ function melee(B,r,tg,dt){
   const key=r.id<tg.id?r.id+'-'+tg.id:tg.id+'-'+r.id;if(B.pairs.has(key))return true;B.pairs.add(key);r.melee=tg.melee=true;
   if(isFoot(r.type))r.bayonet=true;if(isFoot(tg.type))tg.bayonet=true;r.dug=tg.dug=false;strike(B,r,tg,dt);strike(B,tg,r,dt);return true}
 function volley(B,r,tg,d,range,base,ranks,only){
-  const fm=flankMult(r,tg),p=eff(B,r)*base*(1.6-d/range)*cover(B,tg)*fm*(isHorse(tg.type)&&isFoot(r.type)?1.6:1)*(isGun(tg.type)?.3:1)*(r.type==='mil'?.38:1)*(personnelTarget(r)?.75:1);
+  const fm=flankMult(r,tg),p=eff(B,r)*base*(1.6-d/range)*cover(B,tg)*fm*(isHorse(tg.type)&&isFoot(r.type)?1.25:1)*(isGun(tg.type)?.3:1)*(r.type==='mil'?.38:1)*(personnelTarget(r)?.75:1);
   let k=0;for(const m of r.men){if(!m.alive||m.rank>ranks||(only!=null&&m.rank!==only))continue;m.shotT=B.t;if(B.fx)B.fx.shot(m,r.side,k++%2===0);if(Math.random()<p){const v=attackVictim(B,r,tg,range);if(v)kill(B,v,fm,{reg:r,kind:'musket',flank:fm})}}
   if(k&&B.fx&&B.fx.volley)B.fx.volley(r,k);
   r.fat=Math.min(100,r.fat+2);r.fired=true;if(isFoot(r.type))B.lastVolley=B.t;
@@ -389,10 +421,10 @@ function horse(B,r,tg,d,dt){
     o='charge';
   }
   if(o==='wait'){r.mode='wait';return}
-  if(o==='charge'){r.mode='charge';if(d<20){melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,BT.cavSpeed*(r.type==='hus'?1.2:1),dt,16);return}
+  if(o==='charge'){r.mode='charge';if(d>=20&&roundTheWing(B,r,tg,dt))return;if(d<20){if(!r.struck)chargeHit(B,r,tg);melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,chargeSpeed(r,d,dt),dt,16);return}
   if(o==='flank'){if(!r.flanked){r.mode='wait';if(!r.flankPoint||r.flankTarget!==tg.id){const w=waypoint(r,tg,100);r.flankPoint={x:w.x,y:(r.y+tg.y)/2};r.flankTarget=tg.id}
       if(moveToward(B,r,r.flankPoint.x,r.flankPoint.y,BT.cavSpeed*2.1,dt,12)||Math.hypot(r.x-r.flankPoint.x,r.y-r.flankPoint.y)<12.1)r.flanked=true;return}
-    r.mode='charge';if(d<20){melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,BT.cavSpeed*(r.type==='hus'?1.2:1),dt,16);return}
+    r.mode='charge';if(d<20){if(!r.struck)chargeHit(B,r,tg);melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,chargeSpeed(r,d,dt),dt,16);return}
   if(o==='shoot'){r.mode='wait';const R=firingRange(r);
     if(d<24&&melee(B,r,tg,dt))return;
     if(d>R*.9)moveToward(B,r,tg.x,tg.y,BT.cavSpeed*.5,dt,R*.8);
@@ -512,7 +544,7 @@ function stepBattle(B,dt){
   for(const r of B.regs){if(r.focusMan&&!personnelTarget(r)){r.focusMan=null;r.forced=null;r.target=null;r.retarget=0}r.moving=false;r.melee=false;r.fired=false;r.atWall=false;r.bayonet=r.bayonet&&r.n>0&&ordOf(B,r)!=='hold'&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<70}
   for(const r of B.regs){if(!r.n)continue;const back=r.side===0?1:-1;
     if(r.fixUntil&&(r.broken||B.routing===r.side))r.fixUntil=0;
-    if(B.routing===r.side){leaveWallPost(r);r.y+=back*22*dt;r.moving=true;continue}
+    if(B.routing===r.side){leaveWallPost(r);if(r.y>10&&r.y<FH-10)r.y+=back*22*dt;r.moving=true;continue}
     const G=inAura(B,r);
     if(r.drummer?.alive&&!r.broken&&r.drumUntil>B.t-dt){const gain=Math.max(0,Math.min(100-r.mor,2*(Math.min(B.t,r.drumUntil)-(B.t-dt))));r.mor+=gain;r.drumGained+=gain}
     finishDrumRally(B,r);
@@ -522,9 +554,9 @@ function stepBattle(B,dt){
       let sx=0,sy=0,k=0;for(const o of B.regs)if(o.side===r.side&&o.n&&!o.broken&&o.type!=='gen'&&!isHorse(o.type)){sx+=o.x;sy+=o.y;k++}
       if(k)moveToward(B,r,sx/k,sy/k+48*back,20,dt,4);continue}
     if(!r.warned&&r.mor<30){r.warned=true;battleInsight(B,`wavering-${r.id}`,`${formationName(r)} fell below 30 morale: fighting efficiency reduced by 40%.`,2)}
-    if(!r.broken&&r.mor<8){r.broken=true;leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} broke below 8 morale and stopped contributing steady combat strength.`,4)}
+    if(!r.broken&&r.mor<8){r.broken=true;if(B.fx&&B.fx.panic)B.fx.panic(r);leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} broke below 8 morale and stopped contributing steady combat strength.`,4)}
     if(r.fixUntil&&r.broken)r.fixUntil=0;
-    if(r.broken){if(r.mor>45){r.broken=false;if(B.fx)B.fx.banner(`${r.label} regains its courage!`)}else{if(r.y>10&&r.y<FH-10)r.y+=back*20*dt;r.moving=true;continue}}
+    if(r.broken){if(r.mor>45){r.broken=false;gatherMen(r);if(B.fx)B.fx.banner(`${r.label} regains its courage!`)}else{if(r.y>10&&r.y<FH-10)r.y+=back*20*dt;r.moving=true;continue}}
     if(!r.target||!r.target.n||(r.retarget-=dt)<=0||(r.forced&&r.target!==r.forced)){r.target=pickTarget(B,r);r.retarget=1.5}
     const tg=r.target;if(!tg)continue;
     const d=Math.hypot(tg.x-r.x,tg.y-r.y);
@@ -549,9 +581,12 @@ function stepBattle(B,dt){
     const load=r.melee?10:r.moving?(isHorse(r.type)&&r.mode==='charge'?6:r.bayonet?4:1.2):r.fired?.3:-3;
     r.fat=clamp(r.fat+load*dt,0,100);
     if(r.type!=='gen'&&r.fat>=60&&(r.melee||r.fired))battleInsight(B,`fatigue-${r.id}`,`${formationName(r)} fought with high fatigue: fighting efficiency was reduced by ${Math.round(r.fat*.4)}% at that moment. Resting out of melee restores fatigue.`,3);
+    const flight=(r.broken||B.routing===r.side)&&r.moving&&!B.done,rush=isHorse(r.type)&&r.mode==='charge'?r.rush||0:0;
     for(const m of r.men){if(!m.alive)continue;let tx=r.x+m.ox,ty=r.y+m.oy;if(r.melee){const phase=B.t*2.8+m.rank*1.9+m.ox*.43;tx+=Math.sin(phase)*1.8;ty+=Math.cos(phase*.83)*1.4}
-      if(r.broken){tx+=Math.sin(m.ox*1.37+m.rank)*12;ty+=Math.cos(m.ox*.67+m.rank)*8}
-      if(isFoot(r.type)&&r.form&&(r.forming||r.formT<4)&&!r.melee&&!r.broken){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(BT.infSpeed*1.7+(r.moving?BT.infSpeed:0)));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
+      if(r.lane&&r.laneT===B.t){tx=Math.max(2,Math.min(FW-2,r.x+m.ox*.34));ty=r.y+m.oy*1.9+(manHash(m,3)-.5)*12}
+      else if(rush&&!m.role){const h=manHash(m,3),fwd=r.target?.n?Math.sign(r.target.y-r.y)||1:0;ty+=fwd*(h-.62)*20*rush;tx+=(manHash(m,5)-.5)*9*rush}
+      if(flight)runAway(B,r,m,dt);
+      else if(isFoot(r.type)&&r.form&&(r.forming||r.formT<4)&&!r.melee&&!r.broken){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(BT.infSpeed*1.7+(r.moving?BT.infSpeed:0)));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
       else{const k=1-Math.exp(-dt*(isHorse(r.type)?4:2.4));m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k}
       const dist=Math.hypot(m.x-m.px,m.y-m.py);m.gait=(m.gait||0)+dist*(isHorse(r.type)?.4:.95);m.walk+=(Math.min(1,dist/dt*.5)-m.walk)*(1-Math.exp(-dt*8))}
     if(r.forming){const live=r.men.filter(m=>m.alive);r.formProgress=live.length?live.filter(m=>Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<4).length/live.length:1;
@@ -578,7 +613,7 @@ function stepBattle(B,dt){
     if(fa<.35)rout(B,0,'Attackers routed: their unbroken combat strength fell below 35% of its starting value.');else if(fd<.35)rout(B,1,'Defenders routed: their unbroken combat strength fell below 35% of its starting value.');else if(B.t>BT.limit){const loser=fa>fd?1:0;rout(B,loser,`Time limit: ${sideName(1-loser).toLowerCase()} held the field with ${Math.round((loser?fa:fd)*100)}% of their original steady strength versus ${Math.round((loser?fd:fa)*100)}%${fa===fd?' (ties favour the defenders)':''}.`) }}
   if(B.routing>=0){B.routT+=dt;
     for(const r of B.regs)if(r.side===B.routing&&r.type!=='gen')for(const m of r.men)if(m.alive&&Math.random()<.05*dt)kill(B,m);
-    if(B.routT>4)B.done=true}
+    if(B.routT>5)B.done=true}
 }
 function runToEnd(B){const max=Math.ceil((Math.max(0,BT.limit-B.t)+10)*30);let n=0;while(!B.done&&n++<max)stepBattle(B,1/30);if(!B.done)throw new Error("Battle failed to resolve");return B}
 async function runToEndAsync(B,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){

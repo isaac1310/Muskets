@@ -15,6 +15,23 @@ function gunVoice(d,{lag=0,crack,crackDecay,bright,brightDecay,floor,body,bodyDe
     ph+=2*Math.PI*(f1+(f0-f1)*Math.exp(-t*fDecay))/SOUND_RATE;
     d[i]=Math.tanh(drive*((n-a)*crack*Math.exp(-t*crackDecay)+b*body*Math.exp(-t*bodyDecay)+Math.sin(ph)*thump*Math.exp(-t*thumpDecay)+e*tail*mod*(1-Math.exp(-t*30))*Math.exp(-t*tailDecay)))}
 }
+// A flintlock heard from its lock to the far hedge: flint and pan, the sharp muzzle blast, a hollow bark
+// from the barrel, a chest thump, the shot slapping back from trees, then smoke-dull thunder.
+function musketVoice(d,at,gain,close,slaps=1){
+  const o=Math.floor(at*SOUND_RATE),lock=close>.9?.034+Math.random()*.024:0,hard=.85+Math.random()*.3,br=close*(7600+Math.random()*2600)+(1-close)*1500,f0=(178+Math.random()*50),
+    bark=[bandpass(430+Math.random()*120,3.2),bandpass(880+Math.random()*240,3.6),bandpass(1750+Math.random()*500,3)],echo=[[.083+Math.random()*.03,.3],[.15+Math.random()*.04,.2],[.27+Math.random()*.06,.13]].map(([t,g])=>({t,g:g*slaps,l:0,k:onePole(1500-t*2600)}));
+  let a=0,b=0,c=0,e=0,ph=0,m=.6,aim=.6;const N=Math.min(d.length-o,Math.floor(SOUND_RATE*(slaps<1?.5:1.5)));
+  for(let i=0;i<N;i++){const T=i/SOUND_RATE,t=T-lock,n=white();let x=0;
+    if(lock&&T<.2){x+=n*.34*Math.exp(-T*900)+(Math.sin(T*24500)+Math.sin(T*17100))*.07*Math.exp(-T*420);if(t<0){a+=.45*(n-a);x+=(n-a)*.13*Math.min(1,T*90)}}
+    if(t>=0){const k=onePole(270+br*Math.exp(-t*31));a+=k*(n-a);b+=k*(a-b);
+      const blast=t<.0011?Math.sin(t/.0011*6.283)*1.9*close*hard:0,edge=(n-a)*1.5*close*Math.exp(-t*230),body=b*(3.5*Math.exp(-t*24)+1.15*Math.exp(-t*7.5));
+      let hollow=0;if(t<.22)hollow=(bark[0](n)*1.7+bark[1](n)*1.5+bark[2](n)*close)*Math.exp(-t*36);
+      ph+=2*Math.PI*(66+(f0-66)*Math.exp(-t*33))/SOUND_RATE;const thump=Math.sin(ph)*(.62+.42*close)*Math.exp(-t*17);
+      let back=0;for(const q of echo)if(t>q.t){const u=t-q.t;q.l+=q.k*(n-q.l);back+=q.l*q.g*4.2*(1-Math.exp(-u*700))*Math.exp(-u*32)}
+      if(i%1500===0)aim=.35+Math.random()*.65;m+=(aim-m)*.0012;c+=onePole(480)*(n-c);e+=onePole(480)*(c-e);
+      x+=blast+edge+body+hollow+thump+back+e*(1.7+1.2*(1-close))*m*(1-Math.exp(-t*26))*Math.exp(-t*3.9)}
+    d[o+i]+=Math.tanh(x*1.45*hard)*gain}
+}
 function scatter(d,from,to,count,lo,hi,gain){for(let k=0;k<count;k++){const at=Math.floor((from+(to-from)*Math.pow(Math.random(),1.7))*SOUND_RATE),f=bandpass(lo+Math.random()*(hi-lo),1.6),g=gain*(.3+Math.random()*.7),len=.05*SOUND_RATE;for(let i=0;i<len&&at+i<d.length;i++)d[at+i]+=f(white())*g*Math.exp(-i/SOUND_RATE*85)*4}}
 // Loops wrap their tails round to the start so they repeat without a seam.
 function hit(d,at,len,fn){const o=Math.floor(at*SOUND_RATE),n=Math.floor(len*SOUND_RATE);for(let i=0;i<n;i++)d[(o+i+d.length)%d.length]+=fn(i/SOUND_RATE,i)}
@@ -29,7 +46,15 @@ function throat(d,voices,f0,vowels,rough){
 }
 const AH=[760,1180,2550],OO=[360,820,2300],AY=[520,1750,2500];
 const BANK={
-  musket:[5,1,d=>gunVoice(d,{lag:.02+Math.random()*.03,crack:1.15,crackDecay:170,bright:6500+Math.random()*2500,brightDecay:34,floor:300,body:3.4,bodyDecay:16+Math.random()*5,f0:210+Math.random()*50,f1:78,fDecay:36,thump:.85,thumpDecay:21,tail:1.5,tailFc:520,tailDecay:5.5,drive:1.5})],
+  musket:[7,1.5,d=>musketVoice(d,0,1,1)],
+  musketFar:[4,1.5,d=>musketVoice(d,0,1,0)],
+  // A whole company: a ripple of single muskets that melts into one long roll across the field.
+  volleyRoll:[3,2.6,d=>{const n=20;for(let k=0;k<n;k++){const u=k/n,at=.01+.5*Math.pow(u,1.25)+Math.random()*.05;musketVoice(d,at,(k<3?1:.42+Math.random()*.42)*(1-.35*u),Math.random()<.35?1:.55,.55)}
+    let c=0,e=0,m=.7,aim=.7,ph=0;for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,n2=white();if(i%1700===0)aim=.4+Math.random()*.6;m+=(aim-m)*.001;c+=onePole(430)*(n2-c);e+=onePole(430)*(c-e);ph+=2*Math.PI*(44+62*Math.exp(-t*7))/SOUND_RATE;const up=1-Math.exp(-t*14);d[i]=Math.tanh(1.05*d[i]+e*7.5*m*up*Math.exp(-t*1.9)+Math.sin(ph)*.7*up*Math.exp(-t*5.5))}}],
+  ricochet:[3,.6,d=>{const f0=2500+Math.random()*900,w=24+Math.random()*16;let ph=0,f=bandpass(f0,9);for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,u=i/d.length,f1=f0*(1-.55*u);if(i%128===0)f=bandpass(f1,9);ph+=2*Math.PI*f1*(1+.05*Math.sin(t*w*6.28))/SOUND_RATE;d[i]=(Math.sin(ph)*.45+f(white())*1.6)*Math.exp(-t*7)*(1-Math.exp(-t*400))+white()*.5*Math.exp(-t*260)}}],
+  // Horses and men meeting at the gallop: heavy bodies, splintering wood, ringing steel.
+  crush:[3,1.3,d=>{for(let k=0;k<15;k++){const at=Math.pow(Math.random(),1.5)*.42,f=48+Math.random()*60,g=(.5+Math.random()*.6)*(1-at);let a=0,ph=0;hit(d,at,.32,t=>{const n=white();a+=onePole(520+Math.random()*30)*(n-a);ph+=2*Math.PI*f*(1+1.4*Math.exp(-t*34))/SOUND_RATE;return g*(Math.sin(ph)*1.1*Math.exp(-t*15)+a*2.6*Math.exp(-t*30)+(n-a)*.18*Math.exp(-t*90))})}
+    scatter(d,.02,.7,44,700,2900,1);for(let k=0;k<5;k++){const f=1300+Math.random()*2100,at=.05+Math.random()*.5;hit(d,at,.4,t=>(Math.sin(6.283*f*t)+.6*Math.sin(6.283*f*1.51*t))*.16*Math.exp(-t*14))}}],
   cannon:[3,2.7,d=>gunVoice(d,{crack:1.2,crackDecay:85,bright:5200,brightDecay:9,floor:290+Math.random()*80,body:4.6,bodyDecay:4.6,f0:128,f1:40,fDecay:13,thump:1.15,thumpDecay:3.6,tail:4.2,tailFc:340,tailDecay:1.7,drive:1.9})],
   howitzer:[2,2.9,d=>gunVoice(d,{crack:.8,crackDecay:60,bright:3600,brightDecay:7,floor:240,body:5,bodyDecay:3.6,f0:104,f1:32,fDecay:9,thump:1.35,thumpDecay:2.7,tail:4.8,tailFc:290,tailDecay:1.4,drive:2})],
   explosion:[3,3,d=>{gunVoice(d,{crack:1.3,crackDecay:42,bright:6500,brightDecay:7,floor:280,body:5,bodyDecay:3,f0:100,f1:30,fDecay:9,thump:1.2,thumpDecay:2.6,tail:4.6,tailFc:230,tailDecay:1.5,drive:2.1});scatter(d,.12,1.9,70,900,4200,.4)}],
@@ -71,6 +96,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
+    if(!Number.isFinite(dx+dy+off))return[0,.7];
     return[Math.max(-.9,Math.min(.9,dx*.8)),Math.max(.25,Math.min(1,.62+.16*v.view.z-off*.5))]},
   // Play a computed recording. Returns false when it is not ready, so the live synthesizer can stand in.
   play(name,{gain=1,pan=0,near=.8,rate=1,vary=.09,delay=0,echo=.3,must=false}={}){
@@ -98,7 +124,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     if(this.ctx&&this.battleState.paused!==paused)this.drumBus.gain.setTargetAtTime(paused?0:1,this.ctx.currentTime,.025);
     this.battleState=state;
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
-    if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n;else if(r.type==='inf'||r.type==='mil')foot+=r.n}
+    if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n*(r.mode==='charge'?1+(r.rush||0):1);else if(r.type==='inf'||r.type==='mil')foot+=r.n}
     this.loop('wind',!v||v.closed||v.B.done?0:.05);this.loop('tramp',foot?Math.min(.26,.07+foot/900):0);this.loop('gallop',horse?Math.min(.6,.18+horse/90):0);
   },
   bus(name){return name==='music'?this.musicBus:name==='drum'?this.drumBus:this.fxBus},
@@ -151,14 +177,15 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.burst(t+.01,1.4,'lowpass',230,1,.65,pan);this.burst(t+.05,.5,'bandpass',700,.35,.5,pan);
     for(let i=0;i<5;i++)this.burst(t+.08+Math.random()*.4,.05,'highpass',3000,.18,.8,pan+(Math.random()-.5)*.6);
     this.burst(t+.25,1.5,'lowpass',110,.3,.5,0)},
-  musket(pan,near=.8){if(!this.ok('musket',42))return;this.combatPulse(.02);if(this.play('musket',{gain:.5,near,pan:pan??0,delay:Math.random()*.06})){if(Math.random()<.16)this.play('whizz',{gain:.13,near:.9,pan:-(pan??0),delay:.12+Math.random()*.2,echo:0});return}this.shot(this.ctx.currentTime,pan==null?(Math.random()-.5)*1.2:pan,1)},
+  musket(pan,near=.8){if(!this.ok('musket',38))return;this.combatPulse(.02);const far=near<.52||Math.random()<.22;if(this.play(far&&this.bank.musketFar?'musketFar':'musket',{gain:far?.5:.62,near:far?Math.max(.45,near):near,pan:(pan??0)+(Math.random()-.5)*.2,delay:Math.random()*.05,vary:.12,echo:.42})){const k=Math.random();if(k<.17)this.play('whizz',{gain:.15,near:.95,pan:-(pan??0)*1.2,delay:.1+Math.random()*.2,echo:0});else if(k<.215)this.play('ricochet',{gain:.12,near:.9,pan:-(pan??0),delay:.12+Math.random()*.2,echo:.3});return}this.shot(this.ctx.currentTime,pan==null?(Math.random()-.5)*1.2:pan,1)},
   shot(t,pan,g){const j=Math.random(),d=.035+j*.03;
     this.burst(t,.03,'bandpass',3400,.07*g,2.5,pan,false);
     this.burst(t+d,.011,'highpass',3200+j*1500,1.05*g,.6,pan);
     this.burst(t+d+.001,.045,'bandpass',900+j*500,.6*g,.8,pan);
     this.thump(t+d,190+j*60,80,.12,.32*g,pan);
     this.burst(t+d+.02,.28,'lowpass',520,.12*g,.5,pan)},
-  volley(n=12,at=null,near=.8){if(!this.ok('volley',220))return;this.combatPulse(.18);this.duckMusic();if(this.bank.musket&&this.bank.cannon){const m=Math.min(11,Math.max(4,Math.round(n*.4))),o=at??0;for(let i=0;i<m;i++)this.play('musket',{gain:.62,near,pan:o+(Math.random()-.5)*.7,delay:Math.random()*.34,vary:.13});this.play('cannon',{gain:.2,near:near*.7,pan:o,rate:1.7,echo:.4});return}
+  volley(n=12,at=null,near=.8){if(!this.ok('volley',220))return;this.combatPulse(.18);this.duckMusic();if(this.bank.volleyRoll&&this.bank.musket){const o=at??0,big=Math.min(1,n/26);this.play('volleyRoll',{gain:.62+.3*big,near,pan:o*.8,vary:.07,echo:.5,must:true});if(big>.7)this.play('volleyRoll',{gain:.34,near:near*.6,pan:-o*.4,rate:.86,delay:.07+Math.random()*.06,echo:.55});
+      for(let i=0,m=Math.min(6,Math.max(3,Math.round(n*.2)));i<m;i++)this.play('musket',{gain:.6,near,pan:o+(Math.random()-.5)*.9,delay:Math.random()*.42,vary:.14,echo:.35});this.play('whizz',{gain:.14,near:1,pan:-o,delay:.22,echo:0});return}
     const t=this.ctx.currentTime,count=Math.min(12,Math.max(4,Math.round(n*.6))),centre=(Math.random()-.5)*.8;
     for(let i=0;i<count;i++)this.shot(t+Math.random()*.32+i*.012,centre+(Math.random()-.5)*.9,.55+Math.random()*.25);
     this.burst(t+.05,.55,'lowpass',380,.22,.5,centre)},
@@ -176,6 +203,9 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.noise(t,2.7,'lowpass',180,.018,.35);this.noise(t+.2,1.9,'bandpass',680,.012,.3)},
   clash(pan=0,near=.8){if(!this.ok('clash',70))return;if(this.play('steel',{gain:.2,near,pan,vary:.16,echo:.15}))return;const t=this.ctx.currentTime,f=780+Math.random()*350;
     this.noise(t,.045,'highpass',3200,.11);this.tone(t,f,.18,'sine',.085);this.tone(t,f*1.49,.12,'sine',.045)},
+  chargeHit(pan=0,near=.9){if(!this.ok('chargeHit',260))return;this.combatPulse(.3);this.duckMusic(.4);if(this.play('crush',{gain:1,near,pan,echo:.35,must:true})){for(let i=0;i<4;i++)this.play('steel',{gain:.2,near,pan:pan+(Math.random()-.5)*.8,delay:.08+Math.random()*.5,vary:.18,echo:.2});this.play('whinny',{gain:.24,near,pan:pan*.7,delay:.12});this.play('cry',{gain:.16,near:.7,pan,delay:.25});return}
+    const t=this.ctx.currentTime;this.thump(t,110,40,.4,.8,pan);this.burst(t,.2,'lowpass',500,.5,.6,pan)},
+  panic(pan=0,near=.8){if(!this.ok('panic',900))return;this.play('dismay',{gain:.3,near,pan,rate:1.12,vary:.08,echo:.3});for(let i=0;i<3;i++)this.play('cry',{gain:.12,near,pan:pan+(Math.random()-.5)*.6,delay:.2+i*.35+Math.random()*.2,vary:.16})},
   // A natural brass call: the tone brightens as each note is blown.
   horn(t,f,dur,g=.1){const c=this.ctx,o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),e=c.createGain();o.type='sawtooth';o2.type='sawtooth';o.frequency.setValueAtTime(f*.985,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);o2.frequency.setValueAtTime(f*1.004,t);
     lp.type='lowpass';lp.Q.value=1.1;lp.frequency.setValueAtTime(f*1.6,t);lp.frequency.linearRampToValueAtTime(f*5,t+Math.min(.09,dur*.5));lp.frequency.linearRampToValueAtTime(f*2.6,t+dur);

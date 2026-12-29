@@ -8,6 +8,7 @@ Musket & Crown is a single HTML page with everything — code, art, audio — in
 game/shell.html ──────────────┐
 game/script.js                │
   ├─ /*__BATTLE__*/  ← battle.js         build.py
+  ├─ /*__MODELS__*/  ← models.part.js (3D figures, horses, guns, buildings)
   ├─ /*__SOUND__*/   ← sound.part.js   ─────────────►  game/musket-crown.html   (single file, git-ignored)
   ├─ /*__REALISTIC_ART__*/ ← assets/realistic/** as base64 data URIs
   └─ /*__DEFAULT_POP__*/   ← brains.json                 offline/index.html      (PWA, committed, deployed)

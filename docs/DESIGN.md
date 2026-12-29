@@ -456,3 +456,13 @@ This section supersedes the older battle numbers and layout notes above.
 - **Scale**: foot soldiers are about 17 units tall, riders 22, cottages 40, townhouses 54, walls 21 to 31, towers 30 to 46. `WALL_H`, `FOOT_SCALE` and `HORSE_SCALE` hold these.
 - **Walls**: `wallPlan` lays out each fortification once; `drawWall`, `drawTower` and `drawGate` draw lit faces, walkways and battlements, and read the damage live.
 - **Sound**: `BANK` in `sound.part.js` computes the recordings on the device when sound starts. The older live synthesizer stands in until they are ready. Sounds follow the camera, and audio stops when the page is hidden.
+
+## 3D models, flight and cavalry, version 1.7.0 (29 December 2026)
+
+- **Models**: `models.part.js` builds every soldier, rider, horse, gun, house and field prop from solid shapes in metres. A pose is a skeleton: legs and arms reach their hand and foot positions by two-bone inverse kinematics. WebGL renders each action from eight sides into small sheets, and the battle copies those pictures. If WebGL is missing, the painted figures are used as before.
+- **Speed**: `M3D.prepare` renders what the opening needs behind the "Preparing" notice, then a few milliseconds of extra work per frame. A figure whose sheet is not ready shows the nearest action it has. Sheets unused for nine seconds are dropped above a memory limit (150 MB on phones, 260 MB elsewhere).
+- **Facing**: figures turn towards where they run or whom they face, at most seven radians per second.
+- **Flight**: `runAway` gives each man his own delay, speed, heading, weave and stumbles. About six in ten drop a musket or hat (`v.litter`). `gatherMen` reforms a rallied unit where its men stopped. A routed army runs for five seconds before the result.
+- **Cavalry**: `roundTheWing` takes horsemen round their own infantry in a narrow column. `chargeSpeed` builds from a walk to a gallop. `chargeHit` throws men back, costs up to 12 casualties and 22 morale, and gives 2.4 times melee strength for four seconds (1.15 against braced bayonets). Infantry fire at horse is now multiplied by 1.25, not 1.6.
+- **Balance** (24 simulated battles each, attacker wins): equal mixed armies 15, three infantry and four cavalry against five infantry and a gun 12, five cavalry against five infantry 0.
+- **Sound**: `musketVoice` layers flint and pan, blast, barrel resonance, thump, echoes from the tree line and a tail. `volleyRoll` is a whole company, `crush` the charge impact, plus distant muskets, ricochets and panic.
