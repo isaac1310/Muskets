@@ -2339,7 +2339,7 @@ function draw(){
     const known=a.f===0,n=known?cnt(a.u):null,seg=bwid-4;let sx=bx+2;
     for(const[t,c]of[['mil','#8a6a42'],['inf','#f4efe2'],['cav','#2a2016'],['hus','#2f8a45'],['art','#8a8a8a'],['how','#5a5a5a']]){const w=known?seg*a.u[t]/(n||1):0;ctx.fillStyle=c;ctx.fillRect(sx,by+bh-4,w,2.5);sx+=w}
     ctx.fillStyle=N.txt;ctx.font=`bold ${Math.round(bh*.6)}px ui-sans-serif,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(known?String(n):'?',bx+bwid*.4,by+bh*.45);
-    if(a.gen){star(bx,by,5,ts*.1,ts*.045);ctx.fillStyle='#f3d58a';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke()}
+    if(a.gen){star(ctx,bx,by,5,ts*.1,ts*.045);ctx.fillStyle='#f3d58a';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke()}
     if(a.f===0&&a.mv>0&&!S.over){ctx.fillStyle='#f3d58a';ctx.beginPath();ctx.arc(bx+bwid,by,ts*.07,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.stroke()}
   }
   const now=performance.now();UI.mapFx=(UI.mapFx||[]).filter(e=>e.t==null||now-e.t<e.duration);
@@ -2984,7 +2984,9 @@ function start(data){
   fillCities();
   if(S.rules!==2){S.rules=2;S.goal=S.goal||'total';for(const k in S.rel){const r=S.rel[k];r.aff=r.aff??0;r.since=r.since||1}}
   S.tips=S.tips||{};S.generalHistory=S.generalHistory||{};S.armyArchive=S.armyArchive||[];S.armies.forEach(a=>{armyRecord(a);generalRecord(a)});UI.pick.opening=S.opening||'balanced';
-  sizeMap();render();showHome();if(S.pending&&!UI.headless)finishPending();
+  // Whatever happens while drawing the map, the menu must appear.
+  try{sizeMap();render()}catch(e){console.error(e)}
+  showHome();if(S.pending&&!UI.headless)finishPending();
   if(location.hash==='#practice'||location.hash==='#practice-fire'||location.hash==='#practice-close'||location.hash==='#review-fort'||location.hash==='#review-forest'||location.hash==='#review-river'||location.hash==='#review-hills')setTimeout(practice,50);
   if(location.hash==='#review-map'){hideHome();UI.zoom=1.8;sizeMap();render()}
   if(location.hash==='#export')setTimeout(exportAssets,50);
