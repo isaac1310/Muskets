@@ -145,6 +145,7 @@ canvas{display:block;touch-action:manipulation}
 .bbar:empty,.bquick:empty{display:none}
 .bwho,.bwhat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .bbar .btn,.bquick .btn{min-height:45px;padding:4px 3px;font-size:13.5px;white-space:nowrap;touch-action:manipulation}
+@media (max-width:389px){#battle .bbar .btn,#battle .bquick .btn{font-size:12px;padding:4px 1px}}
 .bwhat .btn{font-family:var(--f-display);font-size:16.5px;border-color:#7b6138;background:linear-gradient(#3b2f21,#2b2219)}
 .bwhat .btn.brass,.bcard.brass{background:var(--brass);color:var(--brass-ink)}
 .bcard{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px}

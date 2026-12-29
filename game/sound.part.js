@@ -18,18 +18,18 @@ function gunVoice(d,{lag=0,crack,crackDecay,bright,brightDecay,floor,body,bodyDe
 // A flintlock heard from its lock to the far hedge: flint and pan, the sharp muzzle blast, a hollow bark
 // from the barrel, a chest thump, the shot slapping back from trees, then smoke-dull thunder.
 function musketVoice(d,at,gain,close,slaps=1){
-  const o=Math.floor(at*SOUND_RATE),lock=close>.9?.034+Math.random()*.024:0,hard=.85+Math.random()*.3,br=close*(7600+Math.random()*2600)+(1-close)*1500,f0=(178+Math.random()*50),
-    bark=[bandpass(430+Math.random()*120,3.2),bandpass(880+Math.random()*240,3.6),bandpass(1750+Math.random()*500,3)],echo=[[.083+Math.random()*.03,.3],[.15+Math.random()*.04,.2],[.27+Math.random()*.06,.13]].map(([t,g])=>({t,g:g*slaps,l:0,k:onePole(1500-t*2600)}));
+  const o=Math.floor(at*SOUND_RATE),lock=close>.9?.034+Math.random()*.024:0,hard=.85+Math.random()*.3,br=close*(4300+Math.random()*1500)+(1-close)*900,f0=(118+Math.random()*30),
+    bark=[bandpass(215+Math.random()*60,2.6),bandpass(430+Math.random()*110,3),bandpass(900+Math.random()*260,3)],echo=[[.083+Math.random()*.03,.3],[.15+Math.random()*.04,.2],[.27+Math.random()*.06,.13]].map(([t,g])=>({t,g:g*slaps,l:0,k:onePole(950-t*1700)}));
   let a=0,b=0,c=0,e=0,ph=0,m=.6,aim=.6;const N=Math.min(d.length-o,Math.floor(SOUND_RATE*(slaps<1?.5:1.5)));
   for(let i=0;i<N;i++){const T=i/SOUND_RATE,t=T-lock,n=white();let x=0;
     if(lock&&T<.2){x+=n*.34*Math.exp(-T*900)+(Math.sin(T*24500)+Math.sin(T*17100))*.07*Math.exp(-T*420);if(t<0){a+=.45*(n-a);x+=(n-a)*.13*Math.min(1,T*90)}}
-    if(t>=0){const k=onePole(270+br*Math.exp(-t*31));a+=k*(n-a);b+=k*(a-b);
-      const blast=t<.0011?Math.sin(t/.0011*6.283)*1.9*close*hard:0,edge=(n-a)*1.5*close*Math.exp(-t*230),body=b*(3.5*Math.exp(-t*24)+1.15*Math.exp(-t*7.5));
-      let hollow=0;if(t<.22)hollow=(bark[0](n)*1.7+bark[1](n)*1.5+bark[2](n)*close)*Math.exp(-t*36);
-      ph+=2*Math.PI*(66+(f0-66)*Math.exp(-t*33))/SOUND_RATE;const thump=Math.sin(ph)*(.62+.42*close)*Math.exp(-t*17);
+    if(t>=0){const k=onePole(330+br*Math.exp(-t*34));a+=k*(n-a);b+=k*(a-b);
+      const blast=t<.0024?Math.sin(t/.0024*6.283)*2.1*close*hard:0,edge=(n-a)*.8*close*Math.exp(-t*250),body=b*(4.6*Math.exp(-t*17)+1.9*Math.exp(-t*5.6));
+      let hollow=0;if(t<.3)hollow=(bark[0](n)*4.2+bark[1](n)*3.1+bark[2](n)*.9*close)*Math.exp(-t*25);
+      ph+=2*Math.PI*(54+(f0-54)*Math.exp(-t*24))/SOUND_RATE;const thump=(Math.sin(ph)*(.42+.2*close)+Math.sin(ph*3+.4)*.3+Math.sin(ph*5+1)*.17)*Math.exp(-t*12);
       let back=0;for(const q of echo)if(t>q.t){const u=t-q.t;q.l+=q.k*(n-q.l);back+=q.l*q.g*4.2*(1-Math.exp(-u*700))*Math.exp(-u*32)}
-      if(i%1500===0)aim=.35+Math.random()*.65;m+=(aim-m)*.0012;c+=onePole(480)*(n-c);e+=onePole(480)*(c-e);
-      x+=blast+edge+body+hollow+thump+back+e*(1.7+1.2*(1-close))*m*(1-Math.exp(-t*26))*Math.exp(-t*3.9)}
+      if(i%1500===0)aim=.35+Math.random()*.65;m+=(aim-m)*.0012;c+=onePole(420)*(n-c);e+=onePole(420)*(c-e);
+      x+=blast+edge+body+hollow+thump+back+e*(2.7+1.6*(1-close))*m*(1-Math.exp(-t*26))*Math.exp(-t*3.9)}
     d[o+i]+=Math.tanh(x*1.45*hard)*gain}
 }
 function scatter(d,from,to,count,lo,hi,gain){for(let k=0;k<count;k++){const at=Math.floor((from+(to-from)*Math.pow(Math.random(),1.7))*SOUND_RATE),f=bandpass(lo+Math.random()*(hi-lo),1.6),g=gain*(.3+Math.random()*.7),len=.05*SOUND_RATE;for(let i=0;i<len&&at+i<d.length;i++)d[at+i]+=f(white())*g*Math.exp(-i/SOUND_RATE*85)*4}}
@@ -50,7 +50,7 @@ const BANK={
   musketFar:[4,1.5,d=>musketVoice(d,0,1,0)],
   // A whole company: a ripple of single muskets that melts into one long roll across the field.
   volleyRoll:[3,2.6,d=>{const n=20;for(let k=0;k<n;k++){const u=k/n,at=.01+.5*Math.pow(u,1.25)+Math.random()*.05;musketVoice(d,at,(k<3?1:.42+Math.random()*.42)*(1-.35*u),Math.random()<.35?1:.55,.55)}
-    let c=0,e=0,m=.7,aim=.7,ph=0;for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,n2=white();if(i%1700===0)aim=.4+Math.random()*.6;m+=(aim-m)*.001;c+=onePole(430)*(n2-c);e+=onePole(430)*(c-e);ph+=2*Math.PI*(44+62*Math.exp(-t*7))/SOUND_RATE;const up=1-Math.exp(-t*14);d[i]=Math.tanh(1.05*d[i]+e*7.5*m*up*Math.exp(-t*1.9)+Math.sin(ph)*.7*up*Math.exp(-t*5.5))}}],
+    let c=0,e=0,m=.7,aim=.7,ph=0;for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,n2=white();if(i%1700===0)aim=.4+Math.random()*.6;m+=(aim-m)*.001;c+=onePole(400)*(n2-c);e+=onePole(400)*(c-e);ph+=2*Math.PI*(36+46*Math.exp(-t*6))/SOUND_RATE;const up=1-Math.exp(-t*14);d[i]=Math.tanh(1.05*d[i]+e*8*m*up*Math.exp(-t*1.7)+(Math.sin(ph)*.55+Math.sin(ph*3)*.32+Math.sin(ph*5+1)*.16)*up*Math.exp(-t*4))}}],
   ricochet:[3,.6,d=>{const f0=2500+Math.random()*900,w=24+Math.random()*16;let ph=0,f=bandpass(f0,9);for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,u=i/d.length,f1=f0*(1-.55*u);if(i%128===0)f=bandpass(f1,9);ph+=2*Math.PI*f1*(1+.05*Math.sin(t*w*6.28))/SOUND_RATE;d[i]=(Math.sin(ph)*.45+f(white())*1.6)*Math.exp(-t*7)*(1-Math.exp(-t*400))+white()*.5*Math.exp(-t*260)}}],
   // Horses and men meeting at the gallop: heavy bodies, splintering wood, ringing steel.
   crush:[3,1.3,d=>{for(let k=0;k<15;k++){const at=Math.pow(Math.random(),1.5)*.42,f=48+Math.random()*60,g=(.5+Math.random()*.6)*(1-at);let a=0,ph=0;hit(d,at,.32,t=>{const n=white();a+=onePole(520+Math.random()*30)*(n-a);ph+=2*Math.PI*f*(1+1.4*Math.exp(-t*34))/SOUND_RATE;return g*(Math.sin(ph)*1.1*Math.exp(-t*15)+a*2.6*Math.exp(-t*30)+(n-a)*.18*Math.exp(-t*90))})}
@@ -67,7 +67,11 @@ const BANK={
   whinny:[2,1.35,d=>throat(d,1,{lo:560,hi:680,spread:.01,env:u=>u<1?Math.min(1,u*18)*Math.pow(1-u,.8)*(.72+.28*Math.sin(u*78)):0,pitch:u=>(u<.2?.9+u*2.4:1.38-.85*(u-.2))*(1+.09*Math.sin(u*78))},[{f:[1250,2350,3700],at:()=>1}],.05)],
   // loops
   gallop:[1,1.6,d=>{for(let h=0;h<9;h++){const off=Math.random()*.4,g=.35+Math.random()*.65;for(let c=0;c<4;c++)for(const b of[0,.1,.19]){const f=70+Math.random()*30;let a=0;const at=off+c*.4+b+(Math.random()-.5)*.03;hit(d,at,.13,t=>{const n=white();a+=onePole(900)*(n-a);return g*(a*2.4*Math.exp(-t*52)+Math.sin(2*Math.PI*f*t)*.4*Math.exp(-t*42)+(n-a)*.22*Math.exp(-t*80))})}}},true],
-  tramp:[1,2.08,d=>{for(let s=0;s<4;s++)for(let m=0;m<26;m++){let a=0,b=0;const g=.3+Math.random()*.5,fc=650+Math.random()*900,at=s*.52+(Math.random()+Math.random()-1)*.055;hit(d,at,.1,t=>{const n=white();a+=onePole(fc)*(n-a);b+=onePole(170)*(n-b);return g*(a-b*.6)*Math.sin(Math.PI*Math.min(1,t*26))*Math.exp(-t*34)})}},true],
+  tramp:[1,2.08,d=>{for(let s=0;s<4;s++){const left=s%2?1:.86;
+    // the ground itself: a low double blow, heel then sole, with overtones for small speakers
+    for(let k=0;k<7;k++){const at=s*.52+(Math.random()+Math.random()-1)*.03,f=(46+Math.random()*16)*left,g=.5+Math.random()*.4;let ph=0;hit(d,at,.3,t=>{ph+=2*Math.PI*f*(1+.9*Math.exp(-t*40))/SOUND_RATE;const x=Math.sin(ph)*Math.exp(-t*15)*Math.min(1,t*260);return g*(x*.42+(Math.sin(ph*3)*.3+Math.sin(ph*5+1)*.2)*Math.exp(-t*19)*Math.min(1,t*260))})}
+    for(let m=0;m<30;m++){let a=0,b=0,a2=0;const g=.45+Math.random()*.6,fc=(210+Math.random()*260)*left,at=s*.52+(Math.random()+Math.random()-1)*.05;hit(d,at,.17,t=>{const n=white();a+=onePole(fc)*(n-a);a2+=onePole(fc*1.5)*(a-a2);b+=onePole(60)*(n-b);return g*(a2*4.4-b*.9)*Math.min(1,t*140)*Math.exp(-t*21)})}
+    for(let m=0;m<10;m++){let a=0;const fc=900+Math.random()*700;hit(d,s*.52+.03+Math.random()*.07,.05,t=>{const n=white();a+=onePole(fc)*(n-a);return a*.17*Math.exp(-t*60)})}}},true],
   wind:[1,7,d=>{let a=0,b=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n*Math.PI*2,k=onePole(620+330*Math.sin(u)+180*Math.sin(u*3+1));a+=k*(white()-a);b+=k*(a-b);d[i]=b*(.62+.25*Math.sin(u*2)+.13*Math.sin(u*5))}const x=Math.floor(SOUND_RATE*.3);for(let i=0;i<x;i++){const m=i/x;d[i]=d[i]*m+d[n-x+i]*(1-m)}},true],
 };
 function renderVoice([,dur,fn,loop]){const d=new Float32Array(Math.round(dur*SOUND_RATE));fn(d);let peak=0,mean=0;for(const x of d)mean+=x;mean/=d.length;for(let i=0;i<d.length;i++){d[i]-=mean;peak=Math.max(peak,Math.abs(d[i]))}const g=.92/(peak||1),fade=loop?0:Math.min(d.length,Math.round(SOUND_RATE*.06));for(let i=0;i<d.length;i++)d[i]*=g*(i>d.length-fade?(d.length-i)/fade:1);return d}
@@ -125,7 +129,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.battleState=state;
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
     if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n*(r.mode==='charge'?1+(r.rush||0):1);else if(r.type==='inf'||r.type==='mil')foot+=r.n}
-    this.loop('wind',!v||v.closed||v.B.done?0:.05);this.loop('tramp',foot?Math.min(.26,.07+foot/900):0);this.loop('gallop',horse?Math.min(.6,.18+horse/90):0);
+    this.loop('wind',!v||v.closed||v.B.done?0:.05);this.loop('tramp',foot?Math.min(.5,.16+foot/620):0);this.loop('gallop',horse?Math.min(.6,.18+horse/90):0);
   },
   bus(name){return name==='music'?this.musicBus:name==='drum'?this.drumBus:this.fxBus},
   ok(k,gap){if(!this.ctx||!PREFS.sound)return false;const t=performance.now();if(this.last[k]&&t-this.last[k]<gap)return false;this.last[k]=t;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return true},
@@ -223,7 +227,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.noise(t,.065,'highpass',1800,g*.13,.7,bus);
   },
   rallyDrum(){if(!this.ctx||!PREFS.sound)return;this.syncBattle(BV)},
-  marchDrum(t,g=.16){this.fieldDrum(t,g)},
+  // Deep-shelled march drums: a big low skin under the lighter field drum.
+  marchDrum(t,g=.16){this.tone(t,92,.46,'sine',g*1.35,47,'drum',.003);this.tone(t,138,.2,'triangle',g*.5,74,'drum',.004);this.noise(t,.16,'bandpass',310,g*.42,.7,'drum');this.fieldDrum(t,g*.32)},
   snare(t,g){this.fieldDrum(t,g,'music')},
   bassDrum(t,g){this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
   fife(t,n,dur,g=1){const f=440*Math.pow(2,(n+12-69)/12);this.tone(t,f,dur,'triangle',.105*g,0,'music',.025);this.tone(t,f*2,dur*.72,'sine',.026*g,0,'music',.02);this.noise(t,dur*.65,'bandpass',2200,.01*g,3,'music')},

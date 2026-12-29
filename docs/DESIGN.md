@@ -466,3 +466,11 @@ This section supersedes the older battle numbers and layout notes above.
 - **Cavalry**: `roundTheWing` takes horsemen round their own infantry in a narrow column. `chargeSpeed` builds from a walk to a gallop. `chargeHit` throws men back, costs up to 12 casualties and 22 morale, and gives 2.4 times melee strength for four seconds (1.15 against braced bayonets). Infantry fire at horse is now multiplied by 1.25, not 1.6.
 - **Balance** (24 simulated battles each, attacker wins): equal mixed armies 15, three infantry and four cavalry against five infantry and a gun 12, five cavalry against five infantry 0.
 - **Sound**: `musketVoice` layers flint and pan, blast, barrel resonance, thump, echoes from the tree line and a tail. `volleyRoll` is a whole company, `crush` the charge impact, plus distant muskets, ricochets and panic.
+
+## Walled cities, army choice, gore and deeper sound, version 1.8.0 (29 December 2026)
+
+- **Practice setup**: either side can be any crown (`PRACTICE_NATS` overrides `NF` and `fname` only while the practice battle runs) and can start from a ready-made army (`ARMIES`). The defended place is an open field, a walled city, city walls only, a wooden fort or a star fort. `CITIES` names three cities for each crown.
+- **Walled city**: `townPlan(seed)` in `battle.js` builds the same streets for the same city. `makeBattle({fortKind:'capital', city})` keeps the garrison on the parade ground, limits men per side so they fit, and `clearOfHouses` keeps everyone out of the houses. Campaign capitals use it too.
+- **Gore**: `bloodBurst` droplets, `bloodMist`, spreading pools (`goreStamps`) and wounds on the fallen. `bloodSplat` and `bloodTrail` paint into the ground picture, so stains last all battle at no extra cost. `tearApart` throws limbs from cannon and shell hits. Caps: 640 droplets and 200 parts, 180 and 70 in reduced-detail mode.
+- **Sound**: muskets, volleys and marching moved down in pitch, with overtones kept between 150 and 600 Hz so small phone speakers still carry them. `marchDrum` adds a large low drum under the field drum.
+- **Sieges**: computer besiegers with no breach and no working guns give up after eight seconds instead of standing until the time limit.
