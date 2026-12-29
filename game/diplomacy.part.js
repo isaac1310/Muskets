@@ -164,8 +164,6 @@ function relationDrift(){
       if(S.turn-Math.max(since,r.kept??-99)>=8){r.kept=S.turn;S.pTreat++}}
   }
   S.fac.forEach(F=>{F.peak=Math.max((F.peak||0)*.98,owned(F.id))});
-  S.cities.forEach(c=>{for(let f=0;f<NN;f++)if(c.rel[f]>0)c.rel[f]=Math.max(0,c.rel[f]-(c.patron===f?2:1));
-    if(c.patron!=null&&c.rel[c.patron]<15&&T(c.p).o==null){log(`${c.name} feels neglected and leaves the protection of ${fname(c.patron)}.`,c.patron===0);c.patron=null}});
 }
 let borderCache=null,borderKey='';
 function bordering(a,b){

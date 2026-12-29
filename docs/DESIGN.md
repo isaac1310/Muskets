@@ -239,12 +239,12 @@ These older samples describe an earlier rule set and are retained as history. Us
   - A crown that breaks a treaty must wait one season before it can fight; its guests are sent home first.
   - Breaking any treaty (cease-fire included) is a betrayal: −50 with the victim, −10 with everyone else, and it's remembered.
 
-**Free cities**:
+**City states** (free cities; see version 1.10.0 below for how they think):
 - **Goodwill** (0–100): a gift gives +15. At 40 (10 more for each city you already protect) you can take a city under **protection**. A neglected city leaves.
   - It pays you 3 gold per season.
   - Others can't attack it without being at war with you.
 - **War**: declare war on a city to storm it.
-  - Its garrison: 3 battalions, 3 militia and a gun behind city walls.
+  - Its garrison starts with 3 battalions, 3 militia and a gun behind city walls, and grows.
   - Plunder: 40 gold. Other cities lose 20 goodwill toward you.
 
 ---
@@ -496,3 +496,17 @@ Code: `game/diplomacy.part.js` (goals, protectorates, treaties, deals) and the A
 - **Loopholes closed**: a lost capital plus peace no longer destroys a crown; no ambush from inside an ally's land; tribute once per 8 seasons; trust only grows after a treaty is kept for 8 seasons; bought friendship fades; city protection gets dearer. A watched battle is saved as `S.pending` first, so closing the game no longer undoes it.
 
 Measured with a computer in all six seats, up to 100 seasons, 28 campaigns: about 6 to 8 wars started per campaign (before: 20 wars in 33 campaigns), 3 to 6 alliances, 27 wars against the leader (before: 0), and 16 campaigns ended with a winner.
+
+## City states and the territory card, version 1.10.0 (29 December 2026)
+
+Code: `game/cities.part.js`. Check: `node tools/city_state_check.js`.
+
+- **Character** (`MINDS`): merchant, fortress, scheming or faithful. It sets income, the size of the guard and how a city chooses friends. All four appear on every map.
+- **A city's turn** (`cityTurn`, once a season): it earns gold, hires guards, looks for the crown it fears most (`cityThreat`), and remembers attacks (`grudge`). Goodwill moves toward what a crown deserves (`cityTarget`): trade and common enemies hold it up, presents fade.
+- **City League**: threatened cities band together. War on one is war with all, they send troops to the attacked city, and peace covers the whole league.
+- **Protection**: a frightened city asks its strongest friend. Scheming cities change protector for a better friend, fortress cities leave when they feel safe, neglected cities leave.
+- **Letters to the player**: asking for protection, offering a trade road, offering peace, or paying for the war against a common enemy. Making peace early after taking the money costs goodwill.
+- **Favours** (`CITY_ASKS`, `cityAnswer`, `cityFavour`): trade, protection, hiring guards, news of a rival's armies, closing the road to a rival, gold. Rivals use the same rules.
+- **News**: a friendly city reports a rival's armies without being asked, and warns when that rival sees the player as easy prey.
+- **Losses last**: a repulsed attack still weakens the guard (`c.g`).
+- **Territory card** (`tilePanel`): name, owner and key facts first, then one block at a time (Army, Train, Build or Improve, About). Every option shows its price, and what is missing when it cannot be used. Foreign land shows talks, war and the nearest army. The Card/Map button gives the card more of a phone screen; short phones start that way, and sideways phones show map and card side by side.

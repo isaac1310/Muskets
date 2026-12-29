@@ -3,6 +3,7 @@
    game/script.js   campaign, AI, rendering, sound
    game/battle.js   live battle simulation (no DOM)
    game/diplomacy.part.js victory goals, protectorates, treaties and deals
+   game/cities.part.js city states: character, guard, league, letters, favours
    game/sound.part.js  synthesised music and effects
    game/models.part.js 3D soldiers, horses and guns, rendered on the device
    game/brains.json pre-trained rival brains (optional)
@@ -12,6 +13,7 @@ root = pathlib.Path(__file__).parent
 g = root / "game"
 script = (g / "script.js").read_text().replace("/*__BATTLE__*/", (g / "battle.js").read_text()).replace("/*__SOUND__*/", (g / "sound.part.js").read_text()).replace("/*__MODELS__*/", (g / "models.part.js").read_text())
 script = script.replace("/*__DIPLOMACY__*/", (g / "diplomacy.part.js").read_text())
+script = script.replace("/*__CITIES__*/", (g / "cities.part.js").read_text())
 art_dir = root / "assets" / "realistic"
 portrait_names = ["prussia-frederick-ii", "britain-george-ii", "france-louis-xv", "austria-maria-theresa", "russia-elizabeth", "sweden-frederick-i"]
 def image_data(path):
