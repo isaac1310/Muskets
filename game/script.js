@@ -2557,7 +2557,7 @@ function showHome(){
   $('hver').textContent='Version '+GAME_VERSION;
   $('hmenu').innerHTML=`${saved?`<button class="btn brass" data-act="hcont">Continue<small>${S.fac[0].name} · ${dateStr()} · ${DIFF[S.diff].n}</small></button>`:''}
    <button class="btn ${saved?'':'brass'}" data-act="new">New campaign<small>Choose your crown and how hard your rivals fight</small></button>
-   <button class="btn" data-act="practice">Practice battle<small>A skirmish that leaves the campaign untouched</small></button>
+   <button class="btn" data-act="practice">Practice battle<small>Choose your army and a walled city, a fort or open field</small></button>
    <button class="btn" data-act="settings">Settings<small>Battles, sound and speed</small></button>
    <button class="btn" data-act="help">How to play</button>`;
   $('home').querySelector?.('button')?.focus?.();
@@ -2632,19 +2632,19 @@ function practiceSetup(){
   const lvl=(key)=>`<span class="row">${[0,1,2,3,4,5].map(n=>`<button class="btn sm ${c[key]===n?'brass':''}" data-act="pset" data-k="${key}" data-v="${n}" data-n="1">${n?n:'none'}</button>`).join('')}</span>`;
   const crown=(key,i,on)=>`<button class="btn sm ${on?'brass':''}" data-act="pset" data-k="${key}" data-v="${i}" data-n="1" aria-pressed="${on}"><span class="sw" style="background:${NATIONS[i].col};border-color:${NATIONS[i].col2};margin-right:6px"></span>${NATIONS[i].name}</button>`;
   const ready=side=>`<div class="row">${Object.entries(ARMIES).map(([k,[n,u]])=>`<button class="btn sm ${UT.every(t=>c[side][t]===u[t])?'brass':''}" data-act="parmy" data-s="${side}" data-v="${k}">${n}</button>`).join('')}</div>`;
-  const cities=`<label class="row" style="justify-content:space-between"><span>Which city</span><select data-pcity style="font:inherit;padding:8px 10px;max-width:62%"><option value="">One of the defender’s</option>${NATIONS.map((N,i)=>`<optgroup label="${N.name}">${CITIES[i].map(n=>`<option ${c.city===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+  const inCity=c.fort==='city',cities=`<label class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="white-space:nowrap">Walled city</b><select data-pcity aria-label="Choose a walled city" style="font:inherit;padding:10px;min-height:44px;flex:1;min-width:0;max-width:300px;background:#2f261b;color:#f0e6cf;border:1px solid var(--brass,#cfa95b);border-radius:5px">${inCity?'':'<option value="-" selected>Choose a city…</option>'}<option value="" ${inCity&&!c.city?'selected':''}>Any city of the defender</option>${NATIONS.map((N,i)=>`<optgroup label="${N.name}">${CITIES[i].map(n=>`<option ${inCity&&c.city===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   openModal(`<h2>Practice battle</h2><p>Set up any battle to try out tactics. It leaves your campaign untouched.</p>
+  <div class="lbl">Where you fight</div>${cities}<div class="row">${pick('fort','','Open field')}${pick('fort','city','Walled city')}${pick('fort','capital','City walls only')}${pick('fort','palisade','Wooden fort')}${pick('fort','fort','Stone star fort')}</div>
+  <div class="row">${pick('role','attack',c.fort?'You attack it':'You attack')}${pick('role','defend',c.fort?'You defend it':'You defend')}</div>${c.fort?`<p class="note">Walls favour the defender. To take them, bring plenty of guns and howitzers (Artillery) or a much larger army (Grand army).</p>`:''}
   <div class="lbl">Your army</div><div class="row">${NATIONS.map((N,i)=>crown('nat',i,i===me)).join('')}</div>${ready('you')}
   ${UT.map(k=>row('you',k)).join('')}<div class="row"><span class="lbl">General level</span>${lvl('genYou')}</div>
   <div class="lbl">Enemy army</div><div class="row">${pick('foeNat',-1,'Random')}${NATIONS.map((N,i)=>i===me?'':crown('foeNat',i,c.foeNat===i)).join('')}</div>${ready('foe')}
   ${UT.map(k=>row('foe',k)).join('')}<div class="row"><span class="lbl">General level</span>${lvl('genFoe')}</div>
-  <div class="lbl">Your role</div><div class="row">${pick('role','attack','Attack')}${pick('role','defend','Defend')}</div>
-  <div class="lbl">What is defended</div><div class="row">${pick('fort','','Open field')}${pick('fort','city','Walled city')}${pick('fort','capital','City walls only')}${pick('fort','palisade','Wooden fort')}${pick('fort','fort','Stone star fort')}</div>${c.fort==='city'?cities:''}${c.fort?`<p class="note">Walls favour the defender. To take them, bring plenty of guns and howitzers (Artillery) or a much larger army (Grand army).</p>`:''}
   <div class="lbl">Ground</div><div class="row">${pick('terrain','plains','Plains')}${pick('terrain','forest','Forest')}${pick('terrain','hills','Hills')}${c.fort?'':`<button class="btn sm ${c.river?'brass':''}" data-act="ptoggle">River</button>`}</div>
   <button class="btn" data-act="ptrain">Guided skirmish</button><button class="btn" data-act="close">Cancel</button><button class="btn brass" data-act="pgo" style="position:sticky;bottom:0;z-index:2;box-shadow:0 10px 0 8px var(--walnut),0 22px 0 8px var(--walnut)">To battle</button>`);
   UI.practiceOpen=true;['modal','card'].forEach((k,i)=>$(k).scrollTop=keep[i]);
 }
-document.addEventListener('change',e=>{if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();c.city=e.target.value;PREFS.practice=c;store(PKEY,PREFS)});
+document.addEventListener('change',e=>{if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();if(e.target.value==='-')return;c.city=e.target.value;c.fort='city';PREFS.practice=c;store(PKEY,PREFS);practiceSetup();document.querySelector('[data-pcity]')?.focus?.()});
 function practice(cfg){
   closeModal();UI.practiceOpen=false;const fromHome=!$('home').hidden;hideHome();
   const h=location.hash,z=zeroU(),landP=S.prov.map((t,i)=>i).filter(i=>T(i).t!=='water');

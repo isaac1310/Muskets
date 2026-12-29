@@ -474,3 +474,7 @@ This section supersedes the older battle numbers and layout notes above.
 - **Gore**: `bloodBurst` droplets, `bloodMist`, spreading pools (`goreStamps`) and wounds on the fallen. `bloodSplat` and `bloodTrail` paint into the ground picture, so stains last all battle at no extra cost. `tearApart` throws limbs from cannon and shell hits. Caps: 640 droplets and 200 parts, 180 and 70 in reduced-detail mode.
 - **Sound**: muskets, volleys and marching moved down in pitch, with overtones kept between 150 and 600 Hz so small phone speakers still carry them. `marchDrum` adds a large low drum under the field drum.
 - **Sieges**: computer besiegers with no breach and no working guns give up after eight seconds instead of standing until the time limit.
+
+## City choice first, version 1.8.1 (29 December 2026)
+
+- **Practice setup order**: "Where you fight" is now the first block, above both armies, because the city list was hidden below two long unit lists. The city list is always visible. Choosing a city also selects the walled city, so it takes one step. "You attack it" and "You defend it" sit directly under it.
