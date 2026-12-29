@@ -8,6 +8,7 @@ Musket & Crown is a single HTML page with everything — code, art, audio — in
 game/shell.html ──────────────┐
 game/script.js                │
   ├─ /*__BATTLE__*/  ← battle.js         build.py
+  ├─ /*__DIPLOMACY__*/ ← diplomacy.part.js (goals, protectorates, treaties, deals)
   ├─ /*__MODELS__*/  ← models.part.js (3D figures, horses, guns, buildings)
   ├─ /*__SOUND__*/   ← sound.part.js   ─────────────►  game/musket-crown.html   (single file, git-ignored)
   ├─ /*__REALISTIC_ART__*/ ← assets/realistic/** as base64 data URIs
@@ -23,6 +24,7 @@ game/script.js                │
 |---|---|---|
 | `script.js` — campaign | Map generation (~100 provinces, rivers, villages, free cities), seasons, economy, diplomacy, rival AI | `newGame`, `endTurn`, `aiTurn` |
 | `script.js` — rendering | Map canvas, army markers, battle canvas, camera, effects, ground damage | `draw`, `drawBattle`, `drawGround`, `drawSiegeSite`, `drawPaintedFig` |
+| `diplomacy.part.js` | Victory goals, protectorates, treaties, deals, how a rival judges an offer | `tickGoals`, `makeVassal`, `declareWar`, `judgeDeal` |
 | `battle.js` | Deterministic battle simulation; no DOM, so Node tools `eval` it directly | `makeBattle`, `stepBattle`, `runToEnd` |
 | `sound.part.js` | Web Audio synthesis: music, drums, volleys, cannon; separate Music and Battle buses | `SND.music`, `SND.marchDrum` |
 | `brains.json` | Rival "genomes" (aggression, spending, fortifying, expansion, trade) evolved by `tools/sim.js train` | `DEFAULT_POP` |

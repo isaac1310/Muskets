@@ -1,7 +1,7 @@
 # Musket & Crown — developer handoff
 
 **Current project:** repository root (`isaac1310/Muskets`)  
-**Updated:** 29 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0 and 1.8.1 sections at the end of `docs/DESIGN.md`)  
+**Updated:** 29 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0, 1.8.1 and 1.9.0 sections at the end of `docs/DESIGN.md`)  
 **Purpose:** Carry the finished game changes into a new artifact without losing the artwork, battle behavior, sound, or offline build.
 
 ## Read this first
@@ -12,6 +12,7 @@ The browser tab showing `game/shell.html` is showing the **source shell**, not t
 |---|---|
 | `game/shell.html` | Page markup, layout, settings controls, battle zoom buttons, **View fort** button |
 | `game/script.js` | Campaign, map and battle rendering, camera, visual effects, practice battles |
+| `game/diplomacy.part.js` | Victory goals, protectorates, treaties and deals |
 | `game/battle.js` | Battle simulation, movement, combat, fort walls and balance |
 | `game/sound.part.js` | Procedural music and effects through Web Audio |
 | `assets/realistic/` | Painted portraits, backgrounds and editable transparent unit art |

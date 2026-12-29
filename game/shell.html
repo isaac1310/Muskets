@@ -67,6 +67,10 @@ canvas{display:block;touch-action:manipulation}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-variant-numeric:tabular-nums;font-size:13px}
 .kv span:nth-child(odd){color:var(--muted)}
 .pill{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.verdict{margin:12px 0;padding:10px 12px;border-left:4px solid var(--danger);background:rgba(0,0,0,.22);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.verdict.good{border-color:var(--good)}
+.pick{font:inherit;padding:10px;min-height:44px;width:100%;margin-top:6px;background:#2f261b;color:#f0e6cf;border:1px solid var(--brass,#cfa95b);border-radius:5px}
+.dealfoot{position:sticky;bottom:0;z-index:2;background:var(--walnut);padding:6px 0;box-shadow:0 10px 0 8px var(--walnut);flex-shrink:0}.dealfoot .btn{width:100%}.dealfoot .verdict{margin:0 0 8px}.dealfoot .verdict .btn{width:auto}
+#card>*{flex-shrink:0}.goal .meter{margin:3px 0 8px}
 .st-war{color:var(--danger)} .st-peace{color:var(--good)} .st-alliance{color:var(--brass)} .st-neutral{color:var(--muted)} .st-trade{color:#8fc0d8} .st-truce{color:var(--warn)}
 .rival{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--walnut-2)}
 .rhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

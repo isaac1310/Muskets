@@ -76,6 +76,10 @@ canvas{display:block;touch-action:manipulation}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-variant-numeric:tabular-nums;font-size:13px}
 .kv span:nth-child(odd){color:var(--muted)}
 .pill{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.verdict{margin:12px 0;padding:10px 12px;border-left:4px solid var(--danger);background:rgba(0,0,0,.22);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.verdict.good{border-color:var(--good)}
+.pick{font:inherit;padding:10px;min-height:44px;width:100%;margin-top:6px;background:#2f261b;color:#f0e6cf;border:1px solid var(--brass,#cfa95b);border-radius:5px}
+.dealfoot{position:sticky;bottom:0;z-index:2;background:var(--walnut);padding:6px 0;box-shadow:0 10px 0 8px var(--walnut);flex-shrink:0}.dealfoot .btn{width:100%}.dealfoot .verdict{margin:0 0 8px}.dealfoot .verdict .btn{width:auto}
+#card>*{flex-shrink:0}.goal .meter{margin:3px 0 8px}
 .st-war{color:var(--danger)} .st-peace{color:var(--good)} .st-alliance{color:var(--brass)} .st-neutral{color:var(--muted)} .st-trade{color:#8fc0d8} .st-truce{color:var(--warn)}
 .rival{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--walnut-2)}
 .rhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -299,15 +303,15 @@ const SLOTS=[[7.2,5.6],[1.8,2.4],[2.3,11.6],[9,13.2],[12.4,7],[9.9,1.7]];
 const CITY_NAMES=['Danzig','Hamburg','Nuremberg','Lübeck','Bremen','Augsburg'];
 const PLACES=['Mollwitz','Chotusitz','Hohenfriedberg','Soor','Kesselsdorf','Lobositz','Kolin','Rossbach','Leuthen','Zorndorf','Hochkirch','Kunersdorf','Minden','Torgau','Liegnitz','Fontenoy','Dettingen','Lauffeld','Krefeld','Bergen','Warburg','Prague','Breslau','Olmütz','Freiberg','Reichenberg','Maxen','Landeshut','Striegau','Burkersdorf','Glatz','Schweidnitz','Neisse','Brieg','Oppeln','Glogau','Crossen','Frankfurt','Küstrin','Stettin','Colberg','Magdeburg','Halle','Leipzig','Dresden','Pirna','Bautzen','Görlitz','Zittau','Kassel','Münster','Wesel','Cleves','Ansbach','Bayreuth','Erfurt','Weimar','Gotha','Fulda','Marburg','Hanau','Mainz','Trier','Worms','Aachen','Bonn','Koblenz','Mannheim','Heidelberg','Speyer','Ulm','Regensburg','Passau','Linz','Brünn','Pressburg','Kaschau','Ofen','Pest','Temesvar','Graz','Laibach','Innsbruck','Salzburg','Eger','Pilsen','Budweis','Königgrätz','Pardubitz','Tabor','Iglau','Troppau','Teschen','Krakau','Posen','Thorn','Elbing','Königsberg','Memel','Tilsit','Riga','Reval','Narva','Pskov','Smolensk','Stralsund','Wismar','Rostock','Schwerin','Lüneburg','Celle','Hanover','Brunswick','Hildesheim','Göttingen','Paderborn','Osnabrück','Emden','Lille','Namur','Liège','Maastricht','Dunkirk','Metz','Nancy','Strasbourg','Colmar','Besançon','Dijon','Reims','Verdun','Sedan','Arras','Ypres','Tournai','Mons','Ostend','Bruges','Ghent','Antwerp','Uppsala','Göteborg','Kalmar','Karlskrona','Malmö','Åbo','Viborg'];
 const STRATS={
-  militarist:{n:'Militarist',spend:.8,garrison:3,war:1.3,mix:{mil:.05,inf:.4,cav:.3,hus:0,art:.15,how:.1}},
-  economist:{n:'Merchant',spend:.4,garrison:3,war:2,mix:{mil:.15,inf:.45,cav:.2,hus:0,art:.15,how:.05}},
-  turtle:{n:'Fortifier',spend:.6,garrison:6,war:2.2,mix:{mil:.15,inf:.4,cav:.1,hus:0,art:.25,how:.1}},
-  diplomat:{n:'Diplomat',spend:.5,garrison:4,war:2.5,mix:{mil:.1,inf:.45,cav:.25,hus:0,art:.15,how:.05}},
+  militarist:{n:'Militarist',spend:.8,garrison:3,war:1.1,mix:{mil:.05,inf:.4,cav:.3,hus:0,art:.15,how:.1}},
+  economist:{n:'Merchant',spend:.4,garrison:3,war:1.45,mix:{mil:.15,inf:.45,cav:.2,hus:0,art:.15,how:.05}},
+  turtle:{n:'Fortifier',spend:.6,garrison:6,war:1.6,mix:{mil:.15,inf:.4,cav:.1,hus:0,art:.25,how:.1}},
+  diplomat:{n:'Diplomat',spend:.5,garrison:4,war:1.5,mix:{mil:.1,inf:.45,cav:.25,hus:0,art:.15,how:.05}},
 };
 const DIFF={
-  easy:{n:'Cadet',d:'Rivals arm slowly, avoid war until 1744 and make peace readily. Their brains are raw recruits.',inc:.75,warFrom:16,war:1.5,spend:.7,start:.8,pBonus:60,peace:15,garrison:0,brain:'raw'},
-  normal:{n:'Colonel',d:'A fair fight. Rivals attack once they are clearly stronger, using brains that keep evolving.',inc:1,warFrom:6,war:1,spend:1,start:1,pBonus:0,peace:0,garrison:0,brain:'evolve'},
-  hard:{n:'Field Marshal',d:'Rivals out-earn you, strike from 1740 and play their best evolved brains.',inc:1.25,warFrom:3,war:.85,spend:1.15,start:1.25,pBonus:0,peace:-15,garrison:2,brain:'elite'},
+  easy:{n:'Cadet',d:'Rivals arm slowly, avoid war until 1744 and make peace readily. Their brains are raw recruits.',fear:.4,inc:.75,warFrom:16,war:1.15,spend:.7,start:.8,pBonus:60,peace:15,garrison:0,brain:'raw'},
+  normal:{n:'Colonel',d:'A fair fight. Rivals attack weaker neighbours, form alliances and gang up on the leader, using brains that keep evolving.',fear:.3,inc:1,warFrom:6,war:1,spend:1,start:1,pBonus:0,peace:0,garrison:0,brain:'evolve'},
+  hard:{n:'Field Marshal',d:'Rivals out-earn you, strike from 1740 and play their best evolved brains.',fear:.27,inc:1.25,warFrom:3,war:.85,spend:1.15,start:1.25,pBonus:0,peace:-15,garrison:2,brain:'elite'},
 };
 const GENES=['agg','spend','fort','expand','trade'];
 const GENEN={agg:'Aggression',spend:'War spending',fort:'Fortifying',expand:'Expansion',trade:'Commerce'};
@@ -326,13 +330,13 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.8.1 \u00b7 6fe809b \u00b7 2026-12-29";
+const GAME_VERSION="1.9.0 \u00b7 e4b0955 \u00b7 2026-12-29";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
 /* ============ helpers ============ */
 let S=null,G=null;
-const UI={tab:'tile',half:false,confirm:null,busy:false,headless:false,zoom:1,pick:{nat:0,diff:'normal',opening:'balanced'}};
+const UI={tab:'tile',half:false,confirm:null,busy:false,headless:false,zoom:1,pick:{nat:0,diff:'normal',opening:'balanced',goal:'land'},deal:null};
 const Dz=()=>DIFF[S.diff]||DIFF.normal;
 // A practice battle may put any two crowns in the field, whoever leads the campaign.
 let PRACTICE_NATS=null;
@@ -1194,13 +1198,17 @@ const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*.8;
 function randomGenome(){const g={};for(const k of GENES)g[k]=+(.7+Math.random()*.6).toFixed(3);return g}
 function mutate(g,s){const o={};for(const k of GENES)o[k]=+clamp(g[k]*(1+gauss()*s),.4,2).toFixed(3);return o}
 function pickGenome(mode){
+  const g=drawGenome(mode),pop=M.pop||[],mean=pop.length>=3&&mode!=='raw'?pop.reduce((n,p)=>n+p.g.agg,0)/pop.length:1;
+  g.agg=+clamp(g.agg/mean,.7,1.5).toFixed(3);return g;
+}
+function drawGenome(mode){
   const pop=M.pop||[];
   if(mode==='raw'||pop.length<3)return mode==='elite'&&pop.length?{...pop[0].g}:randomGenome();
   if(mode==='elite')return mutate(pop[Math.floor(Math.random()*Math.min(2,pop.length))].g,.04);
   const a=pop[(Math.random()*pop.length)|0],b=pop[(Math.random()*pop.length)|0],c=pop[(Math.random()*pop.length)|0];
   return mutate([a,b,c].sort((x,y)=>y.fit-x.fit)[0].g,.14);
 }
-function fitness(F){const all=S.prov.filter(t=>t.o!=null).length||1,share=owned(F.id)/all,quick=S.over&&F.alive&&share>.9?Math.max(0,(160-S.turn)/500):0;return+(F.alive?.3+share*.9+quick:share*.3).toFixed(3)}
+function fitness(F){const all=S.prov.filter(t=>t.o!=null).length||1,share=owned(F.id)/all,quick=S.over&&F.alive&&share>.9?Math.max(0,(160-S.turn)/500):0;return+(F.alive?.1+Math.min(1.2,share*2.4)*(lordOf(F.id)!=null?.5:1)+vassalsOf(F.id).length*.08+quick:0).toFixed(3)}
 function learnFromGame(outcome){
   if(S.learned)return;S.learned=true;
   if(outcome==='win')M.playerWins++;else if(outcome==='loss')M.aiWins++;
@@ -1214,7 +1222,7 @@ function learnFromGame(outcome){
 }
 
 /* ============ setup ============ */
-function newGame(diff,nat,opening='balanced',preview=false){
+function newGame(diff,nat,opening='balanced',preview=false,goal='land'){
   UI.mapFx=[];
   if(S&&!S.over&&S.started!==false)learnFromGame('abandoned');
   let seed,map=null;
@@ -1222,7 +1230,7 @@ function newGame(diff,nat,opening='balanced',preview=false){
   G=map.G;
   const nr=rng(seed^0x5bd1e995),names=PLACES.slice();for(let i=names.length-1;i>0;i--){const j=(nr()*(i+1))|0;[names[i],names[j]]=[names[j],names[i]]}
   const me=clamp(nat|0,0,NN-1),order=[me,...[...Array(NN).keys()].filter(i=>i!==me)];
-  S={v:4,diff:DIFF[diff]?diff:'normal',seed,sites:map.sites,order,turn:1,prov:map.t.map(k=>({t:k,o:null,b:null,r:0})),rivers:map.rivers,names:names.slice(0,map.sites.length),
+  S={v:4,rules:2,goal:GOALS[goal]?goal:'land',diff:DIFF[diff]?diff:'normal',seed,sites:map.sites,order,turn:1,prov:map.t.map(k=>({t:k,o:null,b:null,r:0})),rivers:map.rivers,names:names.slice(0,map.sites.length),
      armies:[],recruitment:[],construction:[],intel:{},spyAttempts:{},fac:[],rel:{},cities:[],log:[],inbox:[],report:[],scars:[],nextId:1,over:null,sel:null,genUsed:[...Array(NN)].map(()=>[]),
      pmix:zeroU(),firstWar:null,pBetray:0,pTreat:0,learned:false,merc:null,started:!preview,opening:OPENINGS[opening]?opening:'balanced',tips:{},generalHistory:{},armyArchive:[]};
   map.rivers.flat().forEach(p=>{if(S.prov[p].t!=='water')S.prov[p].r=1});
@@ -1241,22 +1249,22 @@ function newGame(diff,nat,opening='balanced',preview=false){
     S.prov[p].b='city';if(S.prov[p].t==='forest')S.prov[p].t='plains';
     S.cities.push({p,name:CITY_NAMES[S.cities.length],rel:Array(NN).fill(0),patron:null,war:Array(NN).fill(false),trade:Array(NN).fill(false),improved:Array(NN).fill(0)})}
   let v=0;for(const p of order2){if(v>=12)break;if(!free(p)||[...Array(NN).keys()].some(c=>hop(p,c)<2)||G.nb[p].some(j=>['village','city'].includes(S.prov[j].b)))continue;S.prov[p].b='village';v++}
-  for(let a=0;a<NN;a++)for(let b=a+1;b<NN;b++)S.rel[rk(a,b)]={st:'neutral',score:0,since:1,ask:0,gifts:0,trade:false,until:0};
+  for(let a=0;a<NN;a++)for(let b=a+1;b<NN;b++)S.rel[rk(a,b)]={st:'neutral',score:0,since:1,ask:0,gifts:0,trade:false,until:0,aff:Math.round(Math.random()*24-12)};
   S.sel=0;UI.tab='tile';
   const op=OPENINGS[S.opening];S.fac[0].gold=op.gold+DIFF[S.diff].pBonus;S.armies[0].u={...op.u};
   S.armies.forEach(a=>armyRecord(a));resetMoves();
-  log(`${dateStr()}. ${NF(0).ruler.n} of ${S.fac[0].name} takes the field. ${S.fac.slice(1).map(F=>F.name).join(', ')} watch, and the free cities of ${S.cities.map(c=>c.name).join(', ')} guard their walls.`);
+  log(`${dateStr()}. ${NF(0).ruler.n} of ${S.fac[0].name} takes the field. ${S.fac.slice(1).map(F=>F.name).join(', ')} watch, and the free cities of ${S.cities.map(c=>c.name).join(', ')} guard their walls. Your goal: ${GOALS[S.goal].n.toLowerCase()}.`);
   save();
 }
 function log(m,important){S.log.unshift({t:S.turn,m});S.log.length=Math.min(S.log.length,120);if(important)S.report.push(m)}
 function save(){if(!UI.headless)store(SKEY,S)}
 
 /* ============ movement & battles ============ */
-function cityOpen(f,c){return c.patron!=null?atWar(f,c.patron):c.war[f]}
+function cityOpen(f,c){return c.patron!=null?openWar(f,c.patron):c.war[f]}
 function canStep(f,p){
   const t=T(p);if(t.t==='water')return false;
-  const a=armyAt(p);if(a&&a.f!==f&&!atWar(f,a.f))return false;
-  if(t.o!=null&&t.o!==f&&!atWar(f,t.o)&&!allied(f,t.o))return false;
+  const a=armyAt(p);if(a&&a.f!==f&&!openWar(f,a.f))return false;
+  if(t.o!=null&&t.o!==f&&!openWar(f,t.o)&&!allied(f,t.o))return false;
   if(t.o==null&&t.b==='city'&&!cityOpen(f,cityAt(p)))return false;
   return true;
 }
@@ -1268,13 +1276,19 @@ function retreat(a){
   const pick=opts.find(q=>T(q).o===a.f)??opts.find(q=>T(q).o==null);
   if(pick!=null){a.p=pick;a.mv=0}else{for(const r of[armyRecord(a),generalRecord(a)].filter(Boolean))r.retreats=Math.max(0,r.retreats-1);removeArmy(a,'Lost with no route of retreat')}
 }
-function watchBattle(af,df){return!UI.headless&&(PREFS.watch==='all'?(af===0||df===0):PREFS.watch==='mine'?af===0:false)}
+function watchBattle(af,df){return!UI.headless&&!UI.finishing&&(PREFS.watch==='all'?(af===0||df===0):PREFS.watch==='mine'?af===0:false)}
 const cityOf=(p,walls)=>walls==='capital'?p+1:0;
 async function battle(af,attA,df,defA,gar,p){
   const attU=attA.u,defArmyU=defA?defA.u:null;
   if(watchBattle(af,df)){const t=T(p),wk=gar?wallsOf(t):'';
     const gi=a=>a&&a.gen?{name:a.gen.name,lvl:lvlOf(a.gen)}:null;
     return await liveBattle({att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
+  }
+  // Rivals against each other: settled at once from strength, ground, walls and generals.
+  if(af!==0&&df!==0){
+    const base=defA&&gar?addU(defA.u,gar):defA?{...defA.u}:{...gar},lv=a=>1+.06*lvlOf(a?.gen),o=fight(attU,base,p,lv(attA),lv(defA)),aL=applyLoss(attU,o.attLoss);
+    const dL=defA?applyLoss(defA.u,o.defLoss):applyLoss({...gar},1),risk=x=>!!x?.gen&&Math.random()<.08;
+    return{aw:o.aw,aL,dL,genDied:[risk(attA),risk(defA)],explanation:[]};
   }
   const tl=T(p),B=makeBattle({att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
     gen:[attA.gen?{name:attA.gen.name,lvl:lvlOf(attA.gen)}:null,defA?.gen?{name:defA.gen.name,lvl:lvlOf(defA.gen)}:null]});
@@ -1302,17 +1316,20 @@ function canMove(a,p){return nbrs(a.p).includes(p)&&canStep(a.f,p)&&a.mv>=moveCo
 async function moveArmy(a,p,part){
   if(!canMove(a,p))return false;
   const origin=a.p;let abandoned=false;
-  if(!UI.headless&&needsFight(a.f,p)&&(a.f===0||armyAt(p)?.f===0)){
+  if(!UI.headless&&!UI.finishing&&needsFight(a.f,p)&&(a.f===0||armyAt(p)?.f===0)){
     const choice=await preBattleChoice(a,p,part);
     if(choice==='cancel'){a.mv=0;log(`${a.name} called off its attack on ${placeName(p)}.`,true);return false}
     if(choice==='retreat'){const defender=armyAt(p),safe=safeRetreats(defender,a.p)[0];if(safe!=null){defender.p=safe;defender.mv=0;armyRecord(defender).retreats++;const gr=generalRecord(defender);if(gr)gr.retreats++;log(`${defender.name} withdrew to ${placeName(safe)}, abandoning ${placeName(p)} and its garrison.`,true);abandoned=true}}
   }
+  const live=needsFight(a.f,p)&&!abandoned&&(a.f===0||armyAt(p)?.f===0||T(p).o===0)&&!UI.headless;
+  if(live){S.pending={a:a.id,p,part:part||null,f:a.f};save()}
   let m=a;
   if(part&&cnt(part)>0&&cnt(part)<cnt(a.u)){armyRecord(a);for(const t of UT)a.u[t]-=part[t];m={id:S.nextId++,f:a.f,p:a.p,u:{...part},mv:a.mv,marched:a.marched||0,gen:null};armyRecord(m);m.name=`${fname(a.f)} Detachment ${m.id}`}
   const tl=T(p),other=armyAt(p);
   const cost=abandoned?1:moveCost(m,p);m.mv-=cost;m.marched=(m.marched||0)+cost;if(abandoned)m.mv=0;
   if(other&&other.f===m.f){armyRecord(other);for(const t of UT)other.u[t]+=m.u[t];other.marched=Math.max(other.marched||0,m.marched);other.mv=tl.r?0:Math.max(0,Math.min(other.mv,m.mv,movementAllowance(other)-other.marched));mergeGen(other,m);m.gen=null;if(m.f===0)campaignEffect(p,'Joined forces');if(m===a)removeArmy(a,`Joined ${other.name}`);return true}
   const gar=abandoned?null:hostileGar(m.f,p);
+  if(live)S.pending=null;
   if(other||gar){
     const defF=other?other.f:tl.o==null?CITYF:tl.o;
     m.mv=0;const res=await battle(m.f,m,defF,other||null,gar,p);
@@ -1349,7 +1366,7 @@ function capture(f,p){
   const recover=S.fac[f].recovery;
   if(recover&&recover.p===p){tl.b='capital';delete tl.fallenCapital;S.fac[f].recovery=null;log(`${fname(f)} retakes ${placeName(p)}. The crown is restored!`,true);return}
   if(tl.b==='capital'){
-    tl.b='town';tl.fallenCapital=prev;const loot=Math.floor(S.fac[prev].gold/2);S.fac[prev].gold-=loot;S.fac[f].gold+=loot;
+    tl.b='town';tl.fallenCapital=prev;const loot=Math.min(400,Math.floor(S.fac[prev].gold/2));S.fac[prev].gold-=loot;S.fac[f].gold+=loot;
     const refuge=S.prov.map((t,i)=>i).filter(i=>T(i).o===prev&&!(armyAt(i)&&armyAt(i).f!==prev))
       .sort((a,b)=>(['town','village','city'].includes(T(b).b)?1:0)-(['town','village','city'].includes(T(a).b)?1:0)||hop(a,p)-hop(b,p))[0];
     if(!S.fac[prev].recoveryUsed&&refuge!=null){S.fac[prev].recoveryUsed=true;S.fac[prev].recovery={p,refuge,left:3,since:S.turn,by:f};
@@ -1367,7 +1384,7 @@ function tickRecoveries(){
   }
 }
 function eliminate(p,by,loot){
-  const P=S.fac[p];P.alive=false;P.recovery=null;S.recruitment=(S.recruitment||[]).filter(q=>q.f!==p);S.construction=(S.construction||[]).filter(q=>q.f!==p);
+  const P=S.fac[p];for(const v of vassalsOf(p)){S.fac[v].lord=null;log(`${fname(v)} is free again: its protector is gone.`,true)}P.alive=false;P.recovery=null;P.lord=null;P.hold=0;S.recruitment=(S.recruitment||[]).filter(q=>q.f!==p);S.construction=(S.construction||[]).filter(q=>q.f!==p);
   S.prov.forEach(t=>{if(t.o===p)t.o=by});
   S.armies.filter(a=>a.f===p).forEach(a=>archiveArmy(a,'Crown defeated'));
   S.armies=S.armies.filter(a=>a.f!==p);
@@ -1403,7 +1420,7 @@ function tradeIncome(f){
   return g;
 }
 function cityPeaceful(f,c){return !!(c&&T(c.p).o==null&&!c.war[f]&&(c.patron==null||!atWar(f,c.patron)))}
-function canCityTrade(f,c){return !!(S.fac[f]?.alive&&cityPeaceful(f,c)&&!c.trade?.[f]&&c.rel[f]>=20&&landRoute(capitalOf(f),c.p))}
+function canCityTrade(f,c){return !!(S.fac[f]?.alive&&cityPeaceful(f,c)&&!c.trade?.[f]&&c.rel[f]>=20&&!!landRoute(capitalOf(f),c.p))}
 function cityTrade(f,c){if(!canCityTrade(f,c))return false;c.trade=c.trade||Array(NN).fill(false);c.trade[f]=true;log(`${fname(f)} opens a trade road to the free city of ${c.name}.`,f===0);return true}
 function endCityTrade(f,c){if(!c?.trade?.[f])return false;c.trade[f]=false;c.rel[f]=Math.max(0,c.rel[f]-5);return true}
 function canImproveRelations(f,target,city=false){
@@ -1411,15 +1428,20 @@ function canImproveRelations(f,target,city=false){
   if(city)return cityPeaceful(f,target)&&target.rel[f]<100&&target.improved?.[f]!==S.turn;
   return real(target)&&f!==target&&S.fac[target].alive&&!atWar(f,target)&&R(f,target).score<100&&R(f,target).improved?.[f]!==S.turn;
 }
+// Repeated presents wear off: each recent one makes the next weaker, and one is forgotten every four seasons.
+function favour(r,f,add){const v=r.favours||(r.favours={}),x=v[f]||{n:0,t:S.turn},n=Math.max(0,x.n-Math.floor((S.turn-x.t)/4));if(add)v[f]={n:n+add,t:S.turn};return n}
+const envoyGain=(f,o)=>Math.max(2,10-2*favour(R(f,o),f)),giftGain=(f,o)=>Math.max(4,20-4*favour(R(f,o),f));
 function improveRelations(f,target,city=false){
   if(!canImproveRelations(f,target,city))return false;S.fac[f].gold-=10;
   if(city){target.improved=target.improved||Array(NN).fill(0);target.improved[f]=S.turn;target.rel[f]=Math.min(100,target.rel[f]+10);log(`An envoy improves ${fname(f)}'s relations with ${target.name}.`,f===0)}
-  else{const r=R(f,target);r.improved=r.improved||{};r.improved[f]=S.turn;addRel(f,target,10);rememberRelation(f,target,`${fname(f)} sent an envoy to improve relations.`);log(`${fname(f)} improves relations with ${fname(target)}.`,f===0||target===0)}
+  else{const r=R(f,target);r.improved=r.improved||{};r.improved[f]=S.turn;addRel(f,target,envoyGain(f,target));favour(r,f,1);rememberRelation(f,target,`${fname(f)} sent an envoy to improve relations.`);log(`${fname(f)} improves relations with ${fname(target)}.`,f===0||target===0)}
   return true;
 }
-function cityGift(f,c){const F=S.fac[f];if(!cityPeaceful(f,c)||F.gold<25)return false;F.gold-=25;c.rel[f]=Math.min(100,c.rel[f]+15);S.cities.forEach(o=>{if(o!==c)o.rel[f]=Math.min(100,o.rel[f]+3)});return true}
-function cityProtect(f,c){if(c.rel[f]<40||c.patron!=null||T(c.p).o!=null||c.war[f])return false;c.patron=f;log(`The free city of ${c.name} places itself under the protection of ${fname(f)}.`,true);return true}
-function cityWar(f,c){if(c.war[f]||T(c.p).o!=null||c.patron!=null)return false;c.war[f]=true;c.rel[f]=0;if(c.trade)c.trade[f]=false;S.cities.forEach(o=>{if(o!==c)o.rel[f]=Math.max(0,o.rel[f]-15)});S.fac.forEach(F=>{if(F.id!==f&&F.alive)addRel(f,F.id,-2)});
+const protectNeed=f=>Math.min(90,40+10*S.cities.filter(c=>c.patron===f&&T(c.p).o==null).length);
+function cityPeace(f,c){const F=S.fac[f];if(!c?.war[f]||T(c.p).o!=null||F.gold<25)return false;F.gold-=25;c.war[f]=false;c.rel[f]=5;log(`${cap1(fname(f))} makes peace with the free city of ${c.name}.`,f===0);return true}
+function cityGift(f,c){const F=S.fac[f];c.gifted=c.gifted||Array(NN).fill(0);if(!cityPeaceful(f,c)||F.gold<25||c.gifted[f]===S.turn)return false;c.gifted[f]=S.turn;F.gold-=25;c.rel[f]=Math.min(100,c.rel[f]+15);S.cities.forEach(o=>{if(o!==c)o.rel[f]=Math.min(100,o.rel[f]+3)});return true}
+function cityProtect(f,c){if(c.rel[f]<protectNeed(f)||c.patron!=null||T(c.p).o!=null||c.war[f])return false;c.patron=f;log(`The free city of ${c.name} places itself under the protection of ${fname(f)}.`,true);return true}
+function cityWar(f,c){if(c.war[f]||T(c.p).o!=null||c.patron!=null)return false;c.war[f]=true;(c.warTurn||(c.warTurn={}))[f]=S.turn;c.rel[f]=0;if(c.trade)c.trade[f]=false;S.cities.forEach(o=>{if(o!==c)o.rel[f]=Math.max(0,o.rel[f]-15)});S.fac.forEach(F=>{if(F.id!==f&&F.alive)addRel(f,F.id,-2)});
   log(`${cap1(fname(f))} declares war on the free city of ${c.name}.`,true);return true}
 function appointGeneral(f,a){
   const F=S.fac[f];if(a.gen||F.gold<GEN_COST||T(a.p).o!==f)return null;
@@ -1430,6 +1452,11 @@ function upgradeTown(f,p){return T(p)?.b==='village'&&upgradeBuilding(f,p)}
 
 /* ============ economy: money and people ============ */
 function income(f){
+  const r=ownIncome(f);r.tithe=lordOf(f)!=null?Math.floor(Math.max(0,r.gold)*TITHE):0;
+  r.vassals=vassalsOf(f).reduce((n,v)=>n+Math.floor(Math.max(0,ownIncome(v).gold)*TITHE),0);
+  r.gold+=r.vassals-r.tithe;return r;
+}
+function ownIncome(f){
   const F=S.fac[f],w=season()===3,r={gold:0,popCap:0,popl:0,vpop:0,villages:0,towns:0,land:0,bld:0,cities:0};
   S.prov.forEach((t,i)=>{if(t.o!==f)return;const sz=G.size[i];
     r.land+=TER[t.t].gold*sz+(t.r?1:0);
@@ -1458,8 +1485,11 @@ function desert(f,frac,why){
 }
 function applyEconomy(f){
   const F=S.fac[f],r=income(f);F.popCap=r.popCap;
-  let g=r.gold;if(F.ai&&g>0)g=Math.round(g*Dz().inc);
+  let g=r.gold-r.vassals;if(F.ai&&g>0)g=Math.round(g*Dz().inc);
   F.gold+=g;F.popl+=r.popl;
+  // Rival courts spend part of a very large hoard.
+  if(F.ai&&F.gold>600)F.gold-=Math.floor((F.gold-600)*.08);
+  if(r.tithe)S.fac[lordOf(f)].gold+=r.tithe;
   if(F.gold<0){F.gold=0;F.popl-=6;
     const hus=S.armies.filter(a=>a.f===f&&a.u.hus);
     if(hus.length){const n=hus.reduce((s,a)=>s+a.u.hus,0);hus.forEach(a=>{a.u.hus=0;if(!cnt(a.u))removeArmy(a)});log(`Unpaid, ${n} squadrons of Russian hussars ride away from ${F.name}.`,f===0)}
@@ -1575,54 +1605,237 @@ function mercSeason(){
 }
 const sitesFor=(f,type)=>S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&recruitHere(f,i,type)&&!(armyAt(i)&&armyAt(i).f!==f));
 
+/* ============ victory goals ============ */
+const GOALS={
+  land:{n:'Half the land',d:'Hold half of all provinces for 4 seasons. Land of your protectorates counts.'},
+  capitals:{n:'Three capitals',d:'Hold three crowns’ capitals for 4 seasons. Yours counts, and so do captured ones and those of your protectorates.'},
+  total:{n:'Total annihilation',d:'Destroy every other crown. Protectorates do not count: they must fall too.'},
+};
+const GOAL_HOLD=4;
+const goalKey=()=>GOALS[S.goal]?S.goal:'total';
+const landTotal=()=>S.prov.filter(t=>t.t!=='water').length||1;
+const realmOf=f=>[f,...vassalsOf(f)];
+const realmLand=f=>realmOf(f).reduce((n,x)=>n+owned(x),0);
+function realmCapitals(f){
+  const realm=realmOf(f),held=new Set();
+  S.prov.forEach(t=>{if(!realm.includes(t.o))return;if(t.b==='capital')held.add(t.o);if(t.fallenCapital!=null)held.add(t.fallenCapital)});
+  return held.size;
+}
+function goalProgress(f){
+  const k=goalKey();
+  if(k==='land'){const need=Math.ceil(landTotal()/2),n=realmLand(f);return{n,need,text:`${n} of ${need} provinces`}}
+  if(k==='capitals'){const n=realmCapitals(f);return{n,need:3,text:`${n} of 3 capitals`}}
+  const n=S.fac.filter(F=>F.id!==f&&!F.alive).length;return{n,need:NN-1,text:`${n} of ${NN-1} crowns destroyed`};
+}
+function tickGoals(){
+  if(goalKey()==='total'||S.over)return;
+  for(const F of S.fac){
+    if(!F.alive||lordOf(F.id)!=null){F.hold=0;continue}
+    const g=goalProgress(F.id),had=F.hold||0;
+    if(g.n<g.need){if(had)log(`${F.name} no longer meets the victory goal.`,true);F.hold=0;continue}
+    F.hold=had+1;const left=GOAL_HOLD-F.hold;
+    if(left>0){log(F.id===0?`You hold ${g.text}. Keep them for ${left} more season${left===1?'':'s'} to win the campaign.`:`${F.name} holds ${g.text} and wins in ${left} season${left===1?'':'s'} unless someone stops it.`,true);continue}
+    S.over=F.id===0?{win:true,why:`In ${year()} ${F.name} holds ${g.text}. Europe accepts your rule.`}
+      :{win:false,why:`In ${year()} ${F.name} holds ${g.text} and rules Europe.${lordOf(0)===F.id?' You were its protectorate.':''}`};
+    return;
+  }
+}
+
+/* ============ protectorates ============ */
+const TITHE=.25;
+function lordOf(f){const l=S.fac[f]?.lord;return l!=null&&S.fac[l]?.alive?l:null}
+function vassalsOf(f){return S.fac.filter(F=>F.alive&&F.lord===f).map(F=>F.id)}
+function sameRealm(a,b){if(a===b||!real(a)||!real(b))return false;const la=lordOf(a),lb=lordOf(b);return la===b||lb===a||(la!=null&&la===lb)}
+// A crown that signs away its war while its capital is lost gets a new, smaller capital instead of a countdown.
+function settleCapital(f){
+  const F=S.fac[f],rc=F.recovery;if(!rc)return;
+  const free=i=>T(i).o===f&&T(i).b!=='city',p=free(rc.refuge)?rc.refuge:S.prov.findIndex((t,i)=>free(i));
+  const at=p>=0?p:S.prov.findIndex(t=>t.o===f);if(at<0)return;
+  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');T(at).b='capital';T(at).level=1;delete T(at).fallenCapital;F.recovery=null;
+  log(`${F.name} moves its court to ${placeName(at)}, its new capital.`,true);
+}
+function makeVassal(v,l){
+  if(v===l||!S.fac[v].alive||!S.fac[l].alive||lordOf(l)!=null)return false;
+  for(const x of vassalsOf(v)){S.fac[x].lord=null;setRel(x,v,'peace')}
+  settleCapital(v);const V=S.fac[v];V.lord=l;V.lordSince=S.turn;V.hold=0;
+  setRel(v,l,'alliance');R(v,l).score=Math.max(5,R(v,l).score);rememberRelation(v,l,`${fname(v)} became a protectorate of ${fname(l)}.`);
+  for(const F of S.fac){const x=F.id;if(!F.alive||x===v||x===l)continue;
+    if(sameRealm(x,l)){if(R(v,x).st!=='peace')setRel(v,x,'peace');continue}
+    if(atWar(l,x)&&!atWar(v,x)){setRel(v,x,'war');R(v,x).trade=false}
+    else if(!atWar(l,x)&&atWar(v,x))setRel(v,x,'peace');
+    else if(allied(v,x))setRel(v,x,'peace')}
+  log(`${fname(v)} surrenders and becomes a protectorate of ${fname(l)}. It keeps its land, pays a quarter of its income and follows ${fname(l)} to war.`,true);
+  return true;
+}
+function freeVassal(v){const l=lordOf(v);if(l==null)return false;S.fac[v].lord=null;setRel(v,l,'peace');addRel(v,l,20);log(`${fname(l)} releases ${fname(v)} from its protection.`,v===0||l===0);return true}
+
 /* ============ diplomacy ============ */
 function addRel(a,b,d){if(!real(a)||!real(b)||a===b)return;const r=R(a,b);r.score=clamp(Math.round(r.score+d),-100,100)}
 function setRel(a,b,st){const r=R(a,b);r.st=st;r.since=S.turn;S.inbox=S.inbox.filter(validEnvoy)}
-function declareWar(a,b){
-  if(atWar(a,b)||!S.fac[a].alive||!S.fac[b].alive)return;
-  const r=R(a,b),betray=['peace','alliance','truce'].includes(r.st)||r.trade;
-  setRel(a,b,'war');r.trade=false;addRel(a,b,betray?-50:-25);
-  rememberRelation(a,b,betray?`${fname(a)} broke a treaty with ${fname(b)}.`:`${fname(a)} declared war on ${fname(b)}.`);
+const TREATIES=['peace','alliance','truce'];
+// War after a broken treaty opens one season later, so nobody can be struck by a guest army.
+const openWar=(a,b)=>atWar(a,b)&&(R(a,b).open||0)<=S.turn;
+function sendHome(a,b){
+  for(const [f,host] of[[a,b],[b,a]])for(const m of S.armies.filter(m=>m.f===f&&T(m.p).o===host)){
+    const home=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&!armyAt(i)).sort((x,y)=>hop(x,m.p)-hop(y,m.p))[0];
+    if(home==null)continue;m.p=home;m.mv=0;if(f===0)log(`${m.name} leaves ${fname(host)} and returns to ${placeName(home)}.`,true)}
+}
+function declareWar(a,b,opt={}){
+  if(atWar(a,b)||!S.fac[a].alive||!S.fac[b].alive)return false;
+  const lord=lordOf(a),rebel=lord===b;
+  if(lord!=null&&!rebel&&!opt.joined)return false;
+  const r=R(a,b),bound=TREATIES.includes(r.st)||r.trade,betray=bound&&!opt.joined&&!rebel;
+  if(rebel)S.fac[a].lord=null;if(lordOf(b)===a)S.fac[b].lord=null;
+  sendHome(a,b);setRel(a,b,'war');r.trade=false;r.by=a;r.open=bound&&!opt.joined?S.turn+1:S.turn;
+  addRel(a,b,betray?-50:opt.joined?-15:-25);
+  rememberRelation(a,b,rebel?`${fname(a)} rebelled against ${fname(b)}.`:betray?`${fname(a)} broke a treaty with ${fname(b)}.`:opt.joined?`${fname(a)} joined the war against ${fname(b)}.`:`${fname(a)} declared war on ${fname(b)}.`);
   if(betray&&a===0){M.grievances=M.grievances||[];M.grievances.unshift(`As ${fname(0)}, you broke a treaty with ${fname(b)} in ${year()}.`);M.grievances=M.grievances.slice(0,5);store(MKEY,M)}
   if(betray){S.fac.forEach(F=>{if(F.alive&&F.id!==a&&F.id!==b)addRel(a,F.id,-10)});if(a===0)S.pBetray++}
-  if(a===0&&S.firstWar==null)S.firstWar=S.turn;
-  log(betray?`${fname(a)} tears up its treaties and declares war on ${fname(b)}!`:`${fname(a)} declares war on ${fname(b)}.`,a===0||b===0);
-  S.fac.forEach(F=>{const c=F.id;if(!F.alive||c===a||c===b||!allied(c,b)||allied(c,a))return;
-    if(c===0)S.inbox.push({type:'join',from:b,target:a});
-    else if(R(c,b).score>25){log(`${fname(c)} honours its alliance with ${fname(b)}.`,a===0);declareWar(c,a)}
+  if(a===0&&!opt.joined&&S.firstWar==null)S.firstWar=S.turn;
+  log(rebel?`${fname(a)} throws off the protection of ${fname(b)}. It is war!`:betray?`${fname(a)} tears up its treaties and declares war on ${fname(b)}! The fighting starts next season.`:opt.joined?`${fname(a)} joins the war against ${fname(b)}.`:`${fname(a)} declares war on ${fname(b)}.`,a===0||b===0);
+  S.fac.forEach(F=>{const c=F.id;if(!F.alive||c===a||c===b)return;
+    if(sameRealm(c,b)&&!sameRealm(c,a)){declareWar(c,a,{joined:true});return}
+    if(lordOf(c)===a){declareWar(c,b,{joined:true});return}
+    if(!allied(c,b)||allied(c,a)||lordOf(c)!=null)return;
+    if(c===0){if(!atWar(0,a))S.inbox.push({type:'join',from:b,target:a})}
+    else if(R(c,b).score>25){log(`${fname(c)} honours its alliance with ${fname(b)}.`,a===0);declareWar(c,a,{joined:true})}
     else{addRel(c,b,-20);setRel(c,b,'peace');log(`${fname(c)} abandons its alliance with ${fname(b)}.`,b===0)}});
+  return true;
 }
-function makePeace(a,b){setRel(a,b,'peace');addRel(a,b,8);rememberRelation(a,b,'A peace treaty was signed.');if(a===0||b===0)S.pTreat++;log(`${fname(a)} and ${fname(b)} sign a treaty of peace.`,a===0||b===0)}
-function makeTruce(a,b){setRel(a,b,'truce');R(a,b).until=S.turn+TRUCE_LEN;addRel(a,b,4);if(a===0||b===0)S.pTreat++;log(`${fname(a)} and ${fname(b)} agree a cease-fire for ${TRUCE_LEN} seasons.`,a===0||b===0)}
-function makeAlliance(a,b){setRel(a,b,'alliance');addRel(a,b,10);if(a===0||b===0)S.pTreat++;log(`${fname(a)} and ${fname(b)} form an alliance.`,a===0||b===0)}
-function makeTrade(a,b){R(a,b).trade=true;addRel(a,b,6);rememberRelation(a,b,'A trade road was opened.');if(a===0||b===0)S.pTreat++;log(`${fname(a)} and ${fname(b)} sign a trade pact. Caravans open a road between their capitals.`,a===0||b===0)}
+// Peace between two crowns covers their protectorates.
+function acrossRealms(a,b,fn){for(const x of realmOf(a))for(const y of realmOf(b))if((x!==a||y!==b)&&x!==y&&atWar(x,y))fn(x,y)}
+function endLostCapital(a,b){for(const [f,o] of[[a,b],[b,a]]){const rc=S.fac[f].recovery;if(rc&&realmOf(o).includes(T(rc.p).o))settleCapital(f)}}
+function makePeace(a,b){acrossRealms(a,b,(x,y)=>{setRel(x,y,'peace');endLostCapital(x,y)});setRel(a,b,'peace');addRel(a,b,8);rememberRelation(a,b,'A peace treaty was signed.');log(`${fname(a)} and ${fname(b)} sign a treaty of peace.`,a===0||b===0);endLostCapital(a,b)}
+function makeTruce(a,b,len=TRUCE_LEN){const stop=(x,y)=>{setRel(x,y,'truce');R(x,y).until=S.turn+len};acrossRealms(a,b,stop);stop(a,b);addRel(a,b,4);log(`${fname(a)} and ${fname(b)} agree a cease-fire for ${len} seasons.`,a===0||b===0)}
+function makeAlliance(a,b){setRel(a,b,'alliance');addRel(a,b,10);log(`${fname(a)} and ${fname(b)} form an alliance.`,a===0||b===0)}
+function makeTrade(a,b){const r=R(a,b);r.trade=true;r.tradeSince=S.turn;addRel(a,b,6);rememberRelation(a,b,'A trade road was opened.');log(`${fname(a)} and ${fname(b)} sign a trade pact. Caravans open a road between their capitals.`,a===0||b===0)}
 function commonEnemy(a,b){return S.fac.some(F=>F.alive&&F.id!==a&&F.id!==b&&atWar(a,F.id)&&atWar(b,F.id))}
-function willing(ai,from,type){
-  const A=S.fac[ai],r=R(ai,from),pa=facPower(ai)||1,pf=facPower(from)||1,tr=from===0?trust():1,g=A.genome||{agg:1,trade:1};
-  let v=r.score;
-  if(type==='peace'){v+=Dz().peace+(pf/pa-1)*40+(S.turn-r.since)*2+(A.strat==='militarist'?-15:0)+(A.strat==='diplomat'?15:0)-(1-tr)*25-(g.agg-1)*20;return v>5}
-  if(type==='truce'){v+=Dz().peace+(pf/pa-1)*40+(S.turn-r.since)*2+15-(g.agg-1)*15-(1-tr)*15;return v>0}
-  if(type==='pact'){v+=10+(A.strat==='diplomat'?20:0)-(A.strat==='militarist'?15:0)+(pf/pa>1.3?15:0)-(1-tr)*40;return v>12}
-  if(type==='alliance'){v+=(commonEnemy(ai,from)?30:0)+(A.strat==='diplomat'?15:0)-(1-tr)*50-30;return v>10}
-  if(type==='tradepact'){if(atWar(ai,from))return false;v+=12+(A.strat==='economist'?20:0)+(A.strat==='militarist'?-10:0)+(g.trade-1)*25-(1-tr)*30;return v>8}
-  return false;
+function realmPower(f){return facPower(f)+vassalsOf(f).reduce((n,v)=>n+facPower(v)*.6,0)}
+// The crown everyone should fear: it holds much of the map and outguns the next realm.
+let leaderCache=null,leaderKey='';
+function leader(){
+  const key=S.seed+'|'+S.turn+'|'+S.fac.map(F=>F.alive?owned(F.id)+':'+(F.lord??''):'x').join(',');if(key===leaderKey)return leaderCache;
+  const top=S.fac.filter(F=>F.alive&&lordOf(F.id)==null).map(F=>({f:F.id,land:realmLand(F.id)/landTotal(),p:realmPower(F.id)})).sort((a,b)=>b.p-a.p);
+  leaderKey=key;return leaderCache=top.length>1&&top[0].land>=(Dz().fear||.3)&&top[0].p>top[1].p*1.2?top[0].f:null;
 }
+function lostShare(f){const F=S.fac[f],peak=Math.max(F.peak||0,owned(f));return peak?1-owned(f)/peak:0}
+// How a crown feels about a proposal: above 0 it signs. The same number prices a deal.
+function stance(ai,from,type){
+  const A=S.fac[ai],r=R(ai,from),pa=facPower(ai)||1,pf=facPower(from)||1,tr=from===0?trust():1,g=A.genome||{agg:1,trade:1},st=A.strat;
+  const lord=lordOf(ai),fronts=S.fac.filter(F=>F.alive&&atWar(ai,F.id)).length,L=leader(),shared=L!=null&&L!==ai&&L!==from&&!sameRealm(L,ai)&&!sameRealm(L,from);
+  let v=r.score;
+  if(['peace','truce'].includes(type)&&lord!=null&&lord!==from&&atWar(lord,from))return -99;
+  if(type==='peace')return v+Dz().peace+(pf/pa-1)*40+(S.turn-r.since)*2+(st==='militarist'?-15:0)+(st==='diplomat'?15:0)-(1-tr)*25-(g.agg-1)*20+(fronts>1?12:0)+(shared?15:0)+(A.recovery?20:0)-5;
+  if(type==='truce'||type==='truce8')return v+Dz().peace+(pf/pa-1)*40+(S.turn-r.since)*2+15-(g.agg-1)*15-(1-tr)*15+(fronts>1?18:0)+(shared?15:0)+(A.recovery?20:0)-(type==='truce8'?10:0);
+  if(type==='pact')return v+10+(st==='diplomat'?20:0)-(st==='militarist'?15:0)+(pf/pa>1.3?15:0)-(1-tr)*40+(shared?10:0)-12-(from!==0&&!shared&&S.fac[ai].ai&&preyOf(ai)===from?25:0);
+  if(type==='alliance')return lord!=null||lordOf(from)!=null?-99:v+(commonEnemy(ai,from)?30:0)+(shared?20:0)+(st==='diplomat'?15:0)-(1-tr)*50-40;
+  if(type==='tradepact')return atWar(ai,from)?-99:v+12+(st==='economist'?20:0)+(st==='militarist'?-10:0)+(g.trade-1)*25-(1-tr)*30-8;
+  // ai becomes the protectorate of from
+  if(type==='vassal')return lord!=null||lordOf(from)!=null||!atWar(ai,from)?-99:(Math.min(4,realmPower(from)/pa)-2)*35+(A.recovery?45:0)+lostShare(ai)*60-(st==='militarist'?12:0)+(st==='diplomat'?8:0)-(1-tr)*20;
+  // ai takes from under its protection
+  if(type==='submit')return lord!=null||lordOf(from)!=null||!atWar(ai,from)?-99:(pa/pf-.8)*30+5;
+  return -99;
+}
+function willing(ai,from,type){return stance(ai,from,type)>0}
 function propose(ai,o,type,extra){
-  if(o===0){if(!S.inbox.some(m=>m.from===ai&&m.type===type))S.inbox.push({type,from:ai,...extra});return}
-  if(type==='tribute')return;
-  if(willing(o,ai,type)){if(type==='alliance')makeAlliance(ai,o);else if(type==='tradepact')makeTrade(ai,o);else if(type==='truce')makeTruce(ai,o);else makePeace(ai,o)}
+  if(o===0){
+    const r=R(0,ai),asked=r.offers||(r.offers={}),wait=type==='peace'||type==='truce'?3:type==='vassal'||type==='submit'?4:8;
+    if(asked[type]!=null&&S.turn-asked[type]<wait||S.inbox.some(m=>m.from===ai&&m.type===type))return;
+    asked[type]=S.turn;S.inbox.push({type,from:ai,...extra});return;
+  }
+  if(type==='tribute'||type==='deal')return;
+  let gold=extra?.gold||0;const mood=stance(o,ai,type);
+  if(mood<=0&&['peace','truce'].includes(type)){const price=Math.ceil(-mood*3);if(price>S.fac[ai].gold*.4)return;gold=Math.max(gold,price)}
+  if(mood>0||gold){
+    if(gold){S.fac[ai].gold-=gold;S.fac[o].gold+=gold;log(`${fname(ai)} pays ${fname(o)} ${gold} gold for ${type==='peace'?'peace':'a cease-fire'}.`)}
+    if(type==='alliance')makeAlliance(ai,o);else if(type==='tradepact')makeTrade(ai,o);else if(type==='truce')makeTruce(ai,o);else if(type==='vassal')makeVassal(ai,o);else makePeace(ai,o);
+  }
+}
+// Relations drift toward what the situation deserves, so bought friendship fades.
+function relationTarget(a,b){
+  const r=R(a,b),L=leader();if(r.st==='war')return -60;
+  let v=(r.aff||0)+(lordOf(a)===b||lordOf(b)===a?5:r.st==='alliance'?45:r.st==='peace'?18:0)+(r.trade?15:0);
+  if(r.st!=='alliance'&&bordering(a,b))v-=12;if(commonEnemy(a,b))v+=25;
+  if(L!=null&&!sameRealm(a,b)){if(L===a||L===b)v-=40;else v+=12}
+  return clamp(v,-60,70);
 }
 function relationDrift(){
   for(let a=0;a<NN;a++)for(let b=a+1;b<NN;b++){
     if(!S.fac[a].alive||!S.fac[b].alive)continue;const r=R(a,b);
-    if(r.st==='truce'&&S.turn>=r.until){setRel(a,b,'war');log(`The cease-fire between ${fname(a)} and ${fname(b)} expires. The war resumes.`,a===0||b===0)}
-    if(r.st==='war')addRel(a,b,-1);
-    else{if(bordering(a,b)&&r.st!=='alliance')addRel(a,b,-1);if(r.st!=='neutral'&&r.score<30)addRel(a,b,1);if(r.trade&&r.score<50)addRel(a,b,1)}
-    if(commonEnemy(a,b))addRel(a,b,2);
+    if(r.st==='truce'&&S.turn>=r.until){
+      if(a!==0&&willing(a,b,'peace')&&willing(b,a,'peace'))makePeace(a,b);
+      else{setRel(a,b,'war');r.open=S.turn;log(`The cease-fire between ${fname(a)} and ${fname(b)} expires. The war resumes.`,a===0||b===0)}}
+    const gap=relationTarget(a,b)-r.score;if(gap)addRel(a,b,Math.sign(gap)*(Math.abs(gap)>30?2:1));
+    // Only a treaty that is kept for two years earns trust.
+    if(a===0){const since=Math.min(['peace','alliance'].includes(r.st)?r.since:1e9,r.trade?r.tradeSince??r.since:1e9);
+      if(S.turn-Math.max(since,r.kept??-99)>=8){r.kept=S.turn;S.pTreat++}}
   }
-  S.cities.forEach(c=>{for(let f=0;f<NN;f++){if(c.rel[f]>0)c.rel[f]--;if(c.patron===f&&c.rel[f]<60)c.rel[f]++}});
+  S.fac.forEach(F=>{F.peak=Math.max((F.peak||0)*.98,owned(F.id))});
+  S.cities.forEach(c=>{for(let f=0;f<NN;f++)if(c.rel[f]>0)c.rel[f]=Math.max(0,c.rel[f]-(c.patron===f?2:1));
+    if(c.patron!=null&&c.rel[c.patron]<15&&T(c.p).o==null){log(`${c.name} feels neglected and leaves the protection of ${fname(c.patron)}.`,c.patron===0);c.patron=null}});
 }
-function bordering(a,b){for(let i=0;i<G.n;i++){if(T(i).o!==a)continue;for(const j of nbrs(i))if(T(j).o===b)return true}return false}
+let borderCache=null,borderKey='';
+function bordering(a,b){
+  const key=S.seed+'|'+S.prov.map(t=>t.o??'').join(',');
+  if(key!==borderKey){borderKey=key;borderCache=new Set();S.prov.forEach((t,i)=>{if(t.o!=null)for(const j of nbrs(i)){const o=T(j).o;if(o!=null&&o!==t.o)borderCache.add(rk(t.o,o))}})}
+  return borderCache.has(rk(a,b));
+}
+
+/* ============ deals: gold, land and treaties on one table ============ */
+const DEALN={truce:'4-season cease-fire',truce8:'8-season cease-fire',peace:'Peace treaty',pact:'Non-aggression pact',tradepact:'Trade pact',alliance:'Alliance',vassal:'They become your protectorate',submit:'You become their protectorate'};
+function dealTreaties(f){
+  const r=R(0,f);if(r.st==='war')return lordOf(0)!=null?[]:['truce','truce8','peace',...(lordOf(f)==null?['vassal','submit']:[])];
+  if(r.st==='truce')return['peace'];
+  return[...(r.st==='neutral'?['pact']:[]),...(r.st==='peace'&&lordOf(0)==null&&lordOf(f)==null?['alliance']:[]),...(!r.trade?['tradepact']:[])];
+}
+function landWorth(p){const t=T(p);return 20+10*(TER[t.t].gold*G.size[p]+(t.r?1:0)+buildingGold(t,G.size[p],false)+(t.b==='village'?3:t.b==='town'?7:0))}
+// Ordinary border land can change hands; capitals, former capitals, forts under siege and free cities cannot.
+function tradableLand(from,to){return S.prov.map((t,i)=>i).filter(i=>{const t=T(i);return t.o===from&&!['capital','city'].includes(t.b)&&t.fallenCapital==null&&S.fac[from].recovery?.refuge!==i&&!(armyAt(i)&&armyAt(i).f!==from)&&nbrs(i).some(j=>T(j).o===to)})}
+const freshDeal=()=>({treaty:'',giveGold:0,askGold:0,giveLand:null,askLand:null});
+// Verdict of crown f on a deal the player puts on the table. need: gold still missing.
+function judgeDeal(f,d){
+  const F=S.fac[f],r=R(0,f),none=!d.treaty&&!d.giveGold&&!d.askGold&&d.giveLand==null&&d.askLand==null,no=why=>({ok:false,why});
+  if(!F?.alive)return no('This crown has fallen.');
+  if(none)return no('Put something on the table.');
+  if(d.treaty&&!dealTreaties(f).includes(d.treaty))return no('That treaty is not possible now.');
+  if(r.st==='war'&&!d.treaty)return no('At war they only talk about ending the war.');
+  if(d.giveGold>S.fac[0].gold)return no('You do not have that much gold.');
+  if(d.askGold>F.gold)return no(`Their treasury holds only ${Math.floor(F.gold)} gold.`);
+  if(d.giveLand!=null&&!tradableLand(0,f).includes(d.giveLand)||d.askLand!=null&&!tradableLand(f,0).includes(d.askLand))return no('That province cannot change hands.');
+  if(r.dealt===S.turn)return no('You already signed a deal with them this season.');
+  if(!d.treaty&&r.score<-30)return no('They distrust you too much to trade. Improve relations first.');
+  let v=d.giveGold-d.askGold+(d.giveLand!=null?landWorth(d.giveLand)*.7:0)-(d.askLand!=null?landWorth(d.askLand)*1.6:0);
+  if(d.treaty){const m=stance(f,0,d.treaty);
+    if(m<-45)return no(d.treaty==='vassal'?'They will not bow to you. Beat them in the field first.':'They refuse, whatever you offer.');
+    // A beaten crown pays for peace; other treaties are never worth much gold to it.
+    v+=m<=0?m*3-1:['peace','truce','truce8'].includes(d.treaty)?Math.min(peaceGoldLimit(f),m*2):d.treaty==='submit'?Math.min(20,m):Math.min(8,m*.3)}
+  if(v>=0)return{ok:true,v,why:v>25?'They like this deal very much.':'They will sign.'};
+  const need=Math.ceil(-v/5)*5;return{ok:false,need,why:`They want ${need} more gold in value.`};
+}
+function moveLand(p,to){const from=T(p).o,a=armyAt(p);loseRecruitment(p,from);loseConstruction(p,from);T(p).o=to;
+  if(a&&a.f===from){const home=S.prov.map((t,i)=>i).filter(i=>T(i).o===from&&!armyAt(i)).sort((x,y)=>hop(x,p)-hop(y,p))[0];if(home!=null)a.p=home;else removeArmy(a)}
+  log(`${placeName(p)} passes from ${fname(from)} to ${fname(to)} by treaty.`,from===0||to===0)}
+function signDeal(f,d){
+  const P=S.fac[0],F=S.fac[f];
+  if(d.giveGold||d.askGold){P.gold+=d.askGold-d.giveGold;F.gold+=d.giveGold-d.askGold}
+  if(d.giveLand!=null)moveLand(d.giveLand,f);if(d.askLand!=null)moveLand(d.askLand,0);
+  const t=d.treaty;if(t==='truce')makeTruce(0,f);else if(t==='truce8')makeTruce(0,f,8);else if(t==='peace'||t==='pact')makePeace(0,f);else if(t==='tradepact')makeTrade(0,f);else if(t==='alliance')makeAlliance(0,f);else if(t==='vassal')makeVassal(f,0);else if(t==='submit')makeVassal(0,f);
+  R(0,f).dealt=S.turn;const parts=dealParts(d);log(`Deal with ${fname(f)}: you give ${parts.give}; you get ${parts.get}.`);
+}
+function dealParts(d){const list=a=>a.filter(Boolean).join(' and ')||'nothing';
+  return{give:list([d.giveGold&&`${d.giveGold} gold`,d.giveLand!=null&&placeName(d.giveLand)]),get:list([d.askGold&&`${d.askGold} gold`,d.askLand!=null&&placeName(d.askLand),d.treaty&&DEALN[d.treaty].toLowerCase()])}}
+function validDeal(m){const d=m.deal,f=m.from;if(!d||R(0,f).st==='war'&&!d.treaty)return false;
+  return(!d.treaty||dealTreaties(f).includes(d.treaty))&&S.fac[f].gold>=d.askGold&&(d.giveLand==null||tradableLand(0,f).includes(d.giveLand))&&(d.askLand==null||tradableLand(f,0).includes(d.askLand))}
+function dealHtml(){
+  const {f,d}=UI.deal,F=S.fac[f],v=judgeDeal(f,d),btn=(k,val,label)=>`<button class="btn sm ${d[k]===val?'brass':''}" data-act="dealset" data-k="${k}" data-v="${val??''}">${label}</button>`;
+  const land=(k,list,empty)=>list.length?`<select data-dealland="${k}" class="pick"><option value="">No land</option>${list.sort((a,b)=>landWorth(b)-landWorth(a)).map(p=>`<option value="${p}" ${d[k]===p?'selected':''}>${esc(placeName(p))} · ${T(p).b==='village'?'village':T(p).b==='town'?'town':T(p).b?BLD[T(p).b].n.toLowerCase():TER[T(p).t].n.toLowerCase()} · worth ${Math.round(landWorth(p))}</option>`).join('')}</select>`:`<p>${empty}</p>`;
+  return `<h2>Talks with ${esc(F.name)}</h2><p>${relWord(R(0,f).score)} (${R(0,f).score}) · you have ${S.fac[0].gold} gold · they have about ${Math.round(F.gold/25)*25}</p>
+  <div class="lbl">Treaty</div><div class="row">${btn('treaty','','None')}${dealTreaties(f).map(t=>btn('treaty',t,DEALN[t])).join('')}</div>
+  <div class="lbl">You give</div><div class="row">${[...new Set([0,25,50,100,200,d.giveGold])].sort((a,b)=>a-b).map(n=>btn('giveGold',n,n?n+' gold':'No gold')).join('')}</div>${land('giveLand',tradableLand(0,f),'You have no land beside theirs to offer.')}
+  <div class="lbl">You ask for</div><div class="row">${[...new Set([0,25,50,100,200,d.askGold])].sort((a,b)=>a-b).map(n=>btn('askGold',n,n?n+' gold':'No gold')).join('')}</div>${land('askLand',tradableLand(f,0),'They have no land beside yours to ask for.')}
+  <div class="dealfoot"><div class="verdict ${v.ok?'good':'bad'}" role="status"><b>${esc(v.why)}</b>${v.need&&v.need+d.giveGold<=S.fac[0].gold?`<button class="btn sm" data-act="dealadd" data-n="${v.need}">Add ${v.need} gold</button>`:''}</div><button class="btn brass" data-act="dealsign" ${v.ok?'':'disabled'}>Sign the deal</button></div><button class="btn" data-act="close">Leave the talks</button>`;
+}
+
 
 /* ============ AI ============ */
 function threat(f){
@@ -1638,8 +1851,8 @@ function enemyMix(f){
 }
 function desiredMix(f){
   const em=enemyMix(f),base=STRATS[S.fac[f].strat].mix,counter={mil:0,inf:em.cav+em.hus,cav:em.art+em.how,hus:0,art:em.inf+em.mil,how:0};
-  const walls=S.fac.some(F=>F.alive&&atWar(f,F.id)&&S.prov.some(t=>t.o===F.id&&(t.b==='fort'||t.b==='palisade')));
-  const out={};for(const t of UT)out[t]=.5*base[t]+.5*counter[t];if(walls)out.how+=.12;if(S.fac[f].gold<60)out.mil+=.15;return out;
+  const walls=anyWar(f);
+  const out={};for(const t of UT)out[t]=.5*base[t]+.5*counter[t];if(walls){out.how+=.12;out.art+=.08}if(S.fac[f].gold<60)out.mil+=.15;return out;
 }
 function aiSite(f,b){
   const cap=capitalOf(f);if(cap<0)return null;
@@ -1657,18 +1870,18 @@ function bestEcon(f){
 }
 function aiBuild(f){
   const F=S.fac[f],st=F.strat,g=F.genome;
-  const has=b=>S.prov.some(t=>t.o===f&&t.b===b)||(S.construction||[]).some(q=>q.f===f&&q.b===b),count=b=>S.prov.filter(t=>t.o===f&&t.b===b).length+(S.construction||[]).filter(q=>q.f===f&&q.b===b).length;
+  const rich=F.gold>300;const has=b=>S.prov.some(t=>t.o===f&&t.b===b)||(S.construction||[]).some(q=>q.f===f&&q.b===b),count=b=>S.prov.filter(t=>t.o===f&&t.b===b).length+(S.construction||[]).filter(q=>q.f===f&&q.b===b).length;
   const fearPlayer=earlyAggressor()&&S.turn<16&&(bordering(f,0)||st==='turtle');
   const want=[];
-  if(F.pop>=F.popCap-1)want.push('house');
+  if(F.pop>=F.popCap-1||rich&&F.pop>=F.popCap-6)want.push('house');
   if(F.popl<45)want.push('church');
   if(!has('barracks')&&(S.turn>=3||st==='militarist'))want.push('barracks');
   const forts=(st==='turtle'?3:1)+(fearPlayer?1:0)+(g.fort>1.25?1:0)-(g.fort<.75?1:0);
-  if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3)&&count('fort')+count('palisade')<forts)want.push(F.gold>140?'fort':'palisade');
+  if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3||rich)&&count('fort')+count('palisade')<forts)want.push(F.gold>140?'fort':'palisade');
   if(!has('foundry')&&(S.turn>=10||(S.turn>=6&&st!=='diplomat')))want.push('foundry');
-  let built=0;const maxB=F.gold>150?3:2;
+  let built=0;const maxB=F.gold>500?6:rich?4:F.gold>150?3:2;
   for(const b of want){if(built>=maxB)break;const s=aiSite(f,b);if(s!=null&&F.gold>=BLD[b].cost){build(f,s,b);built++}}
-  for(let p=0;p<G.n&&built<maxB;p++)if(T(p).o===f&&['barracks','foundry'].includes(T(p).b)&&upgradeInfo(p)&&F.gold>100&&upgradeBuilding(f,p))built++;
+  for(let p=0;p<G.n&&built<maxB;p++)if(T(p).o===f&&(['barracks','foundry'].includes(T(p).b)||rich)&&upgradeInfo(p)&&F.gold>100&&upgradeBuilding(f,p))built++;
   const roadSite=S.prov.findIndex((t,p)=>t.o===f&&!t.road&&!projectAt(p)&&nbrs(p).some(q=>T(q).o===f&&(T(q).road||T(p).b==='capital')));if(roadSite>=0&&F.gold>160&&built<maxB&&buildRoad(f,roadSite))built++;
   const vill=S.prov.findIndex(t=>t.o===f&&t.b==='village');
   if(vill>=0&&F.gold>110&&built<maxB&&upgradeTown(f,vill))built++;
@@ -1682,21 +1895,24 @@ function aiRecruit(f){
   let reserve=F.gold-Math.floor(F.gold*Math.min(1,(hot?Math.max(st.spend,.8):st.spend*.6)*Dz().spend*g.spend));
   if(F.gold>180)reserve=Math.min(reserve,60);
   const want=desiredMix(f),have=unitsOf(f);for(const q of S.recruitment||[])if(q.f===f)have[q.type]++;
+  let net=income(f).gold;
   for(let i=0;i<(F.gold>180?14:9);i++){
-    if(F.pop<=3||income(f).gold<-3)break;
+    if(F.pop<=3||net<-3-Math.max(0,F.gold-150)/25)break;
     const tot=cnt(have)+1;let best=null,bd=-9;
     for(const t of UT){if(!sitesFor(f,t).length||F.gold<UNIT[t].cost||F.popl<(UNIT[t].popularity||0)||F.gold-UNIT[t].cost<reserve)continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
     if(!best)break;
     const cap=capitalOf(f),sites=sitesFor(f,best);
     sites.sort((a,b)=>(T(a).b==='capital'?0:1)-(T(b).b==='capital'?0:1)||hop(a,cap)-hop(b,cap));
-    if(!recruit(f,sites[0],best))break;have[best]++;
+    if(!recruit(f,sites[0],best))break;have[best]++;net-=UNIT[best].up;
   }
 }
 function aiCities(f){
   const F=S.fac[f],g=F.genome;if(S.turn%3!==f%3)return;
   const free=S.cities.filter(c=>T(c.p).o==null&&c.patron==null);
-  if(F.gold>110&&(F.strat==='economist'||F.strat==='diplomat'||g.trade>1.2)){const c=free.filter(c=>!c.war[f]).sort((a,b)=>b.rel[f]-a.rel[f])[0];if(c&&cityGift(f,c)&&c.rel[f]>=40)cityProtect(f,c)}
+  if(F.gold>110&&(F.strat==='economist'||F.strat==='diplomat'||g.trade>1.2)){const c=free.filter(c=>!c.war[f]).sort((a,b)=>b.rel[f]-a.rel[f])[0];if(c&&cityGift(f,c))cityProtect(f,c)}
+  for(const c of S.cities)if(c.patron===f&&c.rel[f]<25&&F.gold>40&&canImproveRelations(f,c,true))improveRelations(f,c,true);
   if(F.gold>60&&(F.strat==='economist'||F.strat==='diplomat')){const c=free.find(c=>cityPeaceful(f,c)&&!c.trade?.[f]);if(c){if(c.rel[f]<20)improveRelations(f,c,true);cityTrade(f,c)}}
+  for(const c of free)if(c.war[f]&&(c.warTurn?.[f]??0)+16<S.turn&&F.gold>60)cityPeace(f,c);
   if((F.strat==='militarist'||g.expand>1.15)&&!free.some(c=>c.war[f])){
     const pw=armyPower(f),c=free.filter(c=>!c.war[f]&&S.prov.some((t,i)=>t.o===f&&hop(i,c.p)<=3)).sort((a,b)=>a.rel[f]-b.rel[f])[0];
     if(c&&pw>strength(CITY_GAR_U(),GENERIC)*2.2&&Math.random()<.2)cityWar(f,c);
@@ -1710,73 +1926,123 @@ function bfs(f,src){
   return{dist,prev,src};
 }
 function firstStep(g,goal){let c=goal;while(g.prev[c]!==g.src){c=g.prev[c];if(c<0)return null}return c}
-function aiTarget(f,a){
-  const g=bfs(f,a.p),cap=capitalOf(f),war=anyWar(f),ex=S.fac[f].genome.expand,as=1+.06*lvlOf(a.gen);
+// What an attacking force needs, compared with its paper strength. Intact walls stop everyone without guns.
+function assaultOdds(f,a,i,defU){
+  const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,as=1+.06*lvlOf(a.gen);let need=1.15;
+  if(wall&&garrisonOf(t)){if(guns<(wall==='palisade'?1:2))return 0;need=t.o!==0&&armyAt(i)?.f!==0?1.1:wall==='palisade'?1.3:guns>=5?1.4:1.75}
+  return strength(a.u,defU)*as/(strength(defU,a.u)*defMult(i,a.u)*need||1);
+}
+function aiTarget(f,a,near=99){
+  const g=bfs(f,a.p),cap=capitalOf(f),war=anyWar(f),ex=S.fac[f].genome.expand;
   if(cap>=0&&threat(f)&&a.p!==cap&&g.dist[cap]>0&&g.dist[cap]<=4)return firstStep(g,cap);
-  let best=null,bs=0;
-  for(let i=0;i<G.n;i++){if(g.dist[i]<=0)continue;
+  const L=leader();let best=null,bs=0;
+  for(let i=0;i<G.n;i++){if(g.dist[i]<=0||g.dist[i]>near)continue;
     const t=T(i),ha=armyAt(i);let val=0,defU=null;
     if(ha&&ha.f!==f){if(!atWar(f,ha.f))continue;val=2+cnt(ha.u)/3;defU=ha.u}
-    if(t.o!=null&&t.o!==f&&atWar(f,t.o)){val=Math.max(val,(t.b==='capital'?14:t.b==='city'?6:t.b==='town'?5:t.b==='village'?4:t.b?3:1.4)+G.size[i]*.3);const gg=garrisonOf(t);if(gg)defU=defU?addU(defU,gg):gg}
+    if(t.o!=null&&t.o!==f&&atWar(f,t.o)){val=Math.max(val,(t.b==='capital'?16:t.b==='city'?6:t.fallenCapital!=null?9:t.b==='town'?5:t.b==='village'?4:t.b?3:1.4)+G.size[i]*.3);if(t.o===L)val*=1.2;const gg=garrisonOf(t);if(gg)defU=defU?addU(defU,gg):gg}
     else if(t.o==null&&!ha){
       if(t.b==='city'){val=(6+(S.fac[f].strat==='militarist'?2:0))*ex;defU=garrisonOf(t)}
       else if(!war||t.b==='village')val=((t.b==='village'?4:1)+G.size[i]*.35+(nbrs(i).some(j=>T(j).o===f)?.6:0))*ex;
     }
     if(S.fac[f].recovery?.p===i&&atWar(f,t.o))val+=24;
     if(!val)continue;
-    if(defU&&strength(a.u,defU)*as<strength(defU,a.u)*defMult(i,a.u)*1.15)continue;
+    if(defU&&assaultOdds(f,a,i,defU)<1)continue;
     const s=val/(g.dist[i]+1);if(s>bs){bs=s;best=i}
   }
   return best==null?null:firstStep(g,best);
 }
 async function aiMilitary(f){
   const F=S.fac[f],cap=capitalOf(f);if(cap<0)return;
-  const fear=earlyAggressor()&&S.turn<15&&bordering(f,0)?2:0;
-  const gt=STRATS[F.strat].garrison+Dz().garrison+(threat(f)?3:0)+fear+Math.round((F.genome.fort-1)*3);
+  const fear=earlyAggressor()&&S.turn<15&&bordering(f,0)?2:0,war=anyWar(f);
+  const gt=STRATS[F.strat].garrison+Dz().garrison+(threat(f)?3:0)+fear+Math.round((F.genome.fort-1)*3)+Math.floor(S.turn/20);
   const ca=armyAt(cap);
   if(ca&&ca.f===f&&ca.mv>0&&cnt(ca.u)>gt+1&&!threat(f)){
     const part=zeroU();let left=cnt(ca.u)-gt;
     for(const t of['hus','cav','how','art','inf','mil']){const k=Math.min(left,t==='inf'||t==='mil'?ca.u[t]:Math.ceil(ca.u[t]*.8));part[t]=k;left-=k}
-    const step=aiTarget(f,{...ca,u:part});if(step!=null){const moved=await moveArmy(ca,step,part);if(moved&&ca.gen&&S.armies.includes(ca)){const na=S.armies.find(x=>x.f===f&&x.p===step);if(na&&!na.gen&&cnt(na.u)>cnt(ca.u)){na.gen=ca.gen;ca.gen=null}}}
+    const step=aiTarget(f,{...ca,u:part})??(war?aiJoin(f,{...ca,u:part}):null);if(step!=null){const moved=await moveArmy(ca,step,part);if(moved&&ca.gen&&S.armies.includes(ca)){const na=S.armies.find(x=>x.f===f&&x.p===step);if(na&&!na.gen&&cnt(na.u)>cnt(ca.u)){na.gen=ca.gen;ca.gen=null}}}
   }
-  const field=S.armies.filter(a=>a.f===f&&a.p!==cap);
+  // At war the smaller armies march to the main one, unless there is an easy prize next door.
+  const field=S.armies.filter(a=>a.f===f&&a.p!==cap).sort((a,b)=>armyStr(b)-armyStr(a)),main=field[0];
   for(const a of field){let guard=4;
-    while(guard--&&a.mv>0&&S.armies.includes(a)&&S.fac[f].alive&&!S.over){const s=aiTarget(f,a);if(s==null||!(await moveArmy(a,s)))break;checkOver()}}
+    while(guard--&&a.mv>0&&S.armies.includes(a)&&S.fac[f].alive&&!S.over){
+      const s=war&&a!==main?aiTarget(f,a,1)??aiJoin(f,a):aiTarget(f,a);
+      if(s==null||!(await moveArmy(a,s)))break;checkOver()}}
+}
+function aiJoin(f,a){
+  const main=S.armies.filter(x=>x.f===f&&x.id!==a.id&&x.p!==capitalOf(f)).sort((x,y)=>armyStr(y)-armyStr(x))[0];if(!main||armyStr(main)<strength(a.u,GENERIC))return null;
+  const g=bfs(f,a.p);if(g.dist[main.p]<=0||g.dist[main.p]>8)return null;const s=firstStep(g,main.p);return s!=null&&!needsFight(f,s)?s:null;
+}
+// Strength that would stand on each side of a war between a and o.
+function warOdds(a,o){
+  let mine=realmPower(a),theirs=realmPower(o);
+  for(const F of S.fac){const x=F.id;if(!F.alive||x===a||x===o||sameRealm(x,a)||sameRealm(x,o))continue;
+    if(atWar(x,o))mine+=facPower(x)*.5;else if(allied(x,o)&&!allied(x,a)&&R(x,o).score>25)theirs+=facPower(x)*.6}
+  return mine/(theirs||1);
+}
+function preyOf(ai){return S.fac.filter(F=>F.alive&&F.id!==ai&&!allied(ai,F.id)&&bordering(ai,F.id)).map(F=>[warOdds(ai,F.id),F.id]).filter(x=>x[0]>.95).sort((a,b)=>b[0]-a[0])[0]?.[1]??null}
+function aiVassal(ai){
+  const l=lordOf(ai),A=S.fac[ai],r=R(ai,l),odds=facPower(ai)/(realmPower(l)-facPower(ai)*.6||1),busy=S.fac.some(F=>F.alive&&F.id!==ai&&atWar(l,F.id));
+  if(S.turn-(A.lordSince||0)>=8&&r.score<40&&odds>(busy?.4:.7)/A.genome.agg*clamp(1+r.score/60,.6,1.7)&&Math.random()<.25){declareWar(ai,l);return}
+  S.fac.forEach(O=>{const o=O.id;if(o!==ai&&O.alive&&!R(ai,o).trade&&!atWar(ai,o)&&R(ai,o).score>0&&Math.random()<.12)propose(ai,o,'tradepact')});
 }
 function aiDiplomacy(ai){
-  const A=S.fac[ai],st=STRATS[A.strat],g=A.genome;
-  S.fac.forEach(O=>{const o=O.id;if(o===ai||!O.alive)return;
-    const r=R(ai,o),pa=facPower(ai),po=facPower(o)||1;
-    if(r.st==='truce')return;
-    if(r.st==='war'){if(pa<po*.75&&S.turn-r.since>=3&&Math.random()<.5/g.agg)propose(ai,o,'peace');else if(pa<po*.95&&S.turn-r.since>=2&&Math.random()<.25)propose(ai,o,'truce');return}
-    const busy=S.fac.some(F=>F.alive&&F.id!==ai&&atWar(ai,F.id));
-    const aggr=pa>po*st.war*Dz().war/g.agg&&r.score<15&&S.turn>=Dz().warFrom;
-    const distrust=o===0&&trust()<.5&&pa>po&&S.turn>=Math.max(4,Dz().warFrom);
-    if((aggr||distrust)&&!busy&&!allied(ai,o)&&bordering(ai,o)&&Math.random()<(A.strat==='militarist'?.35:.14)*g.agg){declareWar(ai,o);return}
+  if(lordOf(ai)!=null)return aiVassal(ai);
+  const A=S.fac[ai],st=STRATS[A.strat],g=A.genome,L=leader(),foes=()=>S.fac.filter(F=>F.alive&&F.id!==ai&&atWar(ai,F.id)).map(F=>F.id);
+  // The neighbour it would beat most easily gets no friendly treaties.
+  const prey=preyOf(ai);
+  // Surrender to the strongest enemy rather than be wiped out.
+  const worst=foes().filter(o=>lordOf(o)==null).sort((a,b)=>realmPower(b)-realmPower(a))[0];
+  if(worst!=null&&stance(ai,worst,'vassal')>0&&Math.random()<.4){propose(ai,worst,'vassal');if(lordOf(ai)!=null)return}
+  S.fac.forEach(O=>{const o=O.id;if(o===ai||!O.alive||lordOf(ai)!=null)return;
+    const r=R(ai,o),pa=realmPower(ai),po=realmPower(o)||1,odds=warOdds(ai,o),mine=lordOf(o)===ai;
+    if(r.st==='truce'){if(r.until-S.turn<=1&&willing(ai,o,'peace')&&Math.random()<.6)propose(ai,o,'peace');return}
+    if(r.st==='war'){
+      if(lordOf(o)!=null)return;
+      const age=S.turn-r.since,fronts=foes().filter(x=>lordOf(x)==null).length,pay=Math.min(80,Math.floor(A.gold*.3/5)*5);
+      if(o===0&&pa>po*1.8&&age>=2&&lordOf(0)==null&&Math.random()<.3){propose(ai,0,'submit');return}
+      if(odds<.75&&age>=3&&Math.random()<.5/g.agg)propose(ai,o,'peace',odds<.5&&pay>=15?{gold:pay}:{});
+      else if((odds<.95&&age>=2||fronts>1)&&Math.random()<.25)propose(ai,o,'truce',odds<.6&&pay>=15?{gold:Math.ceil(pay/2)}:{});
+      else if(age>=14&&odds<1.4&&Math.random()<.15)propose(ai,o,'peace');
+      return}
+    // Everyone against the crown that is about to rule Europe.
+    if(o===L&&!mine&&S.turn>=Dz().warFrom&&!allied(ai,o)){
+      let sum=pa;for(const F of S.fac)if(F.alive&&F.id!==ai&&F.id!==L&&!sameRealm(F.id,L)&&!sameRealm(F.id,ai)&&(atWar(F.id,L)||allied(F.id,ai)))sum+=facPower(F.id);
+      if(sum>po*(S.fac[L].hold?.6:.9)&&bordering(ai,o)&&Math.random()<(S.fac[L].hold?.7:.25)){for(const x of foes())propose(ai,x,'truce');declareWar(ai,o);return}}
+    const busy=foes().length>0,bound=TREATIES.includes(r.st)?1.3:1;
+    const need=st.war*Dz().war/g.agg*clamp(1+r.score/60,.75,2)*bound*(r.trade?1.12:1)*(goalKey()==='total'&&mine?.9:1);
+    const distrust=o===0&&trust()<.5&&pa>po;
+    if((odds>need||distrust)&&S.turn>=Dz().warFrom&&!busy&&(!allied(ai,o)||mine&&S.turn-(O.lordSince||0)>=(goalKey()==='total'?6:12)&&r.score<25)&&bordering(ai,o)&&Math.random()<(A.strat==='militarist'?.45:.28)*g.agg*(mine?goalKey()==='total'?.6:.3:1)){declareWar(ai,o);return}
+    if(o===prey)return;
     if(r.st==='neutral'&&r.score>4&&Math.random()<.3){propose(ai,o,'pact');return}
     if(!r.trade&&r.score>0&&Math.random()<(A.strat==='economist'?.35:.18)*g.trade){propose(ai,o,'tradepact');return}
-    if(r.st==='peace'&&r.score>40&&commonEnemy(ai,o)&&Math.random()<.4){propose(ai,o,'alliance');return}
-    if(o===0&&A.strat==='militarist'&&pa>po*1.8&&r.score<10&&!allied(ai,o)&&Math.random()<.2)propose(ai,o,'tribute',{amount:30});
+    if(r.st==='peace'&&lordOf(o)==null&&stance(ai,o,'alliance')>0&&(commonEnemy(ai,o)||L!=null)&&Math.random()<.4){propose(ai,o,'alliance');return}
+    if(o===0&&A.strat==='militarist'&&pa>po*1.8&&r.score<10&&!allied(ai,o)&&Math.random()<.2){propose(ai,o,'tribute',{amount:30});return}
+    // A rich crown buys land on its border from the player.
+    if(o===0&&A.gold>220&&r.score>-20&&Math.random()<.06){const p=tradableLand(0,ai).sort((a,b)=>landWorth(b)-landWorth(a))[0];if(p!=null)propose(ai,0,'deal',{deal:{...freshDeal(),giveLand:p,askGold:Math.min(Math.floor(A.gold*.6/5)*5,Math.ceil(landWorth(p)*1.5/5)*5)}})}
   });
+  // One envoy a season to a useful friend: an enemy's enemy, a fellow victim of the leader, or a strong neighbour.
+  if(A.gold>60&&lordOf(ai)==null){
+    const friend=S.fac.filter(O=>O.alive&&O.id!==ai&&O.id!==L&&canImproveRelations(ai,O.id)&&R(ai,O.id).score<45).map(O=>{const o=O.id;return[(commonEnemy(ai,o)?3:0)+(L!=null&&L!==ai?2:0)+(bordering(ai,o)&&realmPower(o)>realmPower(ai)?1.5:0)+(A.strat==='diplomat'?1.5:0)+(R(ai,o).score>0?.8:0)+Math.random(),o]}).sort((a,b)=>b[0]-a[0])[0];
+    if(friend&&friend[0]>2&&Math.random()<.5)improveRelations(ai,friend[1])}
 }
 async function aiTurn(f){const F=S.fac[f];if(!F.alive||S.over)return;aiDiplomacy(f);aiTax(f);aiBuild(f);aiCities(f);aiRecruit(f);await aiMilitary(f)}
 
 /* ============ turn ============ */
 const movementAllowance=a=>a.u.mil+a.u.inf+a.u.art+a.u.how===0?2:1;
 function resetMoves(){S.armies.forEach(a=>{a.mv=movementAllowance(a);a.marched=0})}
-async function endTurn(){
+async function endTurn(from=1){
   if(UI.busy)return;
   S.inbox=S.inbox.filter(validEnvoy);
   if(S.over||S.inbox.length){if(S.inbox.length)showReport();return}
   UI.busy=true;if(!UI.headless){$('endbtn').disabled=true;$('hint').textContent='Your rivals are moving…'}
   try{
-    S.sel=null;S.report=[];S.lastBattle=null;UI.confirm=null;
-    for(let f=1;f<NN;f++){await aiTurn(f);checkOver();if(S.over)break}
+    S.sel=null;if(from===1)S.report=[];S.lastBattle=null;UI.confirm=null;
+    for(let f=from;f<NN;f++){await aiTurn(f);checkOver();if(S.over)break}
     if(!S.over){
       S.fac.forEach(F=>{if(F.alive)applyEconomy(F.id)});
       S.armies.forEach(a=>{const t=T(a.p);if(t.o==null&&t.b!=='city'){t.o=a.f;if(t.b==='village')log(`${cap1(fname(a.f))} claims the village of ${placeName(a.p)}.`,a.f===0)}});
       relationDrift();mercSeason();
-      tickRecoveries();
+      tickRecoveries();checkOver();tickGoals();
       S.turn++;tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);
       if(season()===3)log('Winter sets in. Farms yield half.',true);
     }
@@ -1785,70 +2051,94 @@ async function endTurn(){
   if(!UI.headless){render();showReport()}
 }
 function checkOver(){
-  if(S.over)return;
+  if(S.over){learnFromGame(S.over.win?'win':'loss');return}
   for(const F of S.fac){const r=F.recovery;if(!F.alive||!r||T(r.refuge).o===F.id)continue;
     const next=S.prov.findIndex(t=>t.o===F.id);if(next>=0)r.refuge=next;else{const by=T(r.p).o;eliminate(F.id,real(by)?by:r.by,0)}}
   if(!S.fac[0].alive)S.over={win:false,why:'Your capital has fallen.'};
   else if(S.fac.slice(1).every(F=>!F.alive))S.over={win:true,why:`In ${year()} every rival crown has fallen to ${S.fac[0].name}.`};
   if(S.over)learnFromGame(S.over.win?'win':'loss');
 }
+// A battle left unfinished (the game was closed) is fought out by the officers.
+async function finishPending(){
+  const q=S.pending;if(!q)return;S.pending=null;const a=S.armies.find(a=>a.id===q.a);
+  UI.finishing=true;try{if(a&&canMove(a,q.p))await moveArmy(a,q.p,q.part)}finally{UI.finishing=false}
+  log(`The game was closed during the battle at ${placeName(q.p)}, so your officers fought it to the end.`,true);
+  checkOver();save();if(q.f!==0&&!S.over)await endTurn(q.f+1);else{render();showReport()}
+}
 
 /* ============ inbox & player diplomacy ============ */
 function inboxText(m){
   const n=fname(m.from);
   switch(m.type){
-    case'peace':return`${n} sues for peace and offers to end the war.`;
-    case'truce':return`${n} proposes a cease-fire of ${TRUCE_LEN} seasons. If no peace is signed by then, the war resumes.`;
+    case'peace':return`${n} sues for peace${m.gold?` and offers ${m.gold} gold`:' and offers to end the war'}.`;
+    case'truce':return`${n} proposes a cease-fire of ${TRUCE_LEN} seasons${m.gold?` and pays ${m.gold} gold for it`:''}. If no peace is signed by then, the war resumes.`;
     case'pact':return`${n} proposes a treaty of non-aggression.`;
     case'tradepact':return`${n} proposes a trade pact. A caravan road between your capitals would pay gold to both crowns every season.`;
     case'alliance':return`${n} proposes an alliance against your common enemies.`;
     case'tribute':return`${n} demands ${m.amount} gold in tribute. Refusal may mean war.`;
+    case'vassal':return`${n} is beaten and offers to surrender. It would become your protectorate: it pays you a quarter of its income, follows you to war, and you must defend it.`;
+    case'submit':return`${n} demands your surrender. You would keep your land and army, pay a quarter of your income and follow ${n} to war. You can revolt later.`;
+    case'deal':{const d=dealParts(m.deal);return`${n} offers a deal. You give ${d.give}; you get ${d.get}.`}
     case'join':return`Your ally ${n} has been attacked by ${fname(m.target)} and calls on you to join the war.`;
   }
 }
 function validEnvoy(m){
   if(!S.fac[m.from]?.alive)return false;
   const r=R(0,m.from);
+  if(m.gold&&S.fac[m.from].gold<m.gold)m.gold=Math.floor(S.fac[m.from].gold);
+  if(m.type==='vassal'||m.type==='submit')return r.st==='war'&&lordOf(0)==null&&lordOf(m.from)==null;
+  if(m.type==='deal')return validDeal(m);
   if(m.type==='peace'||m.type==='truce')return r.st==='war';
   if(m.type==='pact')return r.st==='neutral';
   if(m.type==='alliance')return r.st==='peace';
   if(m.type==='tradepact')return r.st!=='war'&&!r.trade;
   if(m.type==='join')return allied(0,m.from)&&S.fac[m.target]?.alive&&atWar(m.from,m.target)&&!atWar(0,m.target);
-  if(m.type==='tribute')return r.st!=='war'&&r.st!=='alliance';
+  if(m.type==='tribute')return r.st!=='war'&&r.st!=='alliance'&&lordOf(0)==null;
   return false;
 }
 function answer(i,yes){
   const m=S.inbox[i];if(!m)return;S.inbox.splice(i,1);
   const P=S.fac[0],f=m.from;if(!validEnvoy(m)){save();return}
   if(yes){
-    if(m.type==='peace'||m.type==='pact')makePeace(0,f);
+    if(m.gold&&(m.type==='peace'||m.type==='truce')){S.fac[f].gold-=m.gold;P.gold+=m.gold;log(`${fname(f)} pays you ${m.gold} gold.`,true)}
+    if(m.type==='vassal')makeVassal(f,0);else if(m.type==='submit')makeVassal(0,f);else if(m.type==='deal')signDeal(f,m.deal);
+    else if(m.type==='peace'||m.type==='pact')makePeace(0,f);
     else if(m.type==='truce'){if(atWar(0,f))makeTruce(0,f)}
     else if(m.type==='alliance')makeAlliance(0,f);
     else if(m.type==='tradepact'){if(!atWar(0,f))makeTrade(0,f)}
     else if(m.type==='tribute'){if(P.gold>=m.amount){P.gold-=m.amount;S.fac[f].gold+=m.amount;addRel(0,f,10);log(`You pay ${m.amount} gold to ${fname(f)}.`)}else{toast('Not enough gold in the treasury.');S.inbox.splice(i,0,m);return}}
-    else if(m.type==='join')declareWar(0,m.target);
+    else if(m.type==='join')declareWar(0,m.target,{joined:true});
   }else{
     if(m.type==='tribute'){addRel(0,f,-20);if(Math.random()<.45)declareWar(f,0);else log(`${fname(f)} is insulted by your refusal.`)}
-    else if(m.type==='join'){addRel(0,f,-20);log(`You leave ${fname(f)} to fight alone.`)}
+    else if(m.type==='join'){addRel(0,f,-20);setRel(0,f,'peace');log(`You leave ${fname(f)} to fight alone. The alliance is over.`,true)}
+    else if(m.type==='submit')addRel(0,f,-5);
+    else if(m.type==='deal'){}
     else addRel(0,f,-3);
   }
   checkOver();save();
 }
+const TRIBUTE_WAIT=8;
+function tributeOffer(f){const F=S.fac[f],r=R(0,f),wait=Math.max(0,(r.tribute??-99)+TRIBUTE_WAIT-S.turn);return{wait,amount:Math.min(50,Math.floor(F.gold/4))}}
 function diplo(op,f){
   const P=S.fac[0],r=R(0,f),F=S.fac[f];
   const asked=()=>{if(r.ask===S.turn){toast(`Your envoy is still at the ${NF(f).court}. Try next season.`);return true}r.ask=S.turn;return false};
   switch(op){
-    case'war':if(UI.confirm!=='war'+f){UI.confirm='war'+f;break}UI.confirm=null;declareWar(0,f);toast(`War is declared on ${F.name}.`);break;
-    case'peace':if(asked())break;if(willing(f,0,'peace')){makePeace(0,f);toast(`${F.name} accepts peace.`)}else{addRel(0,f,-2);toast(`${F.name} rejects your terms.`)}break;
-    case'truce':if(asked())break;if(willing(f,0,'truce')){makeTruce(0,f);toast(`${F.name} agrees to a cease-fire.`)}else toast(`${F.name} will not lay down arms yet.`);break;
-    case'pact':if(asked())break;if(willing(f,0,'pact')){makePeace(0,f);toast(`${F.name} signs the pact.`)}else toast(`${F.name} declines. Relations must improve first.`);break;
-    case'tradepact':if(asked())break;if(willing(f,0,'tradepact')){makeTrade(0,f);toast(`${F.name} signs a trade pact. The caravans set out.`)}else toast(`${F.name} will not open its markets to you yet.`);break;
+    case'war':if(UI.confirm!=='war'+f){UI.confirm='war'+f;break}UI.confirm=null;
+      if(!declareWar(0,f)){toast(`As a protectorate of ${fname(lordOf(0))} you cannot start this war. Revolt first.`);break}
+      toast(openWar(0,f)?`War is declared on ${F.name}.`:`War is declared on ${F.name}. The fighting starts next season.`);break;
+    case'surrender':if(UI.confirm!=='surrender'+f){UI.confirm='surrender'+f;break}UI.confirm=null;if(asked())break;
+      if(willing(f,0,'submit')){makeVassal(0,f);toast(`You are now a protectorate of ${F.name}.`)}else toast(`${F.name} does not accept: it is too weak to protect you.`);break;
+    case'demandvassal':if(asked())break;if(willing(f,0,'vassal')){makeVassal(f,0);toast(`${F.name} surrenders and becomes your protectorate.`)}else{addRel(0,f,-3);toast(`${F.name} will not surrender yet. Beat its armies or take its capital first.`)}break;
+    case'release':if(UI.confirm!=='release'+f){UI.confirm='release'+f;break}UI.confirm=null;freeVassal(f);toast(`${F.name} is independent again.`);break;
+    case'talks':UI.deal={f,d:freshDeal()};openModal(dealHtml());return;
+    case'peace':if(asked())break;if(willing(f,0,'peace')){makePeace(0,f);toast(`${F.name} accepts peace.`)}else{addRel(0,f,-2);toast(`${F.name} rejects your terms. Try the talks: gold or land may help.`)}break;
+    case'truce':if(asked())break;if(willing(f,0,'truce')){makeTruce(0,f);toast(`${F.name} agrees to a cease-fire.`)}else toast(`${F.name} will not lay down arms yet. Try the talks: gold or land may help.`);break;
     case'endtrade':r.trade=false;addRel(0,f,-8);log(`You close the trade road to ${F.name}.`);toast(`Trade with ${F.name} ended.`);break;
-    case'alliance':if(asked())break;if(willing(f,0,'alliance')){makeAlliance(0,f);toast(`${F.name} joins you in alliance.`)}else toast(`${F.name} will not ally with you yet.`);break;
-    case'improve':toast(improveRelations(0,f)?'Relations improved by up to 10. Another envoy can visit next season.':'Cannot send an envoy: need 10 gold, peace, and no visit to this court this season.');break;
-    case'gift':if(P.gold<25){toast('A gift costs 25 gold.');break}P.gold-=25;F.gold+=25;addRel(0,f,Math.max(3,12-r.gifts*2));r.gifts++;toast(`${F.name} accepts your gift.`);break;
-    case'tribute':{if(asked())break;const ratio=facPower(0)/(facPower(f)||1);
-      if(ratio>1.8&&!(F.strat==='militarist'&&ratio<2.5)){const amt=Math.min(50,F.gold);F.gold-=amt;P.gold+=amt;addRel(0,f,-15);toast(`${F.name} pays ${amt} gold, resentfully.`);log(`${F.name} pays ${amt} gold in tribute.`)}
+    case'improve':{const n=envoyGain(0,f);toast(improveRelations(0,f)?`Relations improved by up to ${n}. The next envoy does a little less.`:'Cannot send an envoy: need 10 gold, peace, and no visit to this court this season.');break}
+    case'gift':{if(P.gold<25){toast('A gift costs 25 gold.');break}if(r.gifted===S.turn){toast('One gift per season is enough for this court.');break}const n=giftGain(0,f);P.gold-=25;F.gold+=25;r.gifted=S.turn;addRel(0,f,n);favour(r,0,2);toast(`${F.name} accepts your gift: +${n}.`);break}
+    case'tribute':{const t=tributeOffer(f);if(t.wait){toast(`${F.name} paid or refused tribute lately. Ask again in ${t.wait} season${t.wait===1?'':'s'}.`);break}if(asked())break;r.tribute=S.turn;const ratio=facPower(0)/(facPower(f)||1);
+      if(t.amount<5){toast(`${F.name} has no gold to give.`);break}
+      if(ratio>1.8&&!(F.strat==='militarist'&&ratio<2.5)){F.gold-=t.amount;P.gold+=t.amount;addRel(0,f,-15);S.fac.forEach(O=>{if(O.id&&O.id!==f&&O.alive)addRel(0,O.id,-5)});toast(`${F.name} pays ${t.amount} gold, resentfully.`);log(`${F.name} pays ${t.amount} gold in tribute. Other courts take note.`)}
       else{addRel(0,f,-20);if(F.strat==='militarist'&&Math.random()<.5){declareWar(f,0);toast(`${F.name} answers your demand with war!`)}else toast(`${F.name} laughs at your demand.`)}break}
   }
   checkOver();save();render();
@@ -3848,6 +4138,9 @@ cv.addEventListener('click',async e=>{
     else if(t.b==='city'&&t.o==null)toast(`${placeName(p)} is a free city. Use Declare war in this territory’s Orders panel first${cityAt(p).patron!=null?`, or on its protector ${fname(cityAt(p).patron)}`:''}.`)}
   S.sel=p;UI.tab='tile';UI.confirm=null;render();$('panel').scrollTop=0;
 });
+// Dismissed soldiers go home and count as people again. Hired hussars simply ride away.
+function disband(a,half){const out=half&&cnt(a.u)>=2?halfOf(a.u):{...a.u},F=S.fac[a.f];for(const t of UT)a.u[t]-=out[t];
+  F.pop=Math.min(Math.max(F.pop,F.popCap),F.pop+cnt(out)-out.hus);log(`${cnt(out)} units of ${a.name} are dismissed.`,false);if(!cnt(a.u))removeArmy(a);return cnt(out)}
 function halfOf(u){const p=zeroU();for(const t of UT)p[t]=Math.floor(u[t]/2);if(!cnt(p)){const t=UT.reduce((b,t)=>u[t]>u[b]?t:b,'inf');p[t]=1}return p}
 
 /* ============ portraits ============ */
@@ -3939,9 +4232,10 @@ function territoryWarHtml(p){
     if(f===0)return '<p class="note">This free city is under your protection.</p>';
     if(!S.fac[f]?.alive)return '';
     const name=esc(fname(f)),protector=t.o==null&&c?.patron!=null;
-    if(atWar(0,f))return `<div class="sec"><div class="lbl">At war with ${name}</div><p>Select your army, then this territory to march or attack.</p></div>`;
-    const r=R(0,f),betray=r.st!=='neutral'||r.trade,confirm=UI.confirm==='war'+f;
-    return `<div class="sec territory-war"><div class="lbl">${protector?'Protected by':'Relations with'} ${name}</div><p>${protector?'Attacking this free city requires war with its protector.':r.st==='alliance'?'Your crowns are allied.':r.st==='truce'?'A cease-fire is in force.':r.st==='peace'?'A peace treaty is in force.':'You are not at war.'}${betray?' Declaring war breaks your treaties or trade pact and damages trust with other crowns.':''}</p><button class="btn red" data-act="dip" data-op="war" data-f="${f}">${confirm?(betray?'Confirm: break treaties with ':'Confirm war on '):'Declare war on '}${name}</button>${confirm?'<p class="order-help">Tap again to declare war. Your army will stay where it is until you order it to march.</p>':''}</div>`;
+    if(atWar(0,f))return `<div class="sec"><div class="lbl">At war with ${name}</div><p>${openWar(0,f)?'Select your army, then this territory to march or attack.':'The treaty has just ended. The fighting starts next season.'}</p></div>`;
+    if(sameRealm(0,f)&&lordOf(f)!==0&&lordOf(0)!==f)return `<p class="note">${name} serves the same protector as you.</p>`;
+    const r=R(0,f),revolt=lordOf(0)===f,again=lordOf(f)===0,betray=!revolt&&(r.st!=='neutral'||r.trade),confirm=UI.confirm==='war'+f;
+    return `<div class="sec territory-war"><div class="lbl">${protector?'Protected by':'Relations with'} ${name}</div><p>${protector?'Attacking this free city requires war with its protector.':revolt?'This crown is your protector. A revolt means war, but does not count as breaking your word.':again?'This is your protectorate. You may attack it again.':r.st==='alliance'?'Your crowns are allied.':r.st==='truce'?'A cease-fire is in force.':r.st==='peace'?'A peace treaty is in force.':'You are not at war.'}${betray?' Declaring war breaks your treaties or trade pact and damages trust with other crowns.':''}</p><button class="btn red" data-act="dip" data-op="war" data-f="${f}">${confirm?(revolt?'Confirm revolt against ':betray?'Confirm: break treaties with ':'Confirm war on '):revolt?'Revolt against ':again?'Attack your protectorate ':'Declare war on '}${name}</button>${confirm?'<p class="order-help">Tap again to declare war. Your army will stay where it is until you order it to march.</p>':''}</div>`;
   }
   if(!c)return '';
   if(c.war[0])return `<div class="sec"><div class="lbl">At war with ${esc(c.name)}</div><p>Select your army, then this free city to attack.</p></div>`;
@@ -3972,6 +4266,7 @@ function tilePanel(){
   if(a){const mine=a.f===0;armyRecord(a);
     h+=`<div class="sec"><div class="lbl">${esc(a.name)}${a.gen?` · General ${a.gen.name}, level ${lvlOf(a.gen)}`:''}</div>${mine?`<div class="kv">${UT.filter(k=>a.u[k]||['inf','cav','art'].includes(k)).map(k=>`<span>${UNIT[k].n}</span><span>${a.u[k]}</span>`).join('')}<span>Strength</span><span>${Math.round(armyStr(a))}</span><span>Moves left</span><span>${a.mv}</span></div>`:intelligenceHtml(a)}`;
     if(mine){h+=`<div class="row"><button class="btn sm" data-act="mapdeselect">Deselect army</button><button class="btn sm" data-act="half" aria-pressed="${UI.half}">${UI.half?'Marching: half the army':'Marching: whole army'}</button>`;
+      if(t.o===0)h+=`<button class="btn sm red" data-act="disband">${UI.confirm==='disband'?'Tap again to dismiss':'Dismiss'} ${UI.half?'half':'army'}</button>`;
       if(!a.gen&&t.o===0){const nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n));if(nm)h+=`<button class="btn sm" data-act="appoint" ${P.gold>=GEN_COST?'':'disabled'}>Appoint General ${nm} · ${GEN_COST} gold</button>`}
       h+=`</div><details><summary>Army service record</summary><p>${serviceText(armyRecord(a))}</p>${a.record.places.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`;if(a.gen)h+=`<p>General ${a.gen.name} steadies and rallies nearby units in battle and makes those around him ${4*lvlOf(a.gen)}% deadlier. Each victory brings experience.</p>`}
     h+=`</div>`}
@@ -4004,13 +4299,18 @@ function realmPanel(){
   <div class="sec"><div class="lbl">Popularity ${P.popl}</div><div class="meter"><i style="width:${P.popl}%;background:${P.popl<30?'var(--danger)':P.popl<50?'var(--warn)':'var(--good)'}"></i></div></div>
   <div class="sec"><div class="lbl">Gold each season</div><div class="kv">
    <span>Land (${owned(0)} provinces, by terrain and size)</span><span>+${r.land}</span><span>Buildings, villages and towns</span><span>+${r.bld}</span>
-   <span>Tax from ${P.pop} people</span><span>+${r.tax}</span><span>Trade roads</span><span>+${r.trade}</span>${r.cities?`<span>Protected cities (${r.cities})</span><span>+${r.cities*3}</span>`:''}
+   <span>Tax from ${P.pop} people</span><span>+${r.tax}</span><span>Trade roads</span><span>+${r.trade}</span>${r.vassals?`<span>From your protectorates</span><span>+${r.vassals}</span>`:''}${r.tithe?`<span>Paid to ${fname(lordOf(0))}, your protector</span><span>−${r.tithe}</span>`:''}${r.cities?`<span>Protected cities (${r.cities})</span><span>+${r.cities*3}</span>`:''}
    <span>Soldiers' pay</span><span>−${r.wage}</span><span><b style="color:var(--ink)">Net</b></span><span><b>${r.gold>0?'+':''}${r.gold}</b></span></div>
    ${season()===3?'<p>It is winter: farms earn half.</p>':''}</div>
   <div class="sec"><div class="lbl">Trade roads</div>${rt.length?`<div class="kv">${rt.map(x=>`<span>To ${x.city!=null?cityAt(x.city).name:fname(x.a===0?x.b:x.a)} (${x.path.length} provinces)</span><span class="${x.blocked?'neg':''}">${x.blocked?'Raided':'Open'}</span>`).join('')}</div>`:'<p>No trade pacts yet. Propose one on the Diplomacy tab. Each open road pays gold every season, more with markets and longer roads. Enemy armies on the road stop the caravans.</p>'}</div>
   <div class="sec"><div class="lbl">The realm</div><div class="kv"><span>Provinces</span><span>${owned(0)}</span>${UT.map(k=>`<span>${UNIT[k].n}</span><span>${u[k]}</span>`).join('')}<span>Army strength</span><span>${Math.round(armyPower(0))}</span></div></div>`;
 }
 function relWord(s){return s<-50?'Hostile':s<-15?'Cold':s<15?'Wary':s<45?'Cordial':'Friendly'}
+function goalHtml(){
+  const k=goalKey(),D=GOALS[k],lead=S.fac.filter(F=>F.alive&&lordOf(F.id)==null).map(F=>({F,g:goalProgress(F.id)})).sort((a,b)=>b.g.n-a.g.n);
+  const show=k==='total'?lead.filter(x=>x.F.id===0):lead.filter((x,i)=>i<3||x.F.id===0);
+  return `<div class="sec goal"><div class="lbl">How to win · ${D.n}</div><p>${D.d}</p>${show.map(({F,g})=>`<div class="row" style="justify-content:space-between"><b>${esc(F.name)}${F.id===0?' · You':''}</b><span>${g.text}${F.hold?` · held ${F.hold} of ${GOAL_HOLD} seasons`:''}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/g.need)}%;background:${NF(F.id).col}"></i></div>`).join('')}${lordOf(0)!=null?`<p class="note">Your land counts for ${esc(fname(lordOf(0)))}. Revolt to win the campaign yourself.</p>`:''}</div>`;
+}
 function powerRankingHtml(){
   const ranks=S.fac.filter(F=>F.alive).map(F=>({f:F.id,name:F.name,land:owned(F.id),power:F.id===0?Math.round(armyPower(0)):Math.max(0,Math.round(armyPower(F.id)/10)*10)})).sort((a,b)=>b.power-a.power||a.f-b.f);
   const max=Math.max(1,...ranks.map(r=>r.power));
@@ -4019,22 +4319,23 @@ function powerRankingHtml(){
 function diploPanel(){
   let h=`<div class="sec">${courtHtml(0,52,'your court')}</div>`;
   if(S.inbox.length)h+=`<div class="sec"><div class="lbl">Envoys waiting</div>${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}</div>`;
-  h+=powerRankingHtml();
+  h+=goalHtml()+powerRankingHtml();
   const stN={war:'At war',peace:'Peace',alliance:'Allied',neutral:'No treaty',truce:'Cease-fire'};
   S.fac.slice(1).forEach(F=>{const f=F.id;
     if(!F.alive){h+=`<div class="rival"><div class="rhead">${courtHtml(f,44,'deposed')}<span class="spacer"></span><span class="pill st-neutral">Fallen</span></div></div>`;return}
     const r=R(0,f),b=[];
     const B=(op,label,cls='')=>`<button class="btn sm ${cls}" data-act="dip" data-op="${op}" data-f="${f}">${label}</button>`;
-    if(r.st==='war'){b.push(B('truce','Propose cease-fire'));b.push(B('peace','Offer peace'))}
-    if(r.st==='truce')b.push(B('peace','Offer peace'));
-    if(r.st==='neutral')b.push(B('pact','Propose non-aggression pact'));
-    if(r.st==='peace')b.push(B('alliance','Propose alliance'));
-    if(r.st!=='war'&&r.st!=='truce')b.push(r.trade?B('endtrade','End trade pact'):B('tradepact','Propose trade pact'));
-    if(r.st!=='war')b.push(`<button class="btn sm" data-act="dip" data-op="improve" data-f="${f}" ${canImproveRelations(0,f)?'':'disabled'}>${r.improved?.[0]===S.turn?'Envoy returns next season':'Improve relations · 10 gold · +10'}</button>`);
-    b.push(B('gift','Gift 25 gold'));
-    if(r.st!=='war'&&r.st!=='alliance')b.push(B('tribute','Demand tribute'));
-    if(r.st!=='war')b.push(B('war',UI.confirm==='war'+f?(r.st==='neutral'&&!r.trade?'Confirm war':'Confirm: break treaties'):'Declare war','red'));
-    h+=`<div class="rival"><div class="rhead">${courtHtml(f,56,`<span class="sw" style="background:${NF(f).col};vertical-align:-1px"></span> ${F.name}`)}<span class="spacer"></span>${r.trade?'<span class="pill st-trade">Trade</span>':''}<span class="pill st-${r.st}">${stN[r.st]}${r.st==='truce'?` · ${r.until-S.turn} left`:''}</span></div>
+    const lord=lordOf(f),mine=lord===0,over=lordOf(0)===f,ask=k=>UI.confirm===k+f,t=tributeOffer(f);
+    if(dealTreaties(f).length||r.st!=='war')b.push(B('talks',r.st==='war'?'Talks: end the war…':'Talks: trade and treaties…','brass'));
+    if(r.st==='war'&&lordOf(0)==null){b.push(B('truce','Offer cease-fire'));b.push(B('peace','Offer peace'));if(lord==null){b.push(B('demandvassal','Demand surrender'));b.push(B('surrender',ask('surrender')?'Confirm: become their protectorate':'Surrender to them','red'))}}
+    if(r.trade)b.push(B('endtrade','End trade pact'));
+    if(r.st!=='war'){b.push(`<button class="btn sm" data-act="dip" data-op="improve" data-f="${f}" ${canImproveRelations(0,f)?'':'disabled'}>${r.improved?.[0]===S.turn?'Envoy returns next season':`Improve relations · 10 gold · +${envoyGain(0,f)}`}</button>`);
+      b.push(`<button class="btn sm" data-act="dip" data-op="gift" data-f="${f}" ${r.gifted===S.turn?'disabled':''}>${r.gifted===S.turn?'Gift sent this season':`Gift 25 gold · +${giftGain(0,f)}`}</button>`)}
+    if(!['war','alliance'].includes(r.st)&&lordOf(0)==null)b.push(`<button class="btn sm" data-act="dip" data-op="tribute" data-f="${f}" ${t.wait?'disabled':''}>${t.wait?`Tribute: ask again in ${t.wait} seasons`:'Demand tribute'}</button>`);
+    if(mine)b.push(B('release',ask('release')?'Confirm: set them free':'Release'));
+    if(r.st!=='war'&&(lordOf(0)==null||over))b.push(B('war',over?(ask('war')?'Confirm revolt':'Revolt'):mine?(ask('war')?'Confirm: attack them again':'Attack again'):ask('war')?(r.st==='neutral'&&!r.trade?'Confirm war':'Confirm: break treaties'):'Declare war','red'));
+    const bond=mine?'Your protectorate':over?'Your protector':lord!=null?`Protectorate of ${fname(lord)}`:'';
+    h+=`<div class="rival"><div class="rhead">${courtHtml(f,56,`<span class="sw" style="background:${NF(f).col};vertical-align:-1px"></span> ${F.name}`)}<span class="spacer"></span>${r.trade?'<span class="pill st-trade">Trade</span>':''}${bond?`<span class="pill st-alliance">${bond}</span>`:''}${bond&&(mine||over)?'<span hidden>':''}<span class="pill st-${r.st}">${stN[r.st]}${r.st==='truce'?` · ${r.until-S.turn} left`:''}</span>${bond&&(mine||over)?'</span>':''}</div>
       <div class="relbar"><i style="left:${(r.score+100)/2}%"></i></div>
       <div class="row" style="justify-content:space-between;font-size:12px;color:var(--muted)"><span>${relWord(r.score)} (${r.score>0?'+':''}${r.score})</span><span>Army strength unconfirmed · yours ${Math.round(armyPower(0))} · ${owned(f)} provinces</span></div>
       <div class="row">${S.armies.filter(a=>a.f===f).map(a=>`<button class="btn sm" data-act="site" data-p="${a.p}">Scout ${esc(a.name)}</button>`).join('')}</div>${r.reasons?.length?`<p class="note">${r.reasons.map(esc).join('<br>')}</p>`:''}<div class="row">${b.join('')}</div></div>`;
@@ -4043,10 +4344,10 @@ function diploPanel(){
     if(t.o!=null)return`<div class="rival"><div class="rhead"><b>${c.name}</b><span class="spacer"></span><span class="pill st-neutral">Held by ${fname(t.o)}</span></div></div>`;
     const warB=c.patron==null&&!c.war[0]?`<button class="btn sm red" data-act="cwar" data-c="${i}">${UI.confirm==='cwar'+i?'Confirm war on '+c.name:'Declare war'}</button>`:'';
     return`<div class="rival"><div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><b>${c.name}</b><span class="spacer"></span>${c.war[0]?'<span class="pill st-war">At war with you</span>':c.patron!=null?`<span class="pill st-alliance">Protected by ${fname(c.patron)}</span>`:'<span class="pill st-neutral">Independent</span>'}</div>
-      ${c.war[0]?'':`<div class="meter"><i style="width:${c.rel[0]}%;background:var(--brass)"></i></div><div style="font-size:12px;color:var(--muted)">Goodwill toward you ${c.rel[0]} of 100 · trade at 20 · protection at 40</div>`}
+      ${c.war[0]?'':`<div class="meter"><i style="width:${c.rel[0]}%;background:var(--brass)"></i></div><div style="font-size:12px;color:var(--muted)">Goodwill toward you ${c.rel[0]} of 100 · trade at 20 · protection at ${protectNeed(0)}${c.patron===0?' · leaves you below 15':''}</div>`}
       ${c.trade?.[0]?`<p class="note">Trade pact · ${!cityPeaceful(0,c)?'suspended by war':routes().find(r=>r.city===c.p&&r.a===0)?.blocked?'caravans raided':'2–6 gold each season while the road is open'}</p>`:''}
-      <div class="row">${cityPeaceful(0,c)?`<button class="btn sm" data-act="cimprove" data-c="${i}" ${canImproveRelations(0,c,true)?'':'disabled'}>${c.improved?.[0]===S.turn?'Envoy returns next season':'Improve relations · 10 gold · +10'}</button>`:''}${c.trade?.[0]?`<button class="btn sm" data-act="ctradeend" data-c="${i}">End trade pact</button>`:cityPeaceful(0,c)?`<button class="btn sm" data-act="ctrade" data-c="${i}" ${canCityTrade(0,c)?'':'disabled'}>Open trade · needs 20 goodwill</button>`:''}${c.war[0]?'':`<button class="btn sm" data-act="cgift" data-c="${i}">Gift 25 gold</button>`}${c.patron==null&&!c.war[0]&&c.rel[0]>=40?`<button class="btn sm brass" data-act="cprot" data-c="${i}">Take under protection</button>`:''}${warB}</div></div>`}).join('')}</div>`;
-  return h+`<p>You must be at war to march into another crown's land or a free city. A cease-fire halts a war for ${TRUCE_LEN} seasons; make peace before it runs out or the war resumes. Breaking any treaty angers everyone, and rivals remember it in future campaigns.</p>`;
+      <div class="row">${cityPeaceful(0,c)?`<button class="btn sm" data-act="cimprove" data-c="${i}" ${canImproveRelations(0,c,true)?'':'disabled'}>${c.improved?.[0]===S.turn?'Envoy returns next season':'Improve relations · 10 gold · +10'}</button>`:''}${c.trade?.[0]?`<button class="btn sm" data-act="ctradeend" data-c="${i}">End trade pact</button>`:cityPeaceful(0,c)?`<button class="btn sm" data-act="ctrade" data-c="${i}" ${canCityTrade(0,c)?'':'disabled'}>Open trade · needs 20 goodwill</button>`:''}${c.war[0]?`<button class="btn sm" data-act="cpeace" data-c="${i}" ${S.fac[0].gold>=25?'':'disabled'}>Make peace · 25 gold</button>`:`<button class="btn sm" data-act="cgift" data-c="${i}" ${c.gifted?.[0]===S.turn?'disabled':''}>${c.gifted?.[0]===S.turn?'Gift sent this season':'Gift 25 gold · +15'}</button>`}${c.patron==null&&!c.war[0]&&c.rel[0]>=protectNeed(0)?`<button class="btn sm brass" data-act="cprot" data-c="${i}">Take under protection</button>`:''}${warB}</div></div>`}).join('')}</div>`;
+  return h+`<p>You must be at war to march into another crown's land or a free city. A cease-fire halts a war for 4 or 8 seasons; make peace before it runs out or the war resumes. Breaking a treaty angers everyone, gives the other side one season of warning, and is remembered in future campaigns.</p>`;
 }
 function peaceGoldLimit(f){const F=S.fac[f];return Math.max(0,Math.min(F.gold,Math.floor(F.gold*.35+Math.max(0,facPower(0)-facPower(f))*2)))}
 function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!S.fac[m.from]?.alive||!atWar(0,m.from)||!Number.isInteger(amount)||amount<=0)return false;
@@ -4054,7 +4355,7 @@ function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!
  S.fac[f].gold-=amount;S.fac[0].gold+=amount;S.inbox.splice(i,1);makePeace(0,f);log(`${fname(f)} pays you ${amount} gold in reparations for peace.`,true);checkOver();save();return true;
 }
 function msgHtml(m,i){const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
- return `<div class="msg">${courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">Reject</button></div>${m.type==='peace'?`<p>Ask for a payment to end the war. A defeated or wealthy rival can afford more; refused terms leave this offer open.</p><div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
+ return `<div class="msg">${courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'?'Protect them':m.type==='submit'?'Surrender':'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">Reject</button></div>${m.type==='peace'&&!m.gold?`<p>Ask for a payment to end the war. A defeated or wealthy rival can afford more; refused terms leave this offer open.</p><div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
 }
 function councilNotes(){
   const n=[],pm=playerMix(),top=UT.reduce((b,t)=>pm[t]>pm[b]?t:b,'inf');
@@ -4160,7 +4461,7 @@ function showReport(){
   openModal(`<h2>${dateStr()}</h2>${S.report.length?`<ul>${S.report.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}${S.inbox.length?'<p style="color:var(--muted);font-size:13px">Answer every envoy before the season can end.</p>':''}<button class="btn brass" data-act="close">To your orders</button>`);
 }
 function helpHtml(){return`<h2>How to play</h2><ul>
-<li>Pick one of six crowns. Each tap on <b>End season</b> is one turn. There is no time limit; the campaign goes on until one crown stands. Every campaign draws a new map.</li>
+<li>Pick one of six crowns. Each tap on <b>End season</b> is one turn. There is no time limit; the campaign goes on until a crown reaches the goal you chose. Every campaign draws a new map.</li>
 <li><b>Money and people.</b> Every province pays gold by its terrain and size. Buildings, villages and towns pay more. People are needed to raise troops; houses, villages and towns give them room to grow.</li>
 <li><b>Villages and free cities</b> are neutral. Claim villages by marching in, then grow them into towns. Court the free cities with gifts and protection, or declare war and storm their walls.</li>
 <li><b>Armies</b> march one province at a time; horse alone marches two. Connected built roads halve movement cost (two provinces for infantry, four for cavalry). Battles end movement. Before committing, cancel your attack or retreat a defending army to empty friendly neighbouring land; withdrawal surrenders the province and its garrison. Entering a river ends the move. Select foreign territory and use Declare war in Orders before attacking it. Appoint named generals to lead your armies.</li>
@@ -4168,7 +4469,10 @@ function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>Construction.</b> Buildings take 1–3 seasons and cost gold up front. Upgrade barracks to level 2 for dragoons; a basic foundry casts field guns and level 2 adds howitzers. Economic upgrades improve output. One building, upgrade or road project can run in each province. Progress bars appear in Orders and Realm; capture destroys unfinished projects.</li>
 <li><b>Spies.</b> Select a foreign army, or Scout in Diplomacy. Pay 20 gold for a 75% chance of a strength report. Capture loses the payment and 15 relations. Reports are dated snapshots, marked outdated after two seasons. One mission per army each season.</li>
 <li><b>Recruitment.</b> Militia are raised from houses and settlements, not barracks, for 3 gold, 1 person and 2 popularity. Militia take 1 season, line infantry 2, dragoons and field guns 3, howitzers 4. Training runs in parallel and is listed in Orders and Realm. Paid troops join at their training province; losing it loses the recruits. Hired hussars arrive immediately.</li>
-<li><b>Diplomacy.</b> Improve relations with an envoy: 10 gold for up to +10 once each season per crown or city. Independent cities open trade at 20 goodwill, paying 2–6 gold each season along an open road.  Non-aggression pacts, cease-fires, peace, alliances, trade pacts with caravan roads, gifts and tribute.</li>
+<li><b>Winning.</b> You choose the goal before the campaign: half the land, three capitals, or total annihilation. Land and capitals must be held for 4 seasons. Rivals can win too, and they join forces against a crown that grows too strong.</li>
+<li><b>Talks.</b> Put gold, border land and a treaty on the table. The other court tells you at once if it would sign, or how much more it wants.</li>
+<li><b>Protectorates.</b> A beaten crown can surrender to a stronger one. It keeps its land and army, pays a quarter of its income and follows its protector to war, who must defend it. You can surrender too, and revolt later. The protector may attack its protectorate again.</li>
+<li><b>Diplomacy.</b> Improve relations with an envoy: 10 gold for up to +10 once each season per crown or city. Repeated envoys and gifts do less, and bought friendship fades. Independent cities open trade at 20 goodwill, paying 2–6 gold each season along an open road.  Non-aggression pacts, cease-fires, peace, alliances, trade pacts with caravan roads, gifts and tribute.</li>
 <li><b>Russian hussars</b> sometimes offer to fight for gold. Look for them on the Realm tab.</li>
 <li><b>Rivals learn and evolve.</b> See the Council tab.</li></ul>
 <button class="btn brass" data-act="close">To the field</button>`}
@@ -4185,6 +4489,7 @@ function chooser(){
   const pk=UI.pick,live=S&&!S.over&&S.started!==false;
   openModal(`<h2>New campaign</h2>${live?'<p>Starting over abandons the current campaign; rivals still learn from it.</p>':''}
   <div class="lbl">Your crown</div><div class="nations">${NATIONS.map((N,i)=>`<button class="opt" data-act="pnat" data-v="${i}" aria-pressed="${pk.nat===i}"><span class="sw" style="background:${N.col};border-color:${N.col2};width:16px;height:16px"></span><span style="display:flex;flex-direction:column"><b>${N.name}</b><span>${N.ruler.n}</span></span></button>`).join('')}</div>
+  <div class="lbl">How to win</div>${Object.entries(GOALS).map(([k,D])=>`<button class="opt" data-act="pgoal" data-v="${k}" aria-pressed="${(pk.goal||'land')===k}"><b>${D.n}</b><span>${D.d}</span></button>`).join('')}
   <div class="lbl">Opening doctrine</div>${Object.entries(OPENINGS).map(([k,D])=>`<button class="opt" data-act="popening" data-v="${k}" aria-pressed="${(pk.opening||'balanced')===k}"><b>${D.n}</b><span>${D.d.replace(D.gold+' gold',(D.gold+DIFF[pk.diff].pBonus)+' gold')}</span></button>`).join('')}
   <div class="lbl">Difficulty</div>${Object.entries(DIFF).map(([k,D])=>`<button class="opt" data-act="pdiff" data-v="${k}" aria-pressed="${pk.diff===k}"><b>${D.n}</b><span>${D.d}</span></button>`).join('')}
   <button class="btn brass" data-act="start">March as ${NATIONS[pk.nat].name}</button><button class="btn" data-act="close">Cancel</button>`);
@@ -4215,7 +4520,8 @@ function practiceSetup(){
   <button class="btn" data-act="ptrain">Guided skirmish</button><button class="btn" data-act="close">Cancel</button><button class="btn brass" data-act="pgo" style="position:sticky;bottom:0;z-index:2;box-shadow:0 10px 0 8px var(--walnut),0 22px 0 8px var(--walnut)">To battle</button>`);
   UI.practiceOpen=true;['modal','card'].forEach((k,i)=>$(k).scrollTop=keep[i]);
 }
-document.addEventListener('change',e=>{if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();if(e.target.value==='-')return;c.city=e.target.value;c.fort='city';PREFS.practice=c;store(PKEY,PREFS);practiceSetup();document.querySelector('[data-pcity]')?.focus?.()});
+document.addEventListener('change',e=>{const lk=e.target.dataset?.dealland;if(lk&&UI.deal){UI.deal.d[lk]=e.target.value===''?null:+e.target.value;openModal(dealHtml());return}
+  if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();if(e.target.value==='-')return;c.city=e.target.value;c.fort='city';PREFS.practice=c;store(PKEY,PREFS);practiceSetup();document.querySelector('[data-pcity]')?.focus?.()});
 function practice(cfg){
   closeModal();UI.practiceOpen=false;const fromHome=!$('home').hidden;hideHome();
   const h=location.hash,z=zeroU(),landP=S.prov.map((t,i)=>i).filter(i=>T(i).t!=='water');
@@ -4284,7 +4590,7 @@ document.addEventListener('click',async e=>{
     else if(act==='bdone'&&v.result){v.closed=true;$('battle').hidden=true;syncOverlayFocus();BV=null;$('endbtn')?.focus?.();SND.music(true,false);v.resolve(v.result)}
     return;
   }
-  if(act!=='resetmem'&&act!=='demolish'&&act!=='cwar'&&!(act==='dip'&&d.op==='war'))UI.confirm=null;
+  if(act!=='resetmem'&&act!=='demolish'&&act!=='cwar'&&act!=='disband'&&!(act==='dip'&&['war','surrender','release'].includes(d.op)))UI.confirm=null;
   switch(act){
     case'tipdone':(S.tips||(S.tips={}))[d.tip]=true;save();render();break;
     case'togglehelp':PREFS.contextHelp=PREFS.contextHelp===false;S.tips={};store(PKEY,PREFS);save();openModal(settingsHtml());break;
@@ -4306,7 +4612,12 @@ document.addEventListener('click',async e=>{
     case'hire':{const n=hireHussars(0,+d.n);if(n)toast(`${n} squadrons of hussars ride to your capital.`);save();render();break}
     case'tax':S.fac[0].tax=+d.v;save();render();break;
     case'dip':diplo(d.op,+d.f);break;
-    case'cgift':{const c=S.cities[+d.c];if(cityGift(0,c))toast(`${c.name} thanks you for your generosity.`);else toast('A gift costs 25 gold.');save();render();break}
+    case'dealset':if(UI.deal){const D=UI.deal.d;D[d.k]=d.k==='treaty'?d.v:+d.v;openModal(dealHtml())}break;
+    case'dealadd':if(UI.deal){UI.deal.d.askGold>=+d.n?UI.deal.d.askGold-=+d.n:(UI.deal.d.giveGold+=+d.n-UI.deal.d.askGold,UI.deal.d.askGold=0);openModal(dealHtml())}break;
+    case'dealsign':if(UI.deal){const {f,d:D}=UI.deal;if(judgeDeal(f,D).ok){signDeal(f,D);UI.deal=null;checkOver();save();closeModal();render();toast(`Deal signed with ${fname(f)}.`)}else openModal(dealHtml())}break;
+    case'cpeace':if(cityPeace(0,S.cities[+d.c]))toast('The free city accepts peace.');save();render();break;
+    case'disband':{const a=armyAt(S.sel);if(!a||a.f!==0)break;if(UI.confirm!=='disband'){UI.confirm='disband';render();break}UI.confirm=null;const n=disband(a,UI.half);toast(`${n} units go home.`);save();render();break}
+    case'cgift':{const c=S.cities[+d.c];if(cityGift(0,c))toast(`${c.name} thanks you for your generosity.`);else toast(S.fac[0].gold<25?'A gift costs 25 gold.':'One gift per season is enough for this city.');save();render();break}
     case'cprot':{const c=S.cities[+d.c];if(cityProtect(0,c))toast(`${c.name} is now under your protection.`);save();render();break}
     case'cimprove':if(improveRelations(0,S.cities[+d.c],true))toast('City goodwill improved by up to 10.');save();render();break;
     case'ctrade':if(cityTrade(0,S.cities[+d.c]))toast('Trade road opened. See income in Realm.');save();render();break;
@@ -4326,9 +4637,10 @@ document.addEventListener('click',async e=>{
     case'close':closeModal();if($('home').hidden)render();break;
     case'new':chooser();break;
     case'pnat':UI.pick.nat=+d.v;chooser();break;
+    case'pgoal':UI.pick.goal=d.v;chooser();break;
     case'popening':UI.pick.opening=d.v;chooser();break;
     case'pdiff':UI.pick.diff=d.v;chooser();break;
-    case'start':newGame(UI.pick.diff,UI.pick.nat,UI.pick.opening);closeModal();hideHome();UI.zoom=1;sizeMap();render();break;
+    case'start':newGame(UI.pick.diff,UI.pick.nat,UI.pick.opening,false,UI.pick.goal);closeModal();hideHome();UI.zoom=1;sizeMap();render();break;
     case'practice':practiceSetup();break;
     case'ptrain':practice({...practiceCfg(),guided:true,fort:'',terrain:'plains',river:false,you:{...zeroU(),inf:3,cav:1},foe:{...zeroU(),inf:2,mil:2}});break;
     case'pq':{const c=practiceCfg();c[d.s][d.k]=clamp(c[d.s][d.k]+(+d.d),0,20);PREFS.practice=c;store(PKEY,PREFS);practiceSetup();break}
@@ -4410,8 +4722,9 @@ function start(data){
   if(saved&&saved.v===4&&saved.sites){S=saved;S.report=S.report||[];S.scars=S.scars||[];G=buildGeo(S.sites,S.prov.map(t=>t.t!=='water'));UI.pick.nat=S.order[0];UI.pick.diff=S.diff}
   else newGame('normal',0,'balanced',true),S.turn=1;
   S.recruitment=S.recruitment||[];S.construction=S.construction||[];S.intel=S.intel||{};S.spyAttempts=S.spyAttempts||{};for(const c of S.cities){c.trade=c.trade||Array(NN).fill(false);c.improved=c.improved||Array(NN).fill(0)}
+  if(S.rules!==2){S.rules=2;S.goal=S.goal||'total';for(const k in S.rel){const r=S.rel[k];r.aff=r.aff??0;r.since=r.since||1}}
   S.tips=S.tips||{};S.generalHistory=S.generalHistory||{};S.armyArchive=S.armyArchive||[];S.armies.forEach(a=>{armyRecord(a);generalRecord(a)});UI.pick.opening=S.opening||'balanced';
-  sizeMap();render();showHome();
+  sizeMap();render();showHome();if(S.pending&&!UI.headless)finishPending();
   if(location.hash==='#practice'||location.hash==='#practice-fire'||location.hash==='#practice-close'||location.hash==='#review-fort'||location.hash==='#review-forest'||location.hash==='#review-river'||location.hash==='#review-hills')setTimeout(practice,50);
   if(location.hash==='#review-map'){hideHome();UI.zoom=1.8;sizeMap();render()}
   if(location.hash==='#export')setTimeout(exportAssets,50);

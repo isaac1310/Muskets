@@ -227,18 +227,20 @@ These older samples describe an earlier rule set and are retained as history. Us
 | Treaty | Effect |
 |---|---|
 | Non-aggression pact | Armies can't enter each other's land |
-| **Cease-fire** | Stops a war for 4 seasons. If no peace is signed by then, the war resumes |
+| **Cease-fire** | Stops a war for 4 or 8 seasons. If no peace is signed by then, the war resumes |
 | Peace | Ends a war |
-| Alliance | Allies may join each other's wars |
+| Alliance | Allies may join each other's wars. Refusing a call to arms ends the alliance |
+| Protectorate | A beaten crown keeps its land and army, pays a quarter of its income and follows its protector to war, who must defend it. Either side can end it by force |
 | Trade pact | Opens a caravan road between capitals. It pays 3 + markets (up to 3) + road length ÷ 2 (up to 3) gold each season. An enemy army on the road stops it |
 
-- **Other actions**: gift 25 gold, demand tribute, declare war.
+- **Other actions**: talks (gold, border land and a treaty in one deal), gift 25 gold, demand tribute, demand or offer surrender, declare war.
 - **Rules**:
-  - One envoy per court per season.
+  - One envoy per court per season. Repeated envoys and gifts do less each time.
+  - A crown that breaks a treaty must wait one season before it can fight; its guests are sent home first.
   - Breaking any treaty (cease-fire included) is a betrayal: −50 with the victim, −10 with everyone else, and it's remembered.
 
 **Free cities**:
-- **Goodwill** (0–100): a gift gives +15. At 40 you can take a city under **protection**.
+- **Goodwill** (0–100): a gift gives +15. At 40 (10 more for each city you already protect) you can take a city under **protection**. A neglected city leaves.
   - It pays you 3 gold per season.
   - Others can't attack it without being at war with you.
 - **War**: declare war on a city to storm it.
@@ -270,6 +272,8 @@ These older samples describe an earlier rule set and are retained as history. Us
 | Brain | raw | evolving | champion |
 | Your survival (100 simulations each) | 93% | 62% | 43% |
 | Your average land rank (of 6) | 2.66 | 3.42 | 4.27 |
+
+The last three rows were measured before version 1.9.0, which made rivals much more warlike.
 
 ---
 
@@ -478,3 +482,17 @@ This section supersedes the older battle numbers and layout notes above.
 ## City choice first, version 1.8.1 (29 December 2026)
 
 - **Practice setup order**: "Where you fight" is now the first block, above both armies, because the city list was hidden below two long unit lists. The city list is always visible. Choosing a city also selects the walled city, so it takes one step. "You attack it" and "You defend it" sit directly under it.
+
+## Smarter campaign, version 1.9.0 (29 December 2026)
+
+Code: `game/diplomacy.part.js` (goals, protectorates, treaties, deals) and the AI section of `game/script.js`. Check: `node tools/diplomacy_check.js`.
+
+- **Victory goal** (`GOALS`, `S.goal`): half the land, three capitals or total annihilation, chosen before the campaign. The first two must be held for `GOAL_HOLD` (4) seasons, count protectorates, and can be won by a rival. Saves from before 1.9.0 continue as total annihilation.
+- **Protectorates** (`F.lord`, `makeVassal`, `freeVassal`): a quarter of the income goes to the protector (`TITHE`). The protector can attack again, the protectorate can revolt, and neither the revolt nor honouring an ally counts as breaking your word. Rivals surrender, demand surrender, attack their own protectorates and revolt.
+- **Deals** (`judgeDeal`, `signDeal`): one signed deal per court per season. The court answers at once and names the missing gold.
+- **War choice** (`warOdds`): rivals compare both sides with their allies, weigh relations and treaties, fight one war at a time by choice, avoid friendly treaties with the neighbour they could beat (`preyOf`), and join forces against `leader()`. Aggression is measured against the average of the brain pool, so evolution cannot make every rival timid.
+- **War conduct** (`assaultOdds`, `aiJoin`): no assault on intact walls without guns, and small armies gather on the main one. Rivals spend large hoards.
+- **Rival against rival** battles are settled at once by `fight()` instead of the full simulation. Battles with the player are unchanged.
+- **Loopholes closed**: a lost capital plus peace no longer destroys a crown; no ambush from inside an ally's land; tribute once per 8 seasons; trust only grows after a treaty is kept for 8 seasons; bought friendship fades; city protection gets dearer. A watched battle is saved as `S.pending` first, so closing the game no longer undoes it.
+
+Measured with a computer in all six seats, up to 100 seasons, 28 campaigns: about 6 to 8 wars started per campaign (before: 20 wars in 33 campaigns), 3 to 6 alliances, 27 wars against the leader (before: 0), and 16 campaigns ended with a winner.
