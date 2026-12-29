@@ -75,13 +75,63 @@ const BANK={
   wind:[1,7,d=>{let a=0,b=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n*Math.PI*2,k=onePole(620+330*Math.sin(u)+180*Math.sin(u*3+1));a+=k*(white()-a);b+=k*(a-b);d[i]=b*(.62+.25*Math.sin(u*2)+.13*Math.sin(u*5))}const x=Math.floor(SOUND_RATE*.3);for(let i=0;i<x;i++){const m=i/x;d[i]=d[i]*m+d[n-x+i]*(1-m)}},true],
 };
 function renderVoice([,dur,fn,loop]){const d=new Float32Array(Math.round(dur*SOUND_RATE));fn(d);let peak=0,mean=0;for(const x of d)mean+=x;mean/=d.length;for(let i=0;i<d.length;i++){d[i]-=mean;peak=Math.max(peak,Math.abs(d[i]))}const g=.92/(peak||1),fade=loop?0:Math.min(d.length,Math.round(SOUND_RATE*.06));for(let i=0;i<d.length;i++)d[i]*=g*(i>d.length-fade?(d.length-i)/fade:1);return d}
+/* ============ the orchestra: instruments computed on the device ============ */
+// One period of a tone from its harmonics, read at any speed: cheap enough for a phone.
+function waveTable(f,amp){const n=2048,t=new Float32Array(n+1),top=Math.min(40,Math.floor(SOUND_RATE*.42/f));for(let h=1;h<=top;h++){const a=amp(h,h*f);if(a<.0005)continue;const ph=h*h*.7;for(let i=0;i<n;i++)t[i]+=a*Math.sin(2*Math.PI*h*i/n+ph)}t[n]=t[0];return t}
+const readWave=(t,ph)=>{const x=(ph-Math.floor(ph))*2048,i=x|0;return t[i]+(t[i+1]-t[i])*(x-i)};
+const bump=(f,c,w,g)=>g*Math.exp(-Math.pow(Math.log2(f/c)/w,2));
+const ORCHESTRA={
+  // four players on each line, each with a slightly different pitch and vibrato
+  strings:{roots:[38,43,48,53,58,63,68,73,78,83],dur:3,fn(d,f){const t=waveTable(f,(h,x)=>Math.pow(h,-1.15)*(.45+bump(x,290,.5,.7)+bump(x,520,.45,.5)+bump(x,1200,.5,.55)+bump(x,2700,.45,.7))/(1+Math.pow(x/4200,4)));
+    for(let v=0;v<4;v++){let ph=Math.random();const off=1+(v-1.5)*.0021,rate=4.9+Math.random()*.9,p0=Math.random()*6.3,late=.12+Math.random()*.2;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;ph+=f*off*(1+.0036*Math.min(1,Math.max(0,(s-late)*3))*Math.sin(2*Math.PI*rate*s+p0))/SOUND_RATE;d[i]+=readWave(t,ph)*(.9+.1*Math.sin(s*2.3+p0))}}
+    let a=0;for(let i=0;i<d.length;i++){a+=.18*(white()-a);d[i]+=a*.12*Math.exp(-i/SOUND_RATE*9)}}},
+  flute:{roots:[62,67,72,77,82,87],dur:2.8,fn(d,f){const t=waveTable(f,h=>[0,1,.36,.15,.05,.025,.01][h]||0),bp=bandpass(Math.min(f*2,5000),2.2);let ph=0;const p0=Math.random()*6;
+    for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,v=Math.min(1,Math.max(0,(s-.22)*2.4)),w=Math.sin(2*Math.PI*5.1*s+p0);ph+=f*(1+.0042*v*w-.012*Math.exp(-s*38))/SOUND_RATE;d[i]=readWave(t,ph)*(1+.1*v*w)+bp(white())*(.1+.5*Math.exp(-s*26))}}},
+  // a plucked string that rings: two strings a hair apart and a third an octave up
+  harpsichord:{roots:[43,48,53,58,63,68,73,78,83],dur:2.4,fn(d,f){for(const[m,g,k]of[[1,1,.9965],[1.0013,.7,.996],[2.0009,.38,.9945]]){const len=SOUND_RATE/(f*m),n=Math.floor(len-.5),fr=len-.5-n,b=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp+=.72*(white()-lp);b[i]=lp*(i%Math.max(2,Math.round(n*.13))?1:.4)}let i0=0,last=0,ap=0,x1=0;const c=(1-fr)/(1+fr);
+    for(let i=0;i<d.length;i++){const x=b[i0],y=k*.5*(x+last);last=x;const o=c*y+x1-c*ap;x1=y;ap=o;b[i0]=o;i0=(i0+1)%Math.max(1,n);d[i]+=x*g}}}},
+  horn:{roots:[45,50,55,60,65,70],dur:2.6,fn(d,f){const soft=waveTable(f,(h,x)=>Math.pow(h,-1.9)*(1+bump(x,420,.6,1))),loud=waveTable(f,(h,x)=>Math.pow(h,-1.05)*(1+bump(x,600,.7,1))/(1+Math.pow(x/2100,4)));let ph=0,q=.3;
+    for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,b=Math.min(1,s*9)*(.45+.55*Math.exp(-s*2.2));ph+=f*(1-.02*Math.exp(-s*30)+.0016*Math.sin(s*29))/SOUND_RATE;q+=f*1.0016/SOUND_RATE;d[i]=(readWave(soft,ph)*(1-b)+readWave(loud,ph)*b*.8)+.5*readWave(soft,q)}}},
+  timpani:{roots:[41,48],dur:1.9,fn(d,f){const m=[[1,1,2.1],[1.504,.55,3],[1.742,.2,5],[2,.3,3.8],[2.245,.14,6],[2.98,.1,8]];let a=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;let x=0;for(const[r,g,k]of m)x+=g*Math.sin(2*Math.PI*f*r*s*(1+.012*Math.exp(-s*22)))*Math.exp(-s*k);a+=.12*(white()-a);d[i]=x+a*2.2*Math.exp(-s*38)}}},
+};
+/* Scores. A note is name+octave, then /steps when longer than one; r rests. Chords fill a bar, or /steps.
+   The minuet is Christian Petzold's, about 1725. The others were written for this game. */
+const SCORES={
+  crown:{spb:.25,bar:8,style:'overture',lead:'strings',
+    chords:'D A Bm F#m G D Em/4 A/4 D A D G D Bm E A A',
+    tune:'d5/3 e5 f#5/2 a5/2 e5/3 d5 c#5/2 e5/2 d5/3 e5 f#5/2 b5/2 a5/3 f#5 c#5/4 b4/2 d5 e5 g5/2 f#5 e5 f#5/3 e5 d5/2 a4/2 g5 f#5 e5/2 a5 g5 f#5 e5 d5/6 a4/2 c#5/2 e5/2 a5/3 g5 f#5/3 g5 a5/4 b5/2 a5 g5 d5/2 g5/2 f#5/2 e5 d5 a5/4 b5/2 f#5/2 d5/2 b4 c#5 e5/3 f#5 g#5/2 b5/2 a5/2 g5 f#5 e5/2 c#5/2 e5/4 a4/2 b4 c#5'},
+  minuet:{loud:1.75,spb:.235,bar:6,style:'minuet',lead:'flute',
+    chords:'G G C G Am G D D G G C G Am G D G G D Em A A G D D G C G D D C G G',
+    tune:'d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 f#4/2 g4 a4 b4 g4 a4/6 d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 a4/2 b4 a4 g4 f#4 g4/6 b5/2 g5 a5 b5 g5 a5/2 d5 e5 f#5 d5 g5/2 e5 f#5 g5 d5 c#5/2 b4 c#5 a4/2 a4 b4 c#5 d5 e5 f#5 g5/2 f#5/2 e5/2 f#5/2 a4/2 c#5/2 d5/6 d5/2 g4 f#4 g4/2 e5/2 g4 f#4 g4/2 d5/2 c5/2 b4/2 a4 g4 f#4 g4 a4/2 d4 e4 f#4 g4 a4 b4 c5/2 b4/2 a4/2 b4 d5 g4/2 f#4/2 g4/6',
+    bass:'g3/4 a3/2 b3/6 c4/6 b3/6 a3/6 g3/6 d4/2 b3/2 g3/2 d4/2 d3 c4 b3 a3 b3/4 a3/2 g3/2 b3/2 g3/2 c4/6 b3/2 c4 b3 a3 g3 a3/4 f#3/2 g3/4 b3/2 c4/2 d4/2 d3/2 g3/4 g2/2 g3/6 f#3/6 e3/2 g3/2 e3/2 a3/4 a2/2 a3/6 b3/2 d4/2 c#4/2 d4/2 f#3/2 a3/2 d4/2 d3/2 c4/2 b3/6 c4/6 b3/2 a3/2 g3/2 d4/4 r/2 d3/4 f#3/2 e3/2 g3/2 f#3/2 g3/2 b2/2 d3/2 g3/2 d3/2 g2/2'},
+  pastoral:{loud:.9,spb:.27,bar:6,style:'pastoral',lead:'flute',
+    chords:'Em Am D G C Am B B Em C G D Am Em B Em',
+    tune:'e5/3 g5/2 f#5 e5/3 c5/2 d5 f#5/3 a5/2 g5 d5/3 b4/3 e5/2 g5 c6/2 b5 a5/3 e5/2 c5 b4/2 d#5 f#5/2 a5 f#5/3 d#5/3 g5/3 b5/2 a5 g5/3 e5/2 c5 d5/2 g5 b5/2 a5 f#5/3 d5/3 c5/2 e5 a5/2 g5 g5/2 f#5 e5/2 b4 d#5/2 f#5 b5/2 a5 e5/6'},
+  winter:{spb:.29,bar:8,style:'march',lead:'strings',
+    chords:'Am F C G Dm Am E E Am G F C Dm Am E Am',
+    tune:'a4/2 e5/4 d5 c5 c5/3 b4 a4/2 f4/2 g4/2 c5/2 e5/3 d5 d5/4 b4/4 f5/3 e5 d5/2 a4/2 e5/3 d5 c5/4 b4/2 c5 d5 e5/2 g#4/2 b4/8 a5/3 g5 e5/2 c5/2 g5/3 f5 d5/2 b4/2 f5/3 e5 c5/2 a4/2 e5/4 g5/4 f5/2 e5 d5 a5/4 e5/3 d5 c5/2 a4/2 b4/2 g#4/2 e5/2 d5 b4 a4/8'},
+  steel:{spb:.26,bar:8,style:'battle',lead:'fife',
+    chords:'Dm Dm C Dm Bb F Gm/4 A/4 Dm F C Dm Am Bb Gm A A',
+    tune:'d5/2 a4 d5 f5/2 e5 d5 a5/3 g5 f5/2 d5/2 e5/2 c5 e5 g5/2 f5 e5 f5/3 e5 d5/4 d5/2 bb4 d5 f5/2 g5 f5 a5/3 g5 f5/2 c5/2 bb5 a5 g5/2 a5 g5 e5 c#5 d5/6 a4/2 c6/2 a5 f5 a5/2 g5 f5 g5/3 a5 g5/2 e5/2 f5/2 d5 f5 a5/2 g5 f5 e5/3 d5 e5/4 d5 e5 f5 g5 f5/2 d5/2 bb5/2 a5 g5 d5/2 g5/2 a5/2 g5 f5 e5/2 f5 g5 a5/4 a4/2 c#5/2'},
+  colours:{spb:.26,bar:8,style:'battle',lead:'fife',
+    chords:'G D Em C G D C/4 D/4 G Em Bm C G Am Em D D',
+    tune:'g4/2 b4/2 d5/2 b4 d5 f#5/3 e5 d5/4 e5/2 g5 f#5 e5/2 b4/2 c5/2 e5/2 g5/4 d5/2 g5 a5 b5/2 a5 g5 a5/3 f#5 d5/4 e5 f#5 g5/2 f#5 e5 d5 c5 g5/6 r/2 b5/2 g5 b5 e5/2 f#5 g5 f#5/3 g5 f#5/2 d5/2 e5/2 c5 e5 g5/2 f#5 e5 d5/3 e5 d5/2 b4/2 c5/2 a4 c5 e5/2 f#5 e5 g5/3 f#5 e5/4 f#5 g5 a5 f#5 d5/2 e5 f#5 a5/4 d5/2 c5/2'},
+};
+const PITCH={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function readScore(k){const p=SCORES[k];if(p.len)return p;
+  const line=txt=>{const out={};let at=0;for(const w of txt.split(' ')){const[n,l]=w.split('/'),d=+(l||1);if(n!=='r'){const m=n.match(/^([a-g])([#b]?)(\d)$/);out[at]=[12*(+m[3]+1)+PITCH[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d]}at+=d}return[out,at]};
+  [p.notes,p.len]=line(p.tune);if(p.bass)p.low=line(p.bass)[0];let at=0;p.harmony=[];
+  for(const w of p.chords.split(' ')){const[n,l]=w.split('/'),d=+(l||p.bar),m=n.match(/^([A-G])([#b]?)(m?)$/),root=(PITCH[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,c=[root,(root+(m[3]?3:4))%12,(root+7)%12];for(let i=0;i<d;i++)p.harmony[at++]={c,start:i===0,i,d}}
+  return p}
+// The nearest chord tone at or above a pitch.
+const above=(pc,lo)=>lo+((pc-lo)%12+12)%12;
 /* ============ sound: procedural Web Audio, no downloaded files ============ */
 const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,step:0,mode:'',last:{},heat:0,heatAt:0,battleState:{paused:true,marching:false,rally:false},
   init(){if(this.ctx||!PREFS.sound||UI.headless)return;try{
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     const c=this.ctx=new C(),limit=c.createDynamicsCompressor();limit.threshold.value=-18;limit.knee.value=18;limit.ratio.value=3;limit.attack.value=.004;limit.release.value=.22;
     this.master=c.createGain();this.master.connect(limit);limit.connect(c.destination);
-    this.musicBus=c.createGain();this.fxBus=c.createGain();const warmth=c.createBiquadFilter();warmth.type='lowpass';warmth.frequency.value=2600;warmth.Q.value=.45;this.musicDuck=c.createGain();this.musicBus.connect(this.musicDuck);this.musicDuck.connect(warmth);warmth.connect(this.master);this.fxBus.connect(this.master);
+    this.musicBus=c.createGain();this.fxBus=c.createGain();const warmth=c.createBiquadFilter();warmth.type='lowpass';warmth.frequency.value=7200;warmth.Q.value=.45;this.musicDuck=c.createGain();this.musicBus.connect(this.musicDuck);this.musicDuck.connect(warmth);warmth.connect(this.master);this.fxBus.connect(this.master);
     this.drumBus=c.createGain();this.drumBus.connect(this.fxBus);
     const len=c.sampleRate*2;this.nb=c.createBuffer(1,len,c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     // a generated open-field echo: early reflections off woods and walls, then a diffuse tail
@@ -91,12 +141,26 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.verb=c.createConvolver();this.verb.buffer=ir;this.verbSend=c.createGain();this.verbSend.gain.value=.34;this.verbSend.connect(this.verb);this.verb.connect(this.fxBus);
     // gentle saturation gives gunfire its grit
     this.grit=c.createWaveShaper();const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*2.4)}this.grit.curve=cv;this.grit.connect(this.fxBus);this.grit.connect(this.verbSend);
+    // a hall for the orchestra, apart from the open field where the guns sound
+    const hall=c.createBuffer(2,Math.round(c.sampleRate*2.3),c.sampleRate);for(let ch=0;ch<2;ch++){const o=hall.getChannelData(ch);let a=0;for(let i=0;i<o.length;i++){const tt=i/c.sampleRate;a+=(.5*Math.exp(-tt*1.4)+.06)*((Math.random()*2-1)-a);o[i]=a*Math.exp(-tt*2.7)*Math.min(1,tt/.018)*.5}}
+    this.hall=c.createConvolver();this.hall.buffer=hall;this.hallSend=c.createGain();this.hallSend.gain.value=.5;this.hallSend.connect(this.hall);this.hall.connect(this.musicBus);
     this.setLevels();this.loadBank();
   }catch(e){this.ctx=null;this.master=null;this.musicBus=null;this.fxBus=null}},
-  bank:{},loops:{},voices:0,
+  bank:{},loops:{},voices:0,tuned:{},tuning:false,played:0,loud:1,
   // One voice at a time between frames, so opening a battle never stutters.
-  loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
-    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(next,30)},
+  loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,band=Object.entries(ORCHESTRA).flatMap(([k,v])=>v.roots.map(root=>[k,v,root])),jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
+    this.tuning=true;
+    const tune=()=>{const j=band.shift();if(this.ctx!==c)return;if(!j){this.tuning=false;setTimeout(next,12);return}const[k,v,root]=j;
+      try{const d=renderVoice([1,v.dur,x=>v.fn(x,440*Math.pow(2,(root-69)/12))]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.tuned[k]=this.tuned[k]||[]).push([root,b])}catch(e){this.tuning=false;return}setTimeout(tune,8)};
+    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(tune,30)},
+  // One note of an instrument, through the hall. Until the orchestra has tuned, a plain tone stands in.
+  note(inst,t,n,dur,g=.2,pan=0){
+    const src=inst==='fife'?'flute':inst,set=this.tuned[src];
+    if(!set?.length){const f=440*Math.pow(2,(n-69)/12);if(inst==='timpani')this.tone(t,f,.5,'sine',g*.6,f*.7,'music',.004);else this.tone(t,f,dur,inst==='strings'||inst==='horn'?'sawtooth':'triangle',g*(inst==='strings'?.22:inst==='horn'?.25:.45),0,'music',.03);return}
+    const c=this.ctx,[root,b]=set.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a),s=c.createBufferSource(),e=c.createGain(),sus=inst!=='harpsichord'&&inst!=='timpani',at=inst==='strings'?.07:sus?.03:.003,rel=inst==='strings'?.22:sus?.11:.3,hold=sus?dur:Math.min(2,dur+.5);
+    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*this.loud*(.93+Math.random()*.14);
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+at);e.gain.setValueAtTime(v*(sus?.92:1),t+Math.max(at,hold-.02));e.gain.linearRampToValueAtTime(0,t+hold+rel);
+    s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
@@ -231,51 +295,74 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   marchDrum(t,g=.16){this.tone(t,92,.46,'sine',g*1.35,47,'drum',.003);this.tone(t,138,.2,'triangle',g*.5,74,'drum',.004);this.noise(t,.16,'bandpass',310,g*.42,.7,'drum');this.fieldDrum(t,g*.32)},
   snare(t,g){this.fieldDrum(t,g,'music')},
   bassDrum(t,g){this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
-  fife(t,n,dur,g=1){const f=440*Math.pow(2,(n+12-69)/12);this.tone(t,f,dur,'triangle',.105*g,0,'music',.025);this.tone(t,f*2,dur*.72,'sine',.026*g,0,'music',.02);this.noise(t,dur*.65,'bandpass',2200,.01*g,3,'music')},
-  strings(t,n,dur,g=.06){const f=440*Math.pow(2,(n-69)/12);this.tone(t,f,dur,'sawtooth',g,0,'music',.09);this.tone(t,f*1.005,dur,'triangle',g*.45,0,'music',.1)},
-  brass(t,n,dur,g=1){const f=440*Math.pow(2,(n-69)/12);this.tone(t,f,dur,'sawtooth',.06*g,0,'music',.055);this.tone(t,f*2,dur*.75,'triangle',.017*g,0,'music',.06)},
-  // Original four-bar fife phrase in G, with a separate marching drum pattern.
-  MEL:[67,0,71,74,72,71,69,67,69,71,72,69,67,66,67,0, 74,0,72,71,69,71,72,74,76,74,72,71,69,67,69,0, 67,0,71,74,72,71,69,67,72,74,76,72,71,69,67,0, 69,71,72,74,76,74,72,71,69,67,66,69,67,0,67,0],
-  MAP_MEL:[64,0,67,69,71,69,67,64,62,64,67,69,67,64,62,0, 69,0,71,72,74,72,71,69,67,69,71,67,64,62,64,0, 64,0,67,69,71,69,67,64,69,71,72,69,67,64,62,0, 67,69,71,72,74,72,71,69,67,64,62,64,64,0,64,0],
-  BATTLE_MEL:[62,0,0,65,69,0,67,65,62,0,0,60,62,0,0,0, 65,0,0,69,70,0,69,65,62,0,0,65,62,0,0,0, 65,0,0,67,69,0,72,69,67,0,0,65,64,0,0,0, 67,0,0,64,60,0,64,67,69,0,67,64,62,0,0,0],
-  CHORDS:{home:[[55,59,62],[50,54,57],[52,55,59],[48,52,55]],campaign:[[52,55,59],[48,52,55],[55,59,62],[50,54,57]],battle:[[50,53,57],[46,50,53],[53,57,60],[48,52,55]]},
-  DRUM:[1,0,.48,.36,1,0,.6,.36,1,0,.48,.36,1,.5,.65,.65],
+  // Peace and war sound different on the map; the menu has its own overture; battles take turns.
+  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['crown']:mode==='battle'?['steel','colours']:war?['winter','pastoral']:['minuet','pastoral'];return L[this.played++%L.length]},
+  phrase(t,p,i,pass,spb,o={}){
+    const h=p.harmony[i],n=p.notes[i],{c}=h,bar=Math.floor(i/p.bar),beat=i%p.bar,end=p.len-i<=p.bar,full=pass%2===1,st=p.style;
+    const pad=(g,len=h.d)=>[above(c[0],55),above(c[1],57),above(c[2],60)].forEach((m,k)=>this.note('strings',t,m,spb*len*.98,g,[-.35,.1,.4][k]));
+    if(n)this.lead(t,p,n,spb,pass,o);
+    if(st==='minuet'){
+      const low=p.low[i];if(low){this.note('harpsichord',t,low[0],spb*low[1],.3,-.15);if(full)this.note('strings',t,low[0]-(low[0]>50?12:0),spb*low[1]*.95,.13,-.3)}
+      if(h.start&&full)pad(.05);if(!full&&(beat===2||beat===4)&&!(p.low[i]))this.note('harpsichord',t,above(c[beat===2?1:2],60),spb*1.6,.11,.2);
+    }else if(st==='pastoral'){
+      this.note('harpsichord',t,above(c[[0,1,2,1,2,1][beat]],[50,55,57,62,60,57][beat]),spb*2.2,beat?.12:.18,.25-.1*(beat%3));
+      if(h.start){pad(full?.075:.05);this.note('strings',t,above(c[0],40),spb*5.8,.17,-.3)}
+    }else if(st==='march'){
+      if(h.start){pad(.075);this.note('strings',t,above(c[0],38),spb*3.7,.19,-.3)}else if(beat===4)this.note('strings',t,above(c[2],38),spb*3.6,.15,-.3);
+      if(beat===0||beat===3||beat===4)this.note('timpani',t,beat===3?41:above(c[0],38)>48?41:above(c[0],38),1,beat===0?.15:.07);
+      if(full&&(beat===0||beat===4))this.note('horn',t,above(c[beat?2:0],52),spb*3.4,.09,.3);
+    }else{
+      if(h.start){pad(.09);if(bar%4===0||bar%8===7)this.note('timpani',t,above(c[0],38),1,.3)}
+      if(beat%2===0){this.note('strings',t,above(c[beat===4?2:0],38),spb*1.7,.2,-.3);this.note('harpsichord',t,above(c[(beat/2)%3],62),spb*2,.1,.3)}
+      if(full&&(beat===0||beat===3||beat===4))for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*(beat===3?.9:beat?3.2:2.7),.1,.35);
+      if(end&&beat===6)this.note('timpani',t,45,1,.18);
+    }
+  },
+  lead(t,p,[n,d],spb,pass,{soft=1}={}){
+    const len=spb*d*.96,full=pass%2===1;
+    if(p.style==='minuet'){this.note('harpsichord',t,n,len,.26*soft,.15);if(full)this.note('flute',t,n,len,.15*soft,.05)}
+    else if(p.lead==='flute'){this.note('flute',t,n,len,.2*soft,.05);if(full)this.note('strings',t,n-12,len,.09*soft,.3)}
+    else if(p.lead==='strings'){this.note('strings',t,n,len,.17*soft,.2);this.note('strings',t,n-12,len,.08*soft,-.15);if(full)this.note('flute',t,n+(n<76?12:0),len,.06*soft,.1)}
+  },
   battleMusicStep(t,step,spb){
-    const i=step%64,beat=i%8,phrase=Math.floor(step/64)%4,ch=this.CHORDS.battle[Math.floor(i/16)],state=this.battleState;
+    if(!this.battleTune)this.battleTune=this.choose('battle');
+    const p=readScore(this.battleTune),i=step%p.len,pass=Math.floor(step/p.len)%4,beat=i%8,h=p.harmony[i],c=h.c,state=this.battleState;
     const heat=state.paused?0:this.combatHeat(t);
+    this.loud=.74; // the guns stay on top
     // Space for orders when paused; sustain only a quiet harmonic bed.
-    if(state.paused){if(i%16===0){this.strings(t,ch[0],spb*7,.016);this.strings(t,ch[2],spb*7,.008)}return}
+    if(state.paused){if(beat===0){this.note('strings',t,above(c[0],45),spb*7.4,.09,-.2);this.note('strings',t,above(c[2],55),spb*7.4,.06,.2)}return}
     // Field drummers and accompaniment share this clock, even with Music set to zero.
     if(state.rally){const strength=[1,.38,.7,.42,1,.4,.75,.55][beat];this.fieldDrum(t,.18*strength);if(beat===7)this.fieldDrum(t+spb*.5,.075)}
     else if(state.marching){if(beat%2===0)this.marchDrum(t,beat===0?.18:.13);else if(beat===3||beat===7)this.fieldDrum(t,.05)}
     const liveDrums=state.rally||state.marching;
-    if(beat===0||beat===4)this.bassDrum(t,(beat===0?.15:.1)*(1+heat*.3));
-    if(!liveDrums&&(beat===2||beat===6))this.snare(t,.045+heat*.025);
+    if(beat===0||beat===4)this.bassDrum(t,(beat===0?.13:.085)*(1+heat*.3));
+    if(!liveDrums&&(beat===2||beat===6))this.snare(t,.04+heat*.025);
     if(!liveDrums&&heat>.55&&beat===7)this.snare(t,.03);
-    if(i%8===0){this.strings(t,ch[0]-12,spb*7.5,.029);this.strings(t,ch[1],spb*7,.013);this.strings(t,ch[2],spb*7,.012)}
-    if(heat>.25&&i%2===0)this.strings(t,ch[(i/2)%3|0]+12,spb*1.55,.012+heat*.015);
-    const n=this.BATTLE_MEL[i];if(n&&phrase!==2)this.fife(t,n,spb*(i%4===0?2.4:.85),.58-heat*.18);
-    if(i%16===0||heat>.65&&i%16===8){this.brass(t,ch[0]+12,spb*3,.45+heat*.4);this.brass(t,ch[2],spb*2.8,.35+heat*.25)}
+    // Low strings drive the march; the harder the fighting, the faster the bows.
+    if(h.start)for(const[k,lo,pan]of[[0,55,-.3],[1,57,.1],[2,60,.35]])this.note('strings',t,above(c[k],lo),spb*h.d*.96,.055+heat*.02,pan);
+    if(beat%2===0)this.note('strings',t,above(c[beat===6?2:0],38),spb*1.5,.17+heat*.05,-.35);
+    if(heat>.25){for(const x of heat>.6?[0,.5]:[0])this.note('strings',t+spb*x,above(c[(i+(x?1:0))%3],62),spb*.42,.055+heat*.06,.3)}
+    const n=p.notes[i];
+    if(n){const len=spb*n[1]*.95;if(pass!==2)this.note('fife',t,n[0]+(pass===1?0:12)-(n[0]>81?12:0),len,.15-heat*.04,.1);if(pass>=1||heat>.4)this.note('strings',t,n[0],len,.1+heat*.03,.2);if(pass===2)this.note('horn',t,n[0]-12,len,.13,-.1)}
+    if(h.start&&(Math.floor(i/8)%4===0||heat>.65)){for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.1+heat*.06,.35);this.note('timpani',t,above(c[0],38),1,.2+heat*.12)}
   },
-  musicStep(next,mode,step,spb){if(mode==='battle'){this.battleMusicStep(next,step,spb);return}const fast=mode==='battle',i=step%64,phrase=Math.floor(step/64)%4,n=(mode==='campaign'?this.MAP_MEL:fast?this.BATTLE_MEL:this.MEL)[i],d=this.DRUM[i%16],ch=this.CHORDS[mode][Math.floor(i/16)];
-    // Alternate melody and accompaniment phrases so a long battle has breathing room.
-    if(n&&(!fast||i%2===0)&&(phrase!==2||i%4===0))this.fife(next,n,spb*(i%4===0?1.25:.8));
-    if(d)this.snare(next,.049*d*(fast?1.18:.85));if(i%8===0)this.bassDrum(next,fast?.19:.12);
-    if(i%8===4)this.bassDrum(next,.075);
-    if(i%4===0){this.strings(next,ch[0]-12,spb*3.8,fast?.024:.037);this.strings(next,ch[1],spb*3.7,fast?.012:.021);this.strings(next,ch[2],spb*3.7,fast?.011:.019)}
-    if(i%4===2&&phrase!==3)this.strings(next,ch[(i/2)%3|0]+12,spb*1.45,fast?.01:.016);
-    if(i%16===0||fast&&phrase===1&&i%16===8){this.brass(next,ch[0],spb*2.5);this.brass(next,ch[2],spb*2.2)}
-  },
+  // Returns the length of this step, so every piece keeps its own pace.
+  musicStep(next,mode,step,spb){
+    if(mode==='battle'){this.battleMusicStep(next,step,spb);return spb}
+    let q=this.tune;if(!q||q.mode!==mode||step>=q.end){const k=this.choose(mode),p=readScore(k);q=this.tune={mode,k,from:step,end:step+p.len*(p.len>150?1:2)+(mode==='home'?0:p.bar*3)}}
+    const p=SCORES[q.k];this.loud=p.loud||1;const i=step-q.from,pass=Math.floor(i/p.len)+(mode==='home'?1:p.len>150&&this.played%2?1:0);
+    if(i<p.len*(p.len>150?1:2))this.phrase(next,p,i%p.len,pass,p.spb);else if(i%p.bar===0&&i===p.len*(p.len>150?1:2))for(const[k,lo]of[[0,43],[2,50],[1,57]])this.note('strings',next,above(p.harmony[0].c[k],lo),p.spb*p.bar*1.6,.09);
+    return p.spb},
   music(on,fast){const mode=fast?'battle':document.getElementById('home')?.hidden?'campaign':'home';if(on&&this.musicT&&mode===this.mode)return;
-    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.tune=null;this.battleTune=null;this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     const now=this.ctx.currentTime,target=Math.max(0,Math.min(100,PREFS.musicVol))/100*.52;
     this.musicBus.gain.cancelScheduledValues(now);this.musicBus.gain.setValueAtTime(this.musicBus.gain.value,now);
     this.musicBus.gain.linearRampToValueAtTime(.005,now+.12);this.musicBus.gain.linearRampToValueAtTime(target,now+.45);
     this.musicDuck.gain.cancelScheduledValues(now);this.musicDuck.gain.setTargetAtTime(1,now,.08);
     this.drumBus.gain.setTargetAtTime(fast&&!this.battleState.paused?1:0,now,.025);
-    const spb=fast?.26:mode==='home'?.25:.22;let next=now+.2;
-    this.musicT=setInterval(()=>{if(!this.ctx)return;next=Math.max(next,this.ctx.currentTime+.02);
-      while(next<this.ctx.currentTime+.3){this.musicStep(next,mode,this.step++,spb);next+=spb}},75)},
+    const spb=.26;let next=now+.2;
+    this.musicT=setInterval(()=>{if(!this.ctx)return;next=Math.max(next,this.ctx.currentTime+.02);if(this.tuning&&mode!=='battle')return;
+      while(next<this.ctx.currentTime+.3)next+=this.musicStep(next,mode,this.step++,spb)},75)},
   signal(kind){if(!this.ok('signal-'+kind,2400))return;const t=this.ctx.currentTime,notes=kind==='morale'?[392,330,262]:kind==='breach'?[262,392,523]:[392,523];notes.forEach((f,i)=>this.tone(t+i*.16,f,.18,'triangle',.07,0,'fx',.02))},
   preview(){this.init();if(!this.ok('preview',900))return;const t=this.ctx.currentTime+.03;
     this.fieldDrum(t,.22,'fx');this.fieldDrum(t+.26,.12,'fx');this.fieldDrum(t+.52,.2,'fx');

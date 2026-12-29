@@ -16,7 +16,7 @@ function recoveryFixture(){const s=fresh(),p=s.prov.findIndex(x=>x.o===0&&x.b===
     const state=fresh(),p=state.prov.findIndex(t=>t.o===1),r=t.R(0,1);r.st=status;r.trade=status==='peace';state.sel=p;t.UI.tab='tile';t.UI.confirm=null;
     const before=JSON.stringify(state.armies.map(a=>({p:a.p,mv:a.mv,u:a.u}))),betray=state.pBetray;
     let html=t.tilePanel();assert(html.includes('data-op="war" data-f="1"'));assert(html.includes('Declare war on'));
-    if(status!=='neutral')assert(html.includes('damages trust'));
+    t.UI.confirm='war1';if(status!=='neutral')assert(t.tilePanel().includes('costs trust'));t.UI.confirm=null;
     await click('dip',{op:'war',f:'1'});assert.equal(r.st,status);assert(t.tilePanel().includes(status==='neutral'?'Confirm war on':'Confirm: break treaties with'));
     await click('dip',{op:'war',f:'1'});assert.equal(r.st,'war');assert(!r.trade);assert.equal(state.sel,p);assert.equal(t.UI.tab,'tile');assert.equal(JSON.stringify(state.armies.map(a=>({p:a.p,mv:a.mv,u:a.u}))),before);
     assert(!t.tilePanel().includes('data-op="war"'));assert(t.tilePanel().includes('At war with'));assert.equal(state.pBetray,betray+(status==='neutral'?0:1));
@@ -36,7 +36,7 @@ function recoveryFixture(){const s=fresh(),p=s.prov.findIndex(x=>x.o===0&&x.b===
   let s=fresh();s.fac[0].gold=500;s.fac[0].pop=20;const a=s.armies[0],before={...a.u};
   for(const [type,b] of [['mil','capital'],['inf','capital'],['cav','barracks'],['art','foundry'],['how','foundry']]){s.prov[0].b=b;s.prov[0].level=2;assert(t.recruit(0,0,type))}
   s.prov[0].b='capital';assert.equal(s.recruitment.length,5);assert.equal(s.fac[0].gold,409);assert.equal(s.fac[0].pop,15);assert.deepEqual(a.u,before);
-  assert(t.tilePanel().includes('4 seasons left'));assert(t.realmPanel().includes('Troops in training'));
+  assert(t.tilePanel().includes('4 seasons left'));assert(t.realmPanel().includes('In training'));
   s.turn++;t.tickRecruitment();assert.equal(a.u.mil,before.mil+1);assert.equal(a.u.inf,before.inf);
   s.turn++;t.tickRecruitment();assert.equal(a.u.inf,before.inf+1);assert.equal(a.u.cav,before.cav);
   const saved=JSON.parse(JSON.stringify(s));t.start({S:saved});s=t.S;assert.equal(s.recruitment.length,3);

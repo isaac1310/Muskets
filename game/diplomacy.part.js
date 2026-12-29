@@ -44,7 +44,7 @@ function settleCapital(f){
   const F=S.fac[f],rc=F.recovery;if(!rc)return;
   const free=i=>T(i).o===f&&T(i).b!=='city',p=free(rc.refuge)?rc.refuge:S.prov.findIndex((t,i)=>free(i));
   const at=p>=0?p:S.prov.findIndex(t=>t.o===f);if(at<0)return;
-  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');T(at).b='capital';T(at).level=1;delete T(at).fallenCapital;F.recovery=null;
+  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&!isWall(t.b))(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
   log(`${F.name} moves its court to ${placeName(at)}, its new capital.`,true);
 }
 function makeVassal(v,l){
@@ -179,7 +179,7 @@ function dealTreaties(f){
   if(r.st==='truce')return['peace'];
   return[...(r.st==='neutral'?['pact']:[]),...(r.st==='peace'&&lordOf(0)==null&&lordOf(f)==null?['alliance']:[]),...(!r.trade?['tradepact']:[])];
 }
-function landWorth(p){const t=T(p);return 20+10*(TER[t.t].gold*G.size[p]+(t.r?1:0)+buildingGold(t,G.size[p],false)+(t.b==='village'?3:t.b==='town'?7:0))}
+function landWorth(p){const t=T(p);return 20+10*(TER[t.t].gold*G.size[p]+(t.r?1:0)+buildingGold(t,G.size[p])+(t.b==='village'?3:t.b==='town'?7:0))}
 // Ordinary border land can change hands; capitals, former capitals, forts under siege and free cities cannot.
 function tradableLand(from,to){return S.prov.map((t,i)=>i).filter(i=>{const t=T(i);return t.o===from&&!['capital','city'].includes(t.b)&&t.fallenCapital==null&&S.fac[from].recovery?.refuge!==i&&!(armyAt(i)&&armyAt(i).f!==from)&&nbrs(i).some(j=>T(j).o===to)})}
 const freshDeal=()=>({treaty:'',giveGold:0,askGold:0,giveLand:null,askLand:null});

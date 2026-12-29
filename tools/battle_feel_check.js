@@ -39,7 +39,7 @@ ctx.drawFall(canvas,f,200,200,1);
 // Blood is visual-only, bounded and frozen with the battle; landing leaves a persistent stain.
 const bloodView=view();ctx.body(bloodView,man,{kind:'shell',x:man.x-10,y:man.y});assert(bloodView.blood.length>0);const frozen=JSON.stringify(bloodView.blood);ctx.tickFx(bloodView,0);assert.equal(JSON.stringify(bloodView.blood),frozen);
 const initial=bloodView.blood.length;ctx.tickFx(bloodView,.1);assert(bloodView.blood.length>initial);assert(bloodView.blood.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.z)));
-ctx.tickFx(bloodView,1.1);assert(bloodView.dead[0].blood>0);for(let i=0;i<100;i++)ctx.bloodBurst(bloodView,200,300,10);assert(bloodView.blood.length<=640);bloodView.low=true;ctx.bloodBurst(bloodView,200,300,10);assert(bloodView.blood.length<=180);ctx.tickFx(bloodView,2);assert.equal(bloodView.blood.length,0);assert(bloodView.dead[0].blood>0);
+ctx.tickFx(bloodView,1.1);assert(bloodView.dead[0].blood>0);for(let i=0;i<100;i++)ctx.bloodBurst(bloodView,200,300,10);assert(bloodView.blood.length<=640);bloodView.low=true;ctx.bloodBurst(bloodView,200,300,10);assert(bloodView.blood.length<=180);for(let i=0;i<12;i++)ctx.tickFx(bloodView,1);assert.equal(bloodView.blood.length,0);assert(bloodView.dead[0].blood>0);
 ctx.drawBlood(canvas,{x:200,y:300,z:10,l:.3,max:1.15,vx:2,vz:3,size:1},(x,y)=>[x,y,1]);
 // Gun wheel textures rotate with travelled distance; the rendering transform is balanced.
 for(const type of ['art','how'])for(const hs of ['ready','limber']){const rotations=[];let saves=0;const recorder=new Proxy({}, {get:(_,key)=>key==='save'?()=>saves++:key==='restore'?()=>saves--:key==='rotate'?a=>rotations.push(a):()=>{}});

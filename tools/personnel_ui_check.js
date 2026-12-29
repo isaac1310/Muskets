@@ -18,6 +18,14 @@ const click=async(act,extra={})=>handlers.click({target:{closest:()=>({dataset:{
  await click('bpersonnel',{v:'drum'});await click('bpersonnel',{v:'clear'});assert(v.sel.every(r=>!r.focusMan&&!r.forced));
  await click('bselg',{g:'guns'});await click('bpersonnel',{v:'general'});assert(v.sel.every(r=>r.ord==='fire'&&r.focusMan.role==='general'));
  await click('bselg',{g:'horse'});await click('bpersonnel',{v:'sergeant'});assert(v.sel.every(r=>r.ord==='shoot'&&r.focusMan.role==='sergeant'));
+ // With nobody selected, the special orders reach the whole army at once, straight from the main bar.
+ v.sel=[];t.renderBattleUI(v);const army=B.regs.filter(r=>r.side===0&&r.n&&r.type!=='gen'),feet=army.filter(r=>r.type==='inf');assert(army.length>=4);
+ for(const x of['Hit drummers','Hit general','Hit sergeants','Drum rally','Line','Column','Move to'])assert(els.bbar.innerHTML.includes('>'+x+'<'),x);assert(els.bctl.innerHTML.includes('Whole army')&&els.bctl.innerHTML.includes('Cavalry orders · whole army'));
+ for(const role of ['drum','general']){await click('bpersonnel',{v:role,again:'clear'});assert(army.every(r=>r.focusMan?.role===role));assert.equal(v.sel.length,0,'The army is not left selected')}
+ await click('bpersonnel',{v:'general',again:'clear'});assert(army.every(r=>!r.focusMan),'The same button again returns to normal targets');
+ await click('bform',{v:'column',again:'auto'});assert(feet.every(r=>r.formOrder==='column'));await click('bform',{v:'column',again:'auto'});assert(feet.every(r=>(r.formOrder||'auto')==='auto'));
+ for(const r of B.regs)if(r.side===1)r.y-=60;await click('bdrum');assert(feet.every(r=>r.drumUntil>B.t));for(const r of feet)r.drumUntil=0;await click('bfix');assert(feet.every(r=>r.fixUntil>B.t));for(const r of feet)r.fixUntil=0;
+ await click('bmove');assert(v.moveMode&&v.sel.length===army.length);v.sel=[];v.moveMode=false;
  const names=['Prussia','Britain','France','Austria','Russia','Sweden','Free City'],palettes=names.map(name=>t.uniformStyle({name}));assert.equal(new Set(palettes.map(p=>JSON.stringify(p))).size,7);
  assert.equal(t.uniformStyle({name:'Sweden'}),palettes[5],'Reuse the palette instead of allocating per figure');
  for(const name of names)for(const role of ['','sergeant','drum','general']){let saves=0,painted=0;const c=new Proxy({globalAlpha:1},{get:(o,k)=>k in o?o[k]:k==='save'?()=>saves++:k==='restore'?()=>saves--:()=>painted++});t.drawUniformDetails(c,{role},{type:role==='general'?'gen':'inf'},{name,col:'#123'},-9,12,6);assert.equal(saves,0);assert(painted>20)}

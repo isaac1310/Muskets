@@ -16,7 +16,7 @@ function recoveryFixture(){const s=fresh(),p=s.prov.findIndex(x=>x.o===0&&x.b===
   let s=fresh();t.recruit(0,0,'inf');t.showHome();assert(els.hmenu.innerHTML.includes('data-act="hcont"'));t.chooser();assert(els.card.innerHTML.includes('abandons the current campaign'));
   t.UI.headless=false;t.save();t.UI.headless=true;const troops=s.armies[0].u.inf;t.start({S:JSON.parse(storage['musket-crown-save-v4'])});assert.equal(t.S.armies[0].u.inf,troops);assert.equal(t.S.turn,1);
   // Context follows the selected object, can be dismissed, and never locks out actions.
-  s=fresh();t.UI.tab='tile';s.sel=0;assert(t.contextualHelp().includes('data-tip="movement"'));
+  s=fresh();t.UI.tab='tile';s.sel=0;assert.equal(t.contextualHelp(),'','Tips stay away unless asked for');await click('togglehelp');assert(t.contextualHelp().includes('data-tip="movement"'));
   await click('tipdone',{tip:'movement'});assert(t.contextualHelp().includes('data-tip="recruitment"'));
   s.sel=1;assert(t.contextualHelp().includes('data-tip="diplomacy"'));
   await click('tipdone',{tip:'diplomacy'});assert(!t.contextualHelp());

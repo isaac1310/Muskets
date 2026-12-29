@@ -22,7 +22,7 @@
   --f-ui:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
 }
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-x pan-y}
 [hidden]{display:none!important}
 body{background:var(--table);color:var(--ink);font-family:var(--f-ui);font-size:14px;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -49,8 +49,15 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #mapwrap{flex:none;overflow:auto;max-width:100%;border-radius:3px;-webkit-overflow-scrolling:touch}
 #mapbox{position:relative;width:max-content;margin:0 auto}
-#zoom{position:absolute;right:6px;top:6px;z-index:2}
+#mapnotes{position:sticky;left:0;top:0;height:0;z-index:2}
+#mapnotes button{position:absolute;top:6px;background:rgba(36,29,22,.94);border:1px solid var(--brass);color:var(--ink);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#zoom{right:6px;width:42px;height:42px;font-size:22px;line-height:1}
+#mail{left:6px;min-width:52px;height:42px;font-size:16px;font-weight:700;background:var(--brass)!important;color:var(--brass-ink)!important}
+#news{left:6px;right:54px;padding:8px 11px;text-align:left;font-family:var(--f-body);font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:4px}#mail:not([hidden])+#news{left:64px}
+#news span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#news small{color:var(--brass);font-size:11.5px}
 canvas{display:block;touch-action:manipulation}
+/* The game handles pinching itself; the browser must not take those touches. */
+#map,#mapwrap{touch-action:pan-x pan-y}#bcv{touch-action:none}
 #map{border:1px solid var(--line);border-radius:3px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #desk{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--walnut);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -83,7 +90,14 @@ canvas{display:block;touch-action:manipulation}
 .gripbar{display:none}
 @media (max-width:859px) and (max-height:520px) and (orientation:landscape){.bar,.res{padding-block:2px!important}main{flex-direction:row!important;align-items:stretch}#mapwrap{align-self:stretch;width:50%;height:auto}#app .gripbar{display:none}}
 @media (max-width:859px){.bar .brand{display:none}.gripbar{display:block;position:relative;height:0;z-index:3;margin:-10px auto 0}.gripbar button{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);min-height:34px;min-width:88px;border:1px solid var(--brass);border-radius:17px;background:var(--walnut);color:var(--ink);font:600 12.5px/1 inherit;font-family:inherit;padding:0 12px;cursor:pointer}#panel{padding-top:14px;gap:10px}}
-@media (max-width:379px){.tabs button{font-size:13.5px!important;padding-inline:4px!important}}
+@media (max-width:379px){.tabs button{font-size:13.5px!important;padding-inline:4px!important}.chip{padding:3px 5px;gap:4px}.chip small{font-size:9px;letter-spacing:.02em}.tile em{font-size:11px!important;letter-spacing:-.01em}}
+.xbtn{width:42px;height:42px;min-width:42px;padding:0;font-size:22px;line-height:1;border-radius:21px;flex:none}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}.opt.tile{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:7px;row-gap:1px;align-content:center;align-items:center;min-height:60px;padding:6px 8px;border-radius:7px}.tile .pic{grid-row:1/span 3}.tile b{font-size:13px;line-height:1.2}.tile em{font-size:11.5px;white-space:nowrap}.tile .pic{width:36px;height:36px}.tile span:not(.pic){font-size:11px;line-height:1.25}
+.pic{width:42px;height:42px;border-radius:7px;background:#cdbf96;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain}
+.own{display:flex;gap:9px;align-items:center;padding:5px 0}.own>div{flex:1;min-width:0}.own b{font-family:var(--f-body);font-size:13.5px}.own .btn{flex:none;border-radius:7px}
+.troops{display:flex;gap:6px;flex-wrap:wrap}.troop{display:flex;flex-direction:column;align-items:center;width:58px;position:relative;font-size:11px}.troop .pic{width:46px;height:46px}.troop b{position:absolute;right:2px;top:-3px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:19px;text-align:center;font-size:12px;padding:1px 4px;box-sizing:border-box}.troop small{color:var(--muted);margin-top:2px}
+.locks{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted)}
+.log .now{border-left-color:var(--brass)}
 .fine{font-size:12px;color:var(--muted);line-height:1.4}
 .tcard{display:flex;flex-direction:column;gap:7px}.thead{display:flex;gap:10px;align-items:center}.thead>div{flex:1;min-width:0}.thead .sw{width:12px;height:34px;border-radius:3px;flex:none}.owner{color:var(--ink);border-color:var(--line)}
 .facts{display:flex;flex-wrap:wrap;gap:6px}@media (max-width:859px){.tcard .facts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.tcard .fact{flex:none}}.fact{display:inline-flex;gap:6px;align-items:baseline;background:var(--walnut-2);border:1px solid var(--line);border-radius:4px;padding:3px 8px;font-size:13px}.fact small{color:var(--muted);font-size:11px}
@@ -146,7 +160,7 @@ canvas{display:block;touch-action:manipulation}
 .hmenu .btn.brass{background:var(--brass);color:var(--brass-ink)}
 .hmenu .btn small{display:block;font-family:var(--f-ui);font-size:11.5px;opacity:.75;margin-top:2px}
 /* battle: the field fills the screen and never changes size; bars around it have fixed heights */
-#battle{position:fixed;inset:0;background:var(--table);z-index:20;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#battle{position:fixed;inset:0;background:var(--table);z-index:20;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .bhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;height:52px;padding:0 12px;box-sizing:border-box;border-bottom:1px solid var(--line);background:linear-gradient(#201a13,#171b17)}
 .btitle{font-family:var(--f-display);font-size:19px;color:var(--brass);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bsub{font-family:var(--f-body);font-style:italic;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -165,11 +179,15 @@ canvas{display:block;touch-action:manipulation}
 #bzoom .btn{background:rgba(26,21,16,.78);min-width:40px;min-height:38px}
 #bzoom .btn.brass{background:var(--brass)}
 #bexpand,#borders{display:none}
-.bbar{display:grid;gap:6px;padding:7px 8px 0;background:var(--table);border-top:1px solid var(--line);min-height:103px;box-sizing:border-box}
+.bbar{display:grid;gap:6px;padding:7px 8px 0;background:var(--table);border-top:1px solid var(--line);min-height:150px;box-sizing:border-box}
 .bbar:empty,.bquick:empty{display:none}
 .bwho,.bwhat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .bbar .btn,.bquick .btn{min-height:45px;padding:4px 3px;font-size:13.5px;white-space:nowrap;touch-action:manipulation}
 @media (max-width:389px){#battle .bbar .btn,#battle .bquick .btn{font-size:12px;padding:4px 1px}}
+.btools{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);padding-right:20px}
+.btools::-webkit-scrollbar{display:none}
+.bbar .btools .btn{flex:none;padding:4px 10px;min-height:42px;touch-action:pan-x}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .bwhat .btn{font-family:var(--f-display);font-size:16.5px;border-color:#7b6138;background:linear-gradient(#3b2f21,#2b2219)}
 .bwhat .btn.brass,.bcard.brass{background:var(--brass);color:var(--brass-ink)}
 .bcard{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px}
@@ -230,7 +248,7 @@ summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-heig
   <div class="res" id="res"></div>
   <div id="recovery" hidden role="status"></div>
   <main>
-    <div id="mapwrap"><div id="mapbox"><canvas id="map" aria-label="Campaign map"></canvas><button class="btn sm" id="zoom" data-act="zoom">Zoom in</button></div></div>
+    <div id="mapwrap"><div id="mapbox"><div id="mapnotes"><button id="mail" data-act="mail" hidden></button><button id="news" data-act="news" role="status" hidden></button><button id="zoom" data-act="zoom" aria-label="Zoom the map">+</button></div><canvas id="map" aria-label="Campaign map"></canvas></div></div>
     <div class="gripbar"><button id="grip" data-act="grip">▲ Card</button></div>
     <section id="desk">
       <div class="tabs" role="tablist" id="tabs"></div>
@@ -263,17 +281,18 @@ const MW=14,MH=16,NN=6,CITYF=6;
 const SEASONS=['Spring','Summer','Autumn','Winter'];
 const TER={plains:{n:'Plains',def:1,c:'#b7b07c',gold:1.2},forest:{n:'Forest',def:1.2,c:'#72845a',gold:.8},hills:{n:'Hills',def:1.3,c:'#a98c62',gold:1},water:{n:'Lake',def:1,c:'#6f8ea2',gold:0}};
 const SIZEN=['','Small','Middling','Large'];
+// Each building has one purpose. Discounts add up across the realm, to 30% at most.
 const BLD={
-  farm:{n:'Farm',cost:20,on:['plains'],d:'3 gold + size, +2 by a river, half in winter',gold:(sz,t,w)=>((3+sz)+(t.r?2:0))*(w?.5:1)},
-  sawmill:{n:'Sawmill',cost:20,on:['forest'],d:'2 gold + size',gold:sz=>2+sz},
-  mine:{n:'Iron mine',cost:30,on:['hills'],d:'3 gold + size',gold:sz=>3+sz},
-  market:{n:'Market',cost:45,on:['plains','hills'],d:'3 gold + size, and more from trade roads',gold:sz=>3+sz},
-  house:{n:'Houses',cost:20,on:['plains','forest'],d:'Room for 6 people; raise cheap militia for gold and popularity',gold:()=>0},
+  farm:{n:'Farm',cost:20,on:['plains'],d:'Feeds 3 people',gold:(sz,t)=>2+(t.r?2:0)},
+  sawmill:{n:'Sawmill',cost:20,on:['forest'],d:'All building 10% cheaper',gold:()=>1},
+  mine:{n:'Iron mine',cost:30,on:['hills'],d:'Troops and guns 10% cheaper',gold:()=>2},
+  market:{n:'Market',cost:45,on:['plains','hills'],d:'Most gold, more with trade',gold:sz=>3+sz},
+  house:{n:'Houses',cost:20,on:['plains','forest'],d:'Room for 6 people, militia',gold:()=>0},
   church:{n:'Church',cost:50,on:['plains','hills'],d:'+3 popularity a season',gold:()=>0},
-  barracks:{n:'Barracks',cost:55,on:['plains','forest','hills'],d:'Train line infantry; level 2 adds dragoons',gold:()=>0},
-  foundry:{n:'Cannon foundry',cost:80,on:['plains','hills'],d:'Cast field guns; level 2 adds howitzers',gold:()=>0},
-  palisade:{n:'Wooden fort',cost:35,on:['plains','forest','hills'],d:'A timber palisade and 1 gun. Defence ×1.3',gold:()=>0},
-  fort:{n:'Stone star fort',cost:90,on:['plains','forest','hills'],d:'Stone bastions, a ditch and 2 guns. Defence ×1.6',gold:()=>0},
+  barracks:{n:'Barracks',cost:55,on:['plains','forest','hills'],d:'Infantry. Level 2: dragoons',gold:()=>0},
+  foundry:{n:'Cannon foundry',cost:80,on:['plains','hills'],d:'Guns. Level 2: howitzers',gold:()=>0},
+  palisade:{n:'Wooden fort',cost:35,on:['plains','forest','hills'],d:'Walls and 1 gun',gold:()=>0},
+  fort:{n:'Stone star fort',cost:90,on:['plains','forest','hills'],d:'Stone walls and 2 guns',gold:()=>0},
 };
 const UT=['mil','inf','cav','hus','art','how'];
 const zeroU=()=>({mil:0,inf:0,cav:0,hus:0,art:0,how:0});
@@ -342,7 +361,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.10.0 \u00b7 fd63ddf \u00b7 2026-12-29";
+const GAME_VERSION="1.11.0 \u00b7 a3b0968 \u00b7 2026-12-29";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -397,17 +416,37 @@ function recordEngagement(a,p,won,defended,died){
   if(died&&a.gen)generalRecord(a).status=`Fell at ${placeName(p)}`;
 }
 function serviceText(r){return`${r.battles} battles · ${r.wins} victories · ${r.retreats} retreats survived · ${r.defences} successful defences`}
-function recruitHere(f,p,type){const t=T(p);if(!t||!UNIT[type])return false;
-  if(type==='cav')return t.b==='barracks'&&(t.level||1)>=2;
-  if(type==='how')return t.b==='foundry'&&(t.level||1)>=2;
-  return UNIT[type].at.includes(t.b)||(S.fac[f].recovery?.refuge===p&&UNIT[type].at.includes('capital'))}
-function buildingGold(t,sz,w){return BLD[t.b]?BLD[t.b].gold(sz,t,w)*((t.level||1)>1?1.5:1):0}
-function projectAt(p){return(S.construction||[]).find(q=>q.p===p)}
-function upgradeInfo(p){const t=T(p);if(t.b==='village')return{b:'town',level:1,cost:TOWN_COST,time:2,d:'More income, housing, infantry and a garrison'};
-  if(t.b==='palisade')return{b:'fort',level:1,cost:65,time:3,d:'Stone bastions, stronger walls and two guns'};
-  if(!BLD[t.b]||t.b==='fort'||(t.level||1)>=2)return null;
-  return{b:t.b,level:2,cost:Math.ceil(BLD[t.b].cost*.65),time:2,d:t.b==='barracks'?'Unlock dragoons':t.b==='foundry'?'Unlock howitzers':t.b==='house'?'Room for 12 people':t.b==='church'?'+6 popularity each season':'+50% building income'};
+// A land holds up to three buildings beside its settlement. t.b is the settlement or the first building, t.x the others.
+const LAND_ROOM=3;
+const isWall=b=>b==='palisade'||b==='fort';
+function bldsOf(t){const x=t.x||[];return BLD[t.b]?[{b:t.b,level:t.level||1},...x]:x}
+function lvlB(t,b){return bldsOf(t).find(x=>x.b===b)?.level||0}
+function addB(t,b,level=1){
+  if(!t.b){t.b=b;t.level=level}
+  else if(isWall(b)&&BLD[t.b]){(t.x=t.x||[]).unshift({b:t.b,level:t.level||1});t.b=b;t.level=level}
+  else(t.x=t.x||[]).push({b,level});
 }
+function dropB(t,b){if(t.b===b){const n=t.x?.shift();t.b=n?n.b:null;if(n)t.level=n.level;else delete t.level}else if(t.x)t.x=t.x.filter(x=>x.b!==b)}
+function canBuild(p,b){const t=T(p),B=BLD[b];if(!t||!B||!B.on.includes(t.t))return false;const L=bldsOf(t);
+  return L.length<LAND_ROOM&&!L.some(x=>x.b===b||isWall(b)&&isWall(x.b))&&!(isWall(b)&&t.b&&!BLD[t.b])}
+function saving(f,b){let n=0;for(const t of S.prov)if(t.o===f&&t.b)n+=lvlB(t,b);return Math.min(.3,n*.1)}
+function buildCost(f,p,b,cut=saving(f,'sawmill')){return Math.ceil(BLD[b].cost*(1+bldsOf(T(p)).length)*(1-cut))}
+function unitCost(f,k){return k==='mil'||k==='hus'?UNIT[k].cost:Math.round(UNIT[k].cost*(1-saving(f,'mine')))}
+function recruitHere(f,p,type){const t=T(p);if(!t||!UNIT[type])return false;
+  if(type==='cav')return lvlB(t,'barracks')>=2;
+  if(type==='how')return lvlB(t,'foundry')>=2;
+  const at=UNIT[type].at;return at.includes(t.b)||(t.x||[]).some(x=>at.includes(x.b))||(S.fac[f].recovery?.refuge===p&&at.includes('capital'))}
+function buildingGold(t,sz){return bldsOf(t).reduce((g,x)=>g+BLD[x.b].gold(sz,t)*(x.level>1?1.5:1),0)}
+function projectAt(p){return(S.construction||[]).find(q=>q.p===p)}
+const LEVEL2={barracks:'Unlocks dragoons',foundry:'Unlocks howitzers',house:'Room for 12 people',church:'+6 popularity a season',farm:'Feeds 6 people, more gold',sawmill:'Building 20% cheaper, more gold',mine:'Troops 20% cheaper, more gold',market:'Half again as much gold'};
+function upgradesOf(p){
+  const t=T(p),cut=1-saving(t.o,'sawmill'),out=[];
+  if(t.b==='village')out.push({from:'village',b:'town',level:1,cost:Math.ceil(TOWN_COST*cut),time:2,d:'More gold and people, infantry'});
+  if(t.b==='palisade')out.push({from:'palisade',b:'fort',level:1,cost:Math.ceil(65*cut),time:3,d:'Stone walls and 2 guns'});
+  for(const x of bldsOf(t))if(!isWall(x.b)&&x.level<2)out.push({from:x.b,b:x.b,level:2,cost:Math.ceil(BLD[x.b].cost*.65*cut),time:2,d:LEVEL2[x.b]});
+  return out;
+}
+function upgradeInfo(p,b=null){return upgradesOf(p).find(u=>b==null||u.from===b)||null}
 function recoveryText(f){const r=S.fac[f].recovery;return r?`Retake ${placeName(r.p)} within ${r.left} more season${r.left===1?'':'s'}. The court at ${placeName(r.refuge)} can recruit infantry and militia. This crown has one recovery chance per campaign.`:''}
 function rememberRelation(a,b,text){const r=R(a,b);r.reasons=r.reasons||[];r.reasons.unshift(`${dateStr()}: ${text}`);r.reasons=r.reasons.slice(0,3)}
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -1315,13 +1354,13 @@ function spyArmy(a){if(!canSpy(a))return false;S.fac[0].gold-=20;(S.spyAttempts|
   if(Math.random()<.25){addRel(0,a.f,-15);rememberRelation(0,a.f,`Our spy was caught: relations −15.`);log(`A spy sent to ${a.name} was captured. The 20 gold is lost; relations with ${fname(a.f)} fall by 15.`,true);return 'caught'}
   (S.intel||(S.intel={}))[a.id]={f:a.f,p:a.p,turn:S.turn,u:{...a.u},strength:Math.round(armyStr(a))};log(`A spy reports on ${a.name} at ${placeName(a.p)}: strength ${Math.round(armyStr(a))}.`,true);return 'success';
 }
-function intelligenceHtml(a,button=true){const r=spyReport(a),age=r?S.turn-r.turn:0;
-  return `<div class="sec"><div class="lbl">Army intelligence</div>${r?`<p class="note">Spy report · season ${r.turn} · ${esc(placeName(r.p))}${age>=2?' · OUTDATED':''}. Counts are a snapshot; this army may have moved or received reinforcements.</p><div class="kv">${UT.filter(k=>r.u[k]).map(k=>`<span>${UNIT[k].n}</span><span>${r.u[k]}</span>`).join('')}<span>Reported strength</span><span>${r.strength}</span></div>`:'<p>Strength and composition unconfirmed. Send a spy to count these troops before committing your army.</p>'}${button?`<button class="btn sm" data-act="spy" data-a="${a.id}" ${canSpy(a)?'':'disabled'}>${S.spyAttempts?.[a.id]===S.turn?'Spy mission used this season':'Spy on army · 20 gold'}</button><p>75% success. If caught: no report, 20 gold lost and relations −15. One attempt per army each season.</p>`:''}</div>`;
+function intelligenceHtml(a,button=true){const r=spyReport(a),age=r?S.turn-r.turn:0,used=S.spyAttempts?.[a.id]===S.turn;
+  return `<div class="sec">${r?`<div class="facts">${UT.filter(k=>r.u[k]).map(k=>`<span class="fact"><small>${UNIT[k].s}</small><b>${r.u[k]}</b></span>`).join('')}<span class="fact"><small>Strength</small><b>${r.strength}</b></span></div><div class="fine">Spy report from season ${r.turn}${age>=2?' · OUTDATED':''}</div>`:'<div class="fine">Strength unknown</div>'}${button?`<div class="row"><button class="btn sm" data-act="spy" data-a="${a.id}" ${canSpy(a)?'':'disabled'}>${used?'Spy sent this season':'Send a spy · 20 gold'}</button></div>`:''}</div>`;
 }
 function safeRetreats(a,from){if(!a)return[];return nbrs(a.p).filter(p=>p!==from&&T(p).o===a.f&&T(p).t!=='water'&&!armyAt(p))}
 function preBattleHtml(a,p,part){const attacking=a.f===0,enemy=attacking?armyAt(p):a,mine=attacking?a:armyAt(p),safe=attacking?[]:safeRetreats(mine,a.p);
  const force=part||a.u,siege=attacking&&hostileGar(a.f,p)&&wallsOf(T(p));
- return `<h2>${attacking?'Before the attack':'Enemy approaching'}</h2><p>${esc(placeName(p))} · ${attacking?cnt(force):cnt(mine.u)} of your units</p>${enemy?`<p>${esc(enemy.name)} of ${fname(enemy.f)}</p>${intelligenceHtml(enemy,false)}`:'<p>A fortified garrison holds this province.</p>'}${siege?`<p class="note">Intact walls block entry and melee. ${force.art+force.how?'Use Target wall point… and click a wall section to concentrate fire there; howitzers are more effective against masonry.':'This force has no artillery to open a breach. Bring field guns or howitzers, or fight from outside the walls.'}</p>`:''}<p>${attacking?'Cancel the attack to stay here without casualties. This ends the army’s movement for the season.':safe.length?`Withdraw safely to ${esc(placeName(safe[0]))} without field-army casualties. You surrender this province and its garrison. Retreat ends this army’s movement for the season.`:'No empty friendly neighbouring province is available for retreat. Your army must stand and fight.'}</p><div class="row"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Begin attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
+ return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
 }
 function preBattleChoice(a,p,part){return new Promise(resolve=>{UI.preBattle={resolve,a,p,part};openModal(preBattleHtml(a,p,part))})}
 function moveCost(a,p){return T(a.p).road&&T(p).road&&!needsFight(a.f,p)?0.5:1}
@@ -1429,7 +1468,7 @@ function routes(){
   routeCache=out;routeKey=key;return out;
 }
 function tradeIncome(f){
-  let g=0;const mk=S.prov.filter(t=>t.o===f&&t.b==='market').length;
+  let g=0;const mk=S.prov.filter(t=>t.o===f&&lvlB(t,'market')).length;
   for(const r of routes())if(!r.blocked&&(r.a===f||r.b===f))g+=r.city!=null?2+Math.min(2,mk)+Math.min(2,Math.floor(r.path.length/2)):3+Math.min(3,mk)+Math.min(3,Math.floor(r.path.length/2));
   return g;
 }
@@ -1472,11 +1511,11 @@ function income(f){
   r.gold+=r.vassals-r.tithe;return r;
 }
 function ownIncome(f){
-  const F=S.fac[f],w=season()===3,r={gold:0,popCap:0,popl:0,vpop:0,villages:0,towns:0,land:0,bld:0,cities:0};
+  const F=S.fac[f],r={gold:0,popCap:0,popl:0,vpop:0,villages:0,towns:0,land:0,bld:0,cities:0};
   S.prov.forEach((t,i)=>{if(t.o!==f)return;const sz=G.size[i];
     r.land+=TER[t.t].gold*sz+(t.r?1:0);
-    if(BLD[t.b])r.bld+=buildingGold(t,sz,w);
-    switch(t.b){case'capital':r.bld+=8;r.popCap+=12;break;case'house':r.popCap+=6*(t.level||1);break;case'church':r.popl+=3*(t.level||1);break;
+    for(const x of bldsOf(t)){r.bld+=BLD[x.b].gold(sz,t)*(x.level>1?1.5:1);if(x.b==='house')r.popCap+=6*x.level;else if(x.b==='farm')r.popCap+=3*x.level;else if(x.b==='church')r.popl+=3*x.level}
+    switch(t.b){case'capital':r.bld+=8;r.popCap+=12;break;
       case'village':r.bld+=3;r.popCap+=4;r.vpop++;r.villages++;break;case'town':r.bld+=7;r.popCap+=8;r.vpop++;r.towns++;break;
       case'city':r.bld+=8;r.popCap+=8;r.vpop++;break}});
   S.cities.forEach(c=>{if(c.patron===f&&T(c.p).o==null)r.cities++});
@@ -1503,7 +1542,7 @@ function applyEconomy(f){
   let g=r.gold-r.vassals;if(F.ai&&g>0)g=Math.round(g*Dz().inc);
   F.gold+=g;F.popl+=r.popl;
   // Rival courts spend part of a very large hoard.
-  if(F.ai&&F.gold>600)F.gold-=Math.floor((F.gold-600)*.08);
+  if(F.ai&&F.gold>600)F.gold-=Math.floor((F.gold-600)*.15);
   if(r.tithe)S.fac[lordOf(f)].gold+=r.tithe;
   if(F.gold<0){F.gold=0;F.popl-=6;
     const hus=S.armies.filter(a=>a.f===f&&a.u.hus);
@@ -1520,69 +1559,41 @@ function applyEconomy(f){
     const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&T(i).b!=='capital'&&!armyAt(i));
     if(c.length){c.sort((a,b)=>hop(b,cap)-hop(a,cap));T(c[0]).o=null;log(`Revolt in ${F.name}! ${placeName(c[0])} throws off the crown.`,f===0)}}
 }
-function beginConstruction(f,p,b,level,cost,time,kind){
+function beginConstruction(f,p,b,level,cost,time,kind,from=null){
   const F=S.fac[f],t=T(p);if(!F?.alive||!t||t.o!==f||projectAt(p)||F.gold<cost||(armyAt(p)&&armyAt(p).f!==f))return false;
-  F.gold-=cost;(S.construction||(S.construction=[])).push({id:S.nextId++,f,p,b,level,kind,from:t.b,fromLevel:t.level||1,started:S.turn,ready:S.turn+time});return true;
+  F.gold-=cost;(S.construction||(S.construction=[])).push({id:S.nextId++,f,p,b,level,kind,from,fromLevel:from?lvlB(t,from)||1:1,started:S.turn,ready:S.turn+time});return true;
 }
-function build(f,p,b){const t=T(p),B=BLD[b];if(!t||!B||t.b||!B.on.includes(t.t))return false;return beginConstruction(f,p,b,1,B.cost,BUILD_TIME[b],'build')}
-function upgradeBuilding(f,p){const u=upgradeInfo(p);return !!u&&beginConstruction(f,p,u.b,u.level,u.cost,u.time,'upgrade')}
+function build(f,p,b){return canBuild(p,b)&&beginConstruction(f,p,b,1,buildCost(f,p,b),BUILD_TIME[b],'build')}
+function upgradeBuilding(f,p,b=null){const u=upgradeInfo(p,b);return !!u&&beginConstruction(f,p,u.b,u.level,u.cost,u.time,'upgrade',u.from)}
 function buildRoad(f,p){const t=T(p);return !!t&&!t.road&&t.t!=='water'&&beginConstruction(f,p,'road',1,20,1,'road')}
 function loseConstruction(p,f){const lost=(S.construction||[]).filter(q=>q.p===p&&q.f===f);if(!lost.length)return;
   S.construction=S.construction.filter(q=>!lost.includes(q));log(`Construction at ${placeName(p)} is lost with the province.`,f===0);
 }
 function tickConstruction(){const waiting=[];for(const q of S.construction||[]){const t=T(q.p);
   if(!S.fac[q.f]?.alive||t.o!==q.f){if(q.f===0)log(`Construction at ${placeName(q.p)} was lost when the province changed hands.`,true);continue}
-  if(q.kind!=='road'&&(t.b!==q.from||(t.level||1)!==q.fromLevel))continue;
+  if(q.kind==='build'&&!canBuild(q.p,q.b))continue;
+  if(q.kind==='upgrade'&&(BLD[q.from]&&!isWall(q.from)?lvlB(t,q.from)!==q.fromLevel:t.b!==q.from))continue;
   if(q.ready>S.turn||(armyAt(q.p)&&armyAt(q.p).f!==q.f)){waiting.push(q);continue}
-  if(q.kind==='road')t.road=true;else{t.b=q.b;t.level=q.level}
+  if(q.kind==='road')t.road=true;else if(q.kind==='build')addB(t,q.b,q.level);else if(t.b===q.from){t.b=q.b;t.level=q.level}else t.x.find(x=>x.b===q.b).level=q.level;
   if(q.f===0)campaignEffect(q.p,'Completed');
   log(`${q.b==='road'?'Road':q.b==='town'?'Town':BLD[q.b].n+(q.level>1?' level '+q.level:'')} completed at ${placeName(q.p)}.`,q.f===0);
  }S.construction=waiting;
 }
 function progressHtml(q,label){const total=Math.max(1,q.ready-q.started),done=clamp(S.turn-q.started,0,total),percent=Math.round(100*done/total),left=Math.max(0,q.ready-S.turn);
- return `<div class="project"><div class="row" style="justify-content:space-between"><b>${esc(label)}</b><span>${left?left+' season'+(left===1?'':'s')+' left':'Ready · site occupied'}</span></div><div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${done} of ${total} seasons complete"><i style="width:${percent}%;background:var(--brass)"></i></div><small>${done} / ${total} seasons · ${percent}%</small></div>`;
+ return `<div class="project"><div class="row" style="justify-content:space-between"><b>${esc(label)}</b><span>${left?left+' season'+(left===1?'':'s')+' left':'Ready · site occupied'}</span></div><div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${done} of ${total} seasons complete"><i style="width:${percent}%;background:var(--brass)"></i></div></div>`;
 }
 function constructionHtml(p=null){const queue=(S.construction||[]).filter(q=>q.f===0&&(p==null||q.p===p));if(!queue.length)return '';
- return `<div class="sec"><div class="lbl">Construction in progress</div>${queue.map(q=>progressHtml(q,(q.b==='road'?'Road':q.b==='town'?'Town':BLD[q.b].n)+(q.level>1?' · level '+q.level:'')+(p==null?' · '+placeName(q.p):''))).join('')}<p>Paid up front. One project per province; existing buildings work during upgrades. Projects are lost if the province falls.</p></div>`;
+ return `<div class="sec"><div class="lbl">Building now</div>${queue.map(q=>progressHtml(q,(q.b==='road'?'Road':q.b==='town'?'Town':BLD[q.b].n)+(q.level>1?' · level '+q.level:'')+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
 }
-function dragoonAccessHtml(p=null){
- const F=S.fac[0],local=p!=null&&T(p)?.o===0&&T(p).b==='barracks',localLand=p!=null&&T(p)?.o===0&&!T(p).b&&BLD.barracks.on.includes(T(p).t),ready=sitesFor(0,'cav');
- const barracks=S.prov.map((t,i)=>i).filter(i=>T(i).o===0&&T(i).b==='barracks');
- const pending=(S.construction||[]).find(q=>q.f===0&&q.b==='barracks');
- const land=S.prov.findIndex((t,i)=>t.o===0&&!t.b&&!projectAt(i)&&BLD.barracks.on.includes(t.t));
- const available=barracks.find(i=>!projectAt(i)&&!(armyAt(i)&&armyAt(i).f!==0));
- const target=local||localLand?p:ready[0]??available??pending?.p??barracks[0]??(land>=0?land:null);
- const tile=target==null?null:T(target),project=target==null?null:projectAt(target),occupied=target!=null&&armyAt(target)&&armyAt(target).f!==0;
- let status='Requires level 2 barracks',detail='',action='';
- if(local&&(tile.level||1)>=2){
-   const reasons=[];if(occupied)reasons.push('Enemy troops occupy this province.');if(F.gold<UNIT.cav.cost)reasons.push(`Need ${UNIT.cav.cost-F.gold} more gold.`);if(F.pop<=2)reasons.push('Need at least 3 people available.');
-   status=reasons.length?'Recruitment unavailable':'Ready to recruit';detail=reasons.join(' ')||'Recruits join the army in this province when training finishes.';
-   action=`<button class="btn brass" data-act="recruit" data-u="cav" ${reasons.length?'disabled':''}>Recruit dragoons · ${UNIT.cav.cost} gold + 1 person</button>`;
- }else if(local){
-   if(project){status=project.b==='barracks'?'Barracks upgrade in progress':'Another project is in progress';detail=`${Math.max(0,project.ready-S.turn)} seasons left. ${project.b==='barracks'?'Dragoons unlock when the upgrade finishes.':'Finish this project, then upgrade the barracks.'}`}
-   else{const upgrade=upgradeInfo(p);detail='Upgrade these barracks to unlock dragoons.';if(F.gold<upgrade.cost)detail+=` Need ${upgrade.cost-F.gold} more gold.`;if(occupied)detail+=' Enemy troops occupy this province.';
-     action=`<button class="btn brass" data-act="upgrade" ${F.gold<upgrade.cost||occupied?'disabled':''}>Unlock dragoons · Upgrade barracks · ${upgrade.cost} gold · ${upgrade.time} seasons</button>`}
- }else if(localLand&&!project){
-   detail='Build here, then upgrade the barracks to level 2: 36 gold · 2 seasons.';if(F.gold<BLD.barracks.cost)detail+=` Need ${BLD.barracks.cost-F.gold} more gold.`;if(occupied)detail+=' Enemy troops occupy this province.';
-   action=`<button class="btn brass" data-act="build" data-b="barracks" ${F.gold<BLD.barracks.cost||occupied?'disabled':''}>Build barracks · 55 gold · 2 seasons</button>`;
- }else if(localLand&&project?.b!=='barracks'){
-   status='Another project is in progress';detail='Finish this project before building barracks here.';
- }else if(target!=null){
-   if(ready.includes(target)){status='Ready at your level 2 barracks';detail=`Recruit at ${esc(placeName(target))}.`;action='Go to recruit dragoons'}
-   else if(project?.b==='barracks'){status=project.level>1?'Barracks upgrade in progress':'Barracks under construction';detail=`${Math.max(0,project.ready-S.turn)} seasons left.${project.level>1?' Dragoons unlock when it finishes.':' Then upgrade to level 2: 36 gold · 2 seasons.'}`;action='View barracks progress'}
-   else if(tile.b==='barracks'){detail=occupied?'Enemy troops occupy your barracks. Clear the province to recruit.':'Upgrade your barracks: 36 gold · 2 seasons.';action='Go to barracks'}
-   else{detail='Build barracks: 55 gold · 2 seasons. Then upgrade to level 2: 36 gold · 2 seasons.';action='Choose land for barracks'}
-   action=`<button class="btn brass" data-act="site" data-p="${target}">${action}</button>`;
- }else detail='Claim empty plains, forest or hills for barracks. Build: 55 gold · 2 seasons; level 2 upgrade: 36 gold · 2 seasons.';
- return `<section class="sec recruitment-unlock" aria-label="Dragoon recruitment"><div class="lbl">Cavalry recruitment</div><h3>Dragoons</h3><p>Mounted troops that charge or fire carbines.</p><p class="recruit-status"><b>${status}</b></p><p>${detail}</p><p>${UNIT.cav.cost} gold + 1 person · ${TRAINING.cav} seasons to train · ${UNIT.cav.up} upkeep</p>${action}</section>`;
-}
-function artilleryAccessHtml(){const sites=sitesFor(0,'art'),howSites=sitesFor(0,'how'),q=(S.construction||[]).find(q=>q.f===0&&q.b==='foundry'),p=S.prov.findIndex((t,i)=>t.o===0&&!t.b&&!projectAt(i)&&BLD.foundry.on.includes(t.t));
- const target=howSites[0]??sites[0]??q?.p??(p>=0?p:null);
- return `<div class="sec"><div class="lbl">Field guns &amp; howitzers</div><p>${sites.length?'Field guns: 26 gold + 1 person · 3 seasons at any cannon foundry.':q?'Your foundry is under construction. Field guns unlock when it finishes.':'Build a Cannon foundry on empty owned plains or hills: 80 gold · 3 seasons.'}</p><p><b>Howitzers</b><br>${howSites.length?'Your level 2 foundry can train howitzers now.':'Select the foundry province → Upgrade to level 2: 52 gold · 2 seasons.'}<br>Then select Howitzers: 32 gold + 1 person · 4 seasons. You need at least 3 people available to begin recruitment.</p>${target!=null?`<button class="btn sm" data-act="site" data-p="${target}">${howSites.length?'Go to howitzer foundry':sites.length?'Go to cannon foundry':q?'View foundry construction':'Choose land for a foundry'}</button>`:'<p>Claim suitable land, or clear an existing building to make room.</p>'}</div>`;
+// One short chip for each troop type this land cannot train: where to train it, or what it still needs.
+const TROOP_NEEDS={inf:'barracks',cav:'barracks level 2',art:'a foundry',how:'a foundry level 2'};
+function lockedTroopsHtml(p=null){
+  const L=Object.keys(TROOP_NEEDS).filter(k=>p==null||!recruitHere(0,p,k));if(!L.length)return'';
+  return `<div class="locks">${L.map(k=>{const at=sitesFor(0,k)[0];return at!=null?`<button class="btn sm" data-act="site" data-p="${at}" data-card="train">${UNIT[k].s} at ${esc(placeName(at))} ›</button>`:`<span class="lock">${UNIT[k].s}: ${TROOP_NEEDS[k]}</span>`}).join('')}</div>`;
 }
 function recruit(f,p,type){
-  const F=S.fac[f],t=T(p),unit=UNIT[type];if(!F?.alive||!t||!unit||!TRAINING[type]||t.o!==f||!recruitHere(f,p,type)||F.pop<=2||F.gold<unit.cost||F.popl<(unit.popularity||0))return false;
-  const a=armyAt(p);if(a&&a.f!==f)return false;F.gold-=unit.cost;F.pop--;F.popl-=unit.popularity||0;
+  const F=S.fac[f],t=T(p),unit=UNIT[type];if(!F?.alive||!t||!unit||!TRAINING[type]||t.o!==f||!recruitHere(f,p,type)||F.pop<=2||F.gold<unitCost(f,type)||F.popl<(unit.popularity||0))return false;
+  const a=armyAt(p);if(a&&a.f!==f)return false;F.gold-=unitCost(f,type);F.pop--;F.popl-=unit.popularity||0;
   S.recruitment=S.recruitment||[];S.recruitment.push({id:S.nextId++,f,p,type,started:S.turn,ready:S.turn+TRAINING[type]});
   if(f===0)S.pmix[type]++;return true;
 }
@@ -1601,7 +1612,7 @@ function tickRecruitment(){
 }
 function recruitmentHtml(p=null){
  const queue=(S.recruitment||[]).filter(q=>q.f===0&&(p==null||q.p===p));if(!queue.length)return '';
- return `<div class="sec"><div class="lbl">Troops in training</div>${queue.map(q=>progressHtml(q,UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}<p>Training runs in parallel. Gold and people are committed now; upkeep begins on arrival. Recruits are lost if this province falls.</p></div>`;
+ return `<div class="sec"><div class="lbl">In training</div>${queue.map(q=>progressHtml(q,UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
 }
 function hireHussars(f,n){
   const F=S.fac[f],cap=capitalOf(f);if(!S.merc||cap<0)return 0;
@@ -1666,7 +1677,7 @@ function settleCapital(f){
   const F=S.fac[f],rc=F.recovery;if(!rc)return;
   const free=i=>T(i).o===f&&T(i).b!=='city',p=free(rc.refuge)?rc.refuge:S.prov.findIndex((t,i)=>free(i));
   const at=p>=0?p:S.prov.findIndex(t=>t.o===f);if(at<0)return;
-  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');T(at).b='capital';T(at).level=1;delete T(at).fallenCapital;F.recovery=null;
+  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&!isWall(t.b))(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
   log(`${F.name} moves its court to ${placeName(at)}, its new capital.`,true);
 }
 function makeVassal(v,l){
@@ -1801,7 +1812,7 @@ function dealTreaties(f){
   if(r.st==='truce')return['peace'];
   return[...(r.st==='neutral'?['pact']:[]),...(r.st==='peace'&&lordOf(0)==null&&lordOf(f)==null?['alliance']:[]),...(!r.trade?['tradepact']:[])];
 }
-function landWorth(p){const t=T(p);return 20+10*(TER[t.t].gold*G.size[p]+(t.r?1:0)+buildingGold(t,G.size[p],false)+(t.b==='village'?3:t.b==='town'?7:0))}
+function landWorth(p){const t=T(p);return 20+10*(TER[t.t].gold*G.size[p]+(t.r?1:0)+buildingGold(t,G.size[p])+(t.b==='village'?3:t.b==='town'?7:0))}
 // Ordinary border land can change hands; capitals, former capitals, forts under siege and free cities cannot.
 function tradableLand(from,to){return S.prov.map((t,i)=>i).filter(i=>{const t=T(i);return t.o===from&&!['capital','city'].includes(t.b)&&t.fallenCapital==null&&S.fac[from].recovery?.refuge!==i&&!(armyAt(i)&&armyAt(i).f!==from)&&nbrs(i).some(j=>T(j).o===to)})}
 const freshDeal=()=>({treaty:'',giveGold:0,askGold:0,giveLand:null,askLand:null});
@@ -2081,20 +2092,20 @@ function desiredMix(f){
 function aiSite(f,b){
   const cap=capitalOf(f);if(cap<0)return null;
   const rivals=S.fac.filter(F=>F.alive&&F.id!==f).map(F=>capitalOf(F.id)).filter(c=>c>=0);
-  const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&!T(i).b&&!projectAt(i)&&BLD[b].on.includes(T(i).t));
+  const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&!projectAt(i)&&canBuild(i,b));
   if(!c.length)return null;
   if(b==='fort'||b==='palisade'){const near=c.filter(i=>hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
   if(b==='farm'){const rv=c.filter(i=>T(i).r);if(rv.length)return rv[0]}
-  c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap));return c[0];
+  const crowd=Object.fromEntries(c.map(i=>[i,bldsOf(T(i)).length*1.6]));c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap)+crowd[a]-crowd[b]);return c[0];
 }
 function bestEcon(f){
-  const w=season()===3;let best=null,bv=0;
-  S.prov.forEach((t,i)=>{if(t.o!==f||t.b||projectAt(i))return;for(const b of['farm','sawmill','mine','market']){const B=BLD[b];if(!B.on.includes(t.t))continue;const v=B.gold(G.size[i],t,false)/B.cost;if(v>bv){bv=v;best={p:i,b}}}});
+  const F=S.fac[f],cut=saving(f,'sawmill'),full=F.pop>=F.popCap-2,extra={farm:full?6:1,sawmill:cut<.3?3:0,mine:saving(f,'mine')<.3?3:0,market:0};let best=null,bv=0;
+  S.prov.forEach((t,i)=>{if(t.o!==f||projectAt(i))return;for(const b of['farm','sawmill','mine','market']){if(!canBuild(i,b))continue;const cost=buildCost(f,i,b,cut),v=(BLD[b].gold(G.size[i],t)+extra[b])/cost;if(v>bv){bv=v;best={p:i,b,cost}}}});
   return best;
 }
 function aiBuild(f){
   const F=S.fac[f],st=F.strat,g=F.genome;
-  const rich=F.gold>300;const has=b=>S.prov.some(t=>t.o===f&&t.b===b)||(S.construction||[]).some(q=>q.f===f&&q.b===b),count=b=>S.prov.filter(t=>t.o===f&&t.b===b).length+(S.construction||[]).filter(q=>q.f===f&&q.b===b).length;
+  const rich=F.gold>300;const has=b=>S.prov.some(t=>t.o===f&&lvlB(t,b)>0)||(S.construction||[]).some(q=>q.f===f&&q.b===b),count=b=>S.prov.filter(t=>t.o===f&&lvlB(t,b)>0).length+(S.construction||[]).filter(q=>q.f===f&&q.b===b).length;
   const fearPlayer=earlyAggressor()&&S.turn<16&&(bordering(f,0)||st==='turtle');
   const want=[];
   if(F.pop>=F.popCap-1||rich&&F.pop>=F.popCap-6)want.push('house');
@@ -2104,12 +2115,12 @@ function aiBuild(f){
   if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3||rich)&&count('fort')+count('palisade')<forts)want.push(F.gold>140?'fort':'palisade');
   if(!has('foundry')&&(S.turn>=10||(S.turn>=6&&st!=='diplomat')))want.push('foundry');
   let built=0;const maxB=F.gold>500?6:rich?4:F.gold>150?3:2;
-  for(const b of want){if(built>=maxB)break;const s=aiSite(f,b);if(s!=null&&F.gold>=BLD[b].cost){build(f,s,b);built++}}
-  for(let p=0;p<G.n&&built<maxB;p++)if(T(p).o===f&&(['barracks','foundry'].includes(T(p).b)||rich)&&upgradeInfo(p)&&F.gold>100&&upgradeBuilding(f,p))built++;
+  for(const b of want){if(built>=maxB)break;const s=aiSite(f,b);if(s!=null&&build(f,s,b))built++}
+  for(let p=0;p<G.n&&built<maxB;p++)if(T(p).o===f&&F.gold>100&&!projectAt(p)){const u=upgradesOf(p).find(u=>rich||u.from==='barracks'||u.from==='foundry');if(u&&upgradeBuilding(f,p,u.from))built++}
   const roadSite=S.prov.findIndex((t,p)=>t.o===f&&!t.road&&!projectAt(p)&&nbrs(p).some(q=>T(q).o===f&&(T(q).road||T(p).b==='capital')));if(roadSite>=0&&F.gold>160&&built<maxB&&buildRoad(f,roadSite))built++;
   const vill=S.prov.findIndex(t=>t.o===f&&t.b==='village');
   if(vill>=0&&F.gold>110&&built<maxB&&upgradeTown(f,vill))built++;
-  while(built<maxB){const e=bestEcon(f);if(!e||F.gold<BLD[e.b].cost+20)break;build(f,e.p,e.b);built++}
+  while(built<maxB){const e=bestEcon(f);if(!e||F.gold<e.cost+20)break;build(f,e.p,e.b);built++}
 }
 function aiTax(f){const F=S.fac[f];if(F.popl>72&&F.tax<3)F.tax++;else if(F.popl<45&&F.tax>0)F.tax--;else if(F.strat==='economist'&&F.popl>60&&F.tax<2)F.tax++}
 function aiRecruit(f){
@@ -2123,7 +2134,7 @@ function aiRecruit(f){
   for(let i=0;i<(F.gold>180?14:9);i++){
     if(F.pop<=3||net<-3-Math.max(0,F.gold-150)/25)break;
     const tot=cnt(have)+1;let best=null,bd=-9;
-    for(const t of UT){if(!sitesFor(f,t).length||F.gold<UNIT[t].cost||F.popl<(UNIT[t].popularity||0)||F.gold-UNIT[t].cost<reserve)continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
+    for(const t of UT){if(!sitesFor(f,t).length||F.gold<unitCost(f,t)||F.popl<(UNIT[t].popularity||0)||F.gold-unitCost(f,t)<reserve)continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
     if(!best)break;
     const cap=capitalOf(f),sites=sitesFor(f,best);
     sites.sort((a,b)=>(T(a).b==='capital'?0:1)-(T(b).b==='capital'?0:1)||hop(a,cap)-hop(b,cap));
@@ -2241,10 +2252,14 @@ async function aiTurn(f){const F=S.fac[f];if(!F.alive||S.over)return;aiDiplomacy
 /* ============ turn ============ */
 const movementAllowance=a=>a.u.mil+a.u.inf+a.u.art+a.u.how===0?2:1;
 function resetMoves(){S.armies.forEach(a=>{a.mv=movementAllowance(a);a.marched=0})}
+// Silence refuses a demand or an ally's call; other offers simply lapse.
+function leaveLetters(){while(S.inbox.length){if(['tribute','join'].includes(S.inbox[0].type))answer(0,false);else S.inbox.shift()}}
 async function endTurn(from=1){
   if(UI.busy)return;
   S.inbox=S.inbox.filter(validEnvoy);
-  if(S.over||S.inbox.length){if(S.inbox.length)showReport();return}
+  if(S.over)return;
+  // Letters never block the season: a second tap leaves them unanswered.
+  if(from===1&&S.inbox.length){if(!UI.headless&&UI.confirm!=='end'){UI.confirm='end';toast(`${S.inbox.length} letter${S.inbox.length===1?'':'s'} unanswered. Tap End season again to refuse.`);return}leaveLetters()}
   UI.busy=true;if(!UI.headless){$('endbtn').disabled=true;$('hint').textContent='Your rivals are moving…'}
   try{
     S.sel=null;if(from===1)S.report=[];S.lastBattle=null;UI.confirm=null;
@@ -2255,11 +2270,10 @@ async function endTurn(from=1){
       relationDrift();citiesTurn();mercSeason();
       tickRecoveries();checkOver();tickGoals();
       S.turn++;tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);
-      if(season()===3)log('Winter sets in. Farms yield half.',true);
     }
     checkOver();save();
   }finally{UI.busy=false}
-  if(!UI.headless){render();showReport()}
+  if(!UI.headless){render();S.over?showReport():showNews()}
 }
 function checkOver(){
   if(S.over){learnFromGame(S.over.win?'win':'loss');return}
@@ -2274,7 +2288,7 @@ async function finishPending(){
   const q=S.pending;if(!q)return;S.pending=null;const a=S.armies.find(a=>a.id===q.a);
   UI.finishing=true;try{if(a&&canMove(a,q.p))await moveArmy(a,q.p,q.part)}finally{UI.finishing=false}
   log(`The game was closed during the battle at ${placeName(q.p)}, so your officers fought it to the end.`,true);
-  checkOver();save();if(q.f!==0&&!S.over)await endTurn(q.f+1);else{render();showReport()}
+  checkOver();save();if(q.f!==0&&!S.over)await endTurn(q.f+1);else{render();S.over?showReport():showNews()}
 }
 
 /* ============ inbox & player diplomacy ============ */
@@ -2435,13 +2449,63 @@ const BANK={
   wind:[1,7,d=>{let a=0,b=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n*Math.PI*2,k=onePole(620+330*Math.sin(u)+180*Math.sin(u*3+1));a+=k*(white()-a);b+=k*(a-b);d[i]=b*(.62+.25*Math.sin(u*2)+.13*Math.sin(u*5))}const x=Math.floor(SOUND_RATE*.3);for(let i=0;i<x;i++){const m=i/x;d[i]=d[i]*m+d[n-x+i]*(1-m)}},true],
 };
 function renderVoice([,dur,fn,loop]){const d=new Float32Array(Math.round(dur*SOUND_RATE));fn(d);let peak=0,mean=0;for(const x of d)mean+=x;mean/=d.length;for(let i=0;i<d.length;i++){d[i]-=mean;peak=Math.max(peak,Math.abs(d[i]))}const g=.92/(peak||1),fade=loop?0:Math.min(d.length,Math.round(SOUND_RATE*.06));for(let i=0;i<d.length;i++)d[i]*=g*(i>d.length-fade?(d.length-i)/fade:1);return d}
+/* ============ the orchestra: instruments computed on the device ============ */
+// One period of a tone from its harmonics, read at any speed: cheap enough for a phone.
+function waveTable(f,amp){const n=2048,t=new Float32Array(n+1),top=Math.min(40,Math.floor(SOUND_RATE*.42/f));for(let h=1;h<=top;h++){const a=amp(h,h*f);if(a<.0005)continue;const ph=h*h*.7;for(let i=0;i<n;i++)t[i]+=a*Math.sin(2*Math.PI*h*i/n+ph)}t[n]=t[0];return t}
+const readWave=(t,ph)=>{const x=(ph-Math.floor(ph))*2048,i=x|0;return t[i]+(t[i+1]-t[i])*(x-i)};
+const bump=(f,c,w,g)=>g*Math.exp(-Math.pow(Math.log2(f/c)/w,2));
+const ORCHESTRA={
+  // four players on each line, each with a slightly different pitch and vibrato
+  strings:{roots:[38,43,48,53,58,63,68,73,78,83],dur:3,fn(d,f){const t=waveTable(f,(h,x)=>Math.pow(h,-1.15)*(.45+bump(x,290,.5,.7)+bump(x,520,.45,.5)+bump(x,1200,.5,.55)+bump(x,2700,.45,.7))/(1+Math.pow(x/4200,4)));
+    for(let v=0;v<4;v++){let ph=Math.random();const off=1+(v-1.5)*.0021,rate=4.9+Math.random()*.9,p0=Math.random()*6.3,late=.12+Math.random()*.2;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;ph+=f*off*(1+.0036*Math.min(1,Math.max(0,(s-late)*3))*Math.sin(2*Math.PI*rate*s+p0))/SOUND_RATE;d[i]+=readWave(t,ph)*(.9+.1*Math.sin(s*2.3+p0))}}
+    let a=0;for(let i=0;i<d.length;i++){a+=.18*(white()-a);d[i]+=a*.12*Math.exp(-i/SOUND_RATE*9)}}},
+  flute:{roots:[62,67,72,77,82,87],dur:2.8,fn(d,f){const t=waveTable(f,h=>[0,1,.36,.15,.05,.025,.01][h]||0),bp=bandpass(Math.min(f*2,5000),2.2);let ph=0;const p0=Math.random()*6;
+    for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,v=Math.min(1,Math.max(0,(s-.22)*2.4)),w=Math.sin(2*Math.PI*5.1*s+p0);ph+=f*(1+.0042*v*w-.012*Math.exp(-s*38))/SOUND_RATE;d[i]=readWave(t,ph)*(1+.1*v*w)+bp(white())*(.1+.5*Math.exp(-s*26))}}},
+  // a plucked string that rings: two strings a hair apart and a third an octave up
+  harpsichord:{roots:[43,48,53,58,63,68,73,78,83],dur:2.4,fn(d,f){for(const[m,g,k]of[[1,1,.9965],[1.0013,.7,.996],[2.0009,.38,.9945]]){const len=SOUND_RATE/(f*m),n=Math.floor(len-.5),fr=len-.5-n,b=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp+=.72*(white()-lp);b[i]=lp*(i%Math.max(2,Math.round(n*.13))?1:.4)}let i0=0,last=0,ap=0,x1=0;const c=(1-fr)/(1+fr);
+    for(let i=0;i<d.length;i++){const x=b[i0],y=k*.5*(x+last);last=x;const o=c*y+x1-c*ap;x1=y;ap=o;b[i0]=o;i0=(i0+1)%Math.max(1,n);d[i]+=x*g}}}},
+  horn:{roots:[45,50,55,60,65,70],dur:2.6,fn(d,f){const soft=waveTable(f,(h,x)=>Math.pow(h,-1.9)*(1+bump(x,420,.6,1))),loud=waveTable(f,(h,x)=>Math.pow(h,-1.05)*(1+bump(x,600,.7,1))/(1+Math.pow(x/2100,4)));let ph=0,q=.3;
+    for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,b=Math.min(1,s*9)*(.45+.55*Math.exp(-s*2.2));ph+=f*(1-.02*Math.exp(-s*30)+.0016*Math.sin(s*29))/SOUND_RATE;q+=f*1.0016/SOUND_RATE;d[i]=(readWave(soft,ph)*(1-b)+readWave(loud,ph)*b*.8)+.5*readWave(soft,q)}}},
+  timpani:{roots:[41,48],dur:1.9,fn(d,f){const m=[[1,1,2.1],[1.504,.55,3],[1.742,.2,5],[2,.3,3.8],[2.245,.14,6],[2.98,.1,8]];let a=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;let x=0;for(const[r,g,k]of m)x+=g*Math.sin(2*Math.PI*f*r*s*(1+.012*Math.exp(-s*22)))*Math.exp(-s*k);a+=.12*(white()-a);d[i]=x+a*2.2*Math.exp(-s*38)}}},
+};
+/* Scores. A note is name+octave, then /steps when longer than one; r rests. Chords fill a bar, or /steps.
+   The minuet is Christian Petzold's, about 1725. The others were written for this game. */
+const SCORES={
+  crown:{spb:.25,bar:8,style:'overture',lead:'strings',
+    chords:'D A Bm F#m G D Em/4 A/4 D A D G D Bm E A A',
+    tune:'d5/3 e5 f#5/2 a5/2 e5/3 d5 c#5/2 e5/2 d5/3 e5 f#5/2 b5/2 a5/3 f#5 c#5/4 b4/2 d5 e5 g5/2 f#5 e5 f#5/3 e5 d5/2 a4/2 g5 f#5 e5/2 a5 g5 f#5 e5 d5/6 a4/2 c#5/2 e5/2 a5/3 g5 f#5/3 g5 a5/4 b5/2 a5 g5 d5/2 g5/2 f#5/2 e5 d5 a5/4 b5/2 f#5/2 d5/2 b4 c#5 e5/3 f#5 g#5/2 b5/2 a5/2 g5 f#5 e5/2 c#5/2 e5/4 a4/2 b4 c#5'},
+  minuet:{loud:1.75,spb:.235,bar:6,style:'minuet',lead:'flute',
+    chords:'G G C G Am G D D G G C G Am G D G G D Em A A G D D G C G D D C G G',
+    tune:'d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 f#4/2 g4 a4 b4 g4 a4/6 d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 a4/2 b4 a4 g4 f#4 g4/6 b5/2 g5 a5 b5 g5 a5/2 d5 e5 f#5 d5 g5/2 e5 f#5 g5 d5 c#5/2 b4 c#5 a4/2 a4 b4 c#5 d5 e5 f#5 g5/2 f#5/2 e5/2 f#5/2 a4/2 c#5/2 d5/6 d5/2 g4 f#4 g4/2 e5/2 g4 f#4 g4/2 d5/2 c5/2 b4/2 a4 g4 f#4 g4 a4/2 d4 e4 f#4 g4 a4 b4 c5/2 b4/2 a4/2 b4 d5 g4/2 f#4/2 g4/6',
+    bass:'g3/4 a3/2 b3/6 c4/6 b3/6 a3/6 g3/6 d4/2 b3/2 g3/2 d4/2 d3 c4 b3 a3 b3/4 a3/2 g3/2 b3/2 g3/2 c4/6 b3/2 c4 b3 a3 g3 a3/4 f#3/2 g3/4 b3/2 c4/2 d4/2 d3/2 g3/4 g2/2 g3/6 f#3/6 e3/2 g3/2 e3/2 a3/4 a2/2 a3/6 b3/2 d4/2 c#4/2 d4/2 f#3/2 a3/2 d4/2 d3/2 c4/2 b3/6 c4/6 b3/2 a3/2 g3/2 d4/4 r/2 d3/4 f#3/2 e3/2 g3/2 f#3/2 g3/2 b2/2 d3/2 g3/2 d3/2 g2/2'},
+  pastoral:{loud:.9,spb:.27,bar:6,style:'pastoral',lead:'flute',
+    chords:'Em Am D G C Am B B Em C G D Am Em B Em',
+    tune:'e5/3 g5/2 f#5 e5/3 c5/2 d5 f#5/3 a5/2 g5 d5/3 b4/3 e5/2 g5 c6/2 b5 a5/3 e5/2 c5 b4/2 d#5 f#5/2 a5 f#5/3 d#5/3 g5/3 b5/2 a5 g5/3 e5/2 c5 d5/2 g5 b5/2 a5 f#5/3 d5/3 c5/2 e5 a5/2 g5 g5/2 f#5 e5/2 b4 d#5/2 f#5 b5/2 a5 e5/6'},
+  winter:{spb:.29,bar:8,style:'march',lead:'strings',
+    chords:'Am F C G Dm Am E E Am G F C Dm Am E Am',
+    tune:'a4/2 e5/4 d5 c5 c5/3 b4 a4/2 f4/2 g4/2 c5/2 e5/3 d5 d5/4 b4/4 f5/3 e5 d5/2 a4/2 e5/3 d5 c5/4 b4/2 c5 d5 e5/2 g#4/2 b4/8 a5/3 g5 e5/2 c5/2 g5/3 f5 d5/2 b4/2 f5/3 e5 c5/2 a4/2 e5/4 g5/4 f5/2 e5 d5 a5/4 e5/3 d5 c5/2 a4/2 b4/2 g#4/2 e5/2 d5 b4 a4/8'},
+  steel:{spb:.26,bar:8,style:'battle',lead:'fife',
+    chords:'Dm Dm C Dm Bb F Gm/4 A/4 Dm F C Dm Am Bb Gm A A',
+    tune:'d5/2 a4 d5 f5/2 e5 d5 a5/3 g5 f5/2 d5/2 e5/2 c5 e5 g5/2 f5 e5 f5/3 e5 d5/4 d5/2 bb4 d5 f5/2 g5 f5 a5/3 g5 f5/2 c5/2 bb5 a5 g5/2 a5 g5 e5 c#5 d5/6 a4/2 c6/2 a5 f5 a5/2 g5 f5 g5/3 a5 g5/2 e5/2 f5/2 d5 f5 a5/2 g5 f5 e5/3 d5 e5/4 d5 e5 f5 g5 f5/2 d5/2 bb5/2 a5 g5 d5/2 g5/2 a5/2 g5 f5 e5/2 f5 g5 a5/4 a4/2 c#5/2'},
+  colours:{spb:.26,bar:8,style:'battle',lead:'fife',
+    chords:'G D Em C G D C/4 D/4 G Em Bm C G Am Em D D',
+    tune:'g4/2 b4/2 d5/2 b4 d5 f#5/3 e5 d5/4 e5/2 g5 f#5 e5/2 b4/2 c5/2 e5/2 g5/4 d5/2 g5 a5 b5/2 a5 g5 a5/3 f#5 d5/4 e5 f#5 g5/2 f#5 e5 d5 c5 g5/6 r/2 b5/2 g5 b5 e5/2 f#5 g5 f#5/3 g5 f#5/2 d5/2 e5/2 c5 e5 g5/2 f#5 e5 d5/3 e5 d5/2 b4/2 c5/2 a4 c5 e5/2 f#5 e5 g5/3 f#5 e5/4 f#5 g5 a5 f#5 d5/2 e5 f#5 a5/4 d5/2 c5/2'},
+};
+const PITCH={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function readScore(k){const p=SCORES[k];if(p.len)return p;
+  const line=txt=>{const out={};let at=0;for(const w of txt.split(' ')){const[n,l]=w.split('/'),d=+(l||1);if(n!=='r'){const m=n.match(/^([a-g])([#b]?)(\d)$/);out[at]=[12*(+m[3]+1)+PITCH[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d]}at+=d}return[out,at]};
+  [p.notes,p.len]=line(p.tune);if(p.bass)p.low=line(p.bass)[0];let at=0;p.harmony=[];
+  for(const w of p.chords.split(' ')){const[n,l]=w.split('/'),d=+(l||p.bar),m=n.match(/^([A-G])([#b]?)(m?)$/),root=(PITCH[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,c=[root,(root+(m[3]?3:4))%12,(root+7)%12];for(let i=0;i<d;i++)p.harmony[at++]={c,start:i===0,i,d}}
+  return p}
+// The nearest chord tone at or above a pitch.
+const above=(pc,lo)=>lo+((pc-lo)%12+12)%12;
 /* ============ sound: procedural Web Audio, no downloaded files ============ */
 const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,step:0,mode:'',last:{},heat:0,heatAt:0,battleState:{paused:true,marching:false,rally:false},
   init(){if(this.ctx||!PREFS.sound||UI.headless)return;try{
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     const c=this.ctx=new C(),limit=c.createDynamicsCompressor();limit.threshold.value=-18;limit.knee.value=18;limit.ratio.value=3;limit.attack.value=.004;limit.release.value=.22;
     this.master=c.createGain();this.master.connect(limit);limit.connect(c.destination);
-    this.musicBus=c.createGain();this.fxBus=c.createGain();const warmth=c.createBiquadFilter();warmth.type='lowpass';warmth.frequency.value=2600;warmth.Q.value=.45;this.musicDuck=c.createGain();this.musicBus.connect(this.musicDuck);this.musicDuck.connect(warmth);warmth.connect(this.master);this.fxBus.connect(this.master);
+    this.musicBus=c.createGain();this.fxBus=c.createGain();const warmth=c.createBiquadFilter();warmth.type='lowpass';warmth.frequency.value=7200;warmth.Q.value=.45;this.musicDuck=c.createGain();this.musicBus.connect(this.musicDuck);this.musicDuck.connect(warmth);warmth.connect(this.master);this.fxBus.connect(this.master);
     this.drumBus=c.createGain();this.drumBus.connect(this.fxBus);
     const len=c.sampleRate*2;this.nb=c.createBuffer(1,len,c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     // a generated open-field echo: early reflections off woods and walls, then a diffuse tail
@@ -2451,12 +2515,26 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.verb=c.createConvolver();this.verb.buffer=ir;this.verbSend=c.createGain();this.verbSend.gain.value=.34;this.verbSend.connect(this.verb);this.verb.connect(this.fxBus);
     // gentle saturation gives gunfire its grit
     this.grit=c.createWaveShaper();const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*2.4)}this.grit.curve=cv;this.grit.connect(this.fxBus);this.grit.connect(this.verbSend);
+    // a hall for the orchestra, apart from the open field where the guns sound
+    const hall=c.createBuffer(2,Math.round(c.sampleRate*2.3),c.sampleRate);for(let ch=0;ch<2;ch++){const o=hall.getChannelData(ch);let a=0;for(let i=0;i<o.length;i++){const tt=i/c.sampleRate;a+=(.5*Math.exp(-tt*1.4)+.06)*((Math.random()*2-1)-a);o[i]=a*Math.exp(-tt*2.7)*Math.min(1,tt/.018)*.5}}
+    this.hall=c.createConvolver();this.hall.buffer=hall;this.hallSend=c.createGain();this.hallSend.gain.value=.5;this.hallSend.connect(this.hall);this.hall.connect(this.musicBus);
     this.setLevels();this.loadBank();
   }catch(e){this.ctx=null;this.master=null;this.musicBus=null;this.fxBus=null}},
-  bank:{},loops:{},voices:0,
+  bank:{},loops:{},voices:0,tuned:{},tuning:false,played:0,loud:1,
   // One voice at a time between frames, so opening a battle never stutters.
-  loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
-    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(next,30)},
+  loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,band=Object.entries(ORCHESTRA).flatMap(([k,v])=>v.roots.map(root=>[k,v,root])),jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
+    this.tuning=true;
+    const tune=()=>{const j=band.shift();if(this.ctx!==c)return;if(!j){this.tuning=false;setTimeout(next,12);return}const[k,v,root]=j;
+      try{const d=renderVoice([1,v.dur,x=>v.fn(x,440*Math.pow(2,(root-69)/12))]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.tuned[k]=this.tuned[k]||[]).push([root,b])}catch(e){this.tuning=false;return}setTimeout(tune,8)};
+    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(tune,30)},
+  // One note of an instrument, through the hall. Until the orchestra has tuned, a plain tone stands in.
+  note(inst,t,n,dur,g=.2,pan=0){
+    const src=inst==='fife'?'flute':inst,set=this.tuned[src];
+    if(!set?.length){const f=440*Math.pow(2,(n-69)/12);if(inst==='timpani')this.tone(t,f,.5,'sine',g*.6,f*.7,'music',.004);else this.tone(t,f,dur,inst==='strings'||inst==='horn'?'sawtooth':'triangle',g*(inst==='strings'?.22:inst==='horn'?.25:.45),0,'music',.03);return}
+    const c=this.ctx,[root,b]=set.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a),s=c.createBufferSource(),e=c.createGain(),sus=inst!=='harpsichord'&&inst!=='timpani',at=inst==='strings'?.07:sus?.03:.003,rel=inst==='strings'?.22:sus?.11:.3,hold=sus?dur:Math.min(2,dur+.5);
+    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*this.loud*(.93+Math.random()*.14);
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+at);e.gain.setValueAtTime(v*(sus?.92:1),t+Math.max(at,hold-.02));e.gain.linearRampToValueAtTime(0,t+hold+rel);
+    s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
@@ -2591,51 +2669,74 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   marchDrum(t,g=.16){this.tone(t,92,.46,'sine',g*1.35,47,'drum',.003);this.tone(t,138,.2,'triangle',g*.5,74,'drum',.004);this.noise(t,.16,'bandpass',310,g*.42,.7,'drum');this.fieldDrum(t,g*.32)},
   snare(t,g){this.fieldDrum(t,g,'music')},
   bassDrum(t,g){this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
-  fife(t,n,dur,g=1){const f=440*Math.pow(2,(n+12-69)/12);this.tone(t,f,dur,'triangle',.105*g,0,'music',.025);this.tone(t,f*2,dur*.72,'sine',.026*g,0,'music',.02);this.noise(t,dur*.65,'bandpass',2200,.01*g,3,'music')},
-  strings(t,n,dur,g=.06){const f=440*Math.pow(2,(n-69)/12);this.tone(t,f,dur,'sawtooth',g,0,'music',.09);this.tone(t,f*1.005,dur,'triangle',g*.45,0,'music',.1)},
-  brass(t,n,dur,g=1){const f=440*Math.pow(2,(n-69)/12);this.tone(t,f,dur,'sawtooth',.06*g,0,'music',.055);this.tone(t,f*2,dur*.75,'triangle',.017*g,0,'music',.06)},
-  // Original four-bar fife phrase in G, with a separate marching drum pattern.
-  MEL:[67,0,71,74,72,71,69,67,69,71,72,69,67,66,67,0, 74,0,72,71,69,71,72,74,76,74,72,71,69,67,69,0, 67,0,71,74,72,71,69,67,72,74,76,72,71,69,67,0, 69,71,72,74,76,74,72,71,69,67,66,69,67,0,67,0],
-  MAP_MEL:[64,0,67,69,71,69,67,64,62,64,67,69,67,64,62,0, 69,0,71,72,74,72,71,69,67,69,71,67,64,62,64,0, 64,0,67,69,71,69,67,64,69,71,72,69,67,64,62,0, 67,69,71,72,74,72,71,69,67,64,62,64,64,0,64,0],
-  BATTLE_MEL:[62,0,0,65,69,0,67,65,62,0,0,60,62,0,0,0, 65,0,0,69,70,0,69,65,62,0,0,65,62,0,0,0, 65,0,0,67,69,0,72,69,67,0,0,65,64,0,0,0, 67,0,0,64,60,0,64,67,69,0,67,64,62,0,0,0],
-  CHORDS:{home:[[55,59,62],[50,54,57],[52,55,59],[48,52,55]],campaign:[[52,55,59],[48,52,55],[55,59,62],[50,54,57]],battle:[[50,53,57],[46,50,53],[53,57,60],[48,52,55]]},
-  DRUM:[1,0,.48,.36,1,0,.6,.36,1,0,.48,.36,1,.5,.65,.65],
+  // Peace and war sound different on the map; the menu has its own overture; battles take turns.
+  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['crown']:mode==='battle'?['steel','colours']:war?['winter','pastoral']:['minuet','pastoral'];return L[this.played++%L.length]},
+  phrase(t,p,i,pass,spb,o={}){
+    const h=p.harmony[i],n=p.notes[i],{c}=h,bar=Math.floor(i/p.bar),beat=i%p.bar,end=p.len-i<=p.bar,full=pass%2===1,st=p.style;
+    const pad=(g,len=h.d)=>[above(c[0],55),above(c[1],57),above(c[2],60)].forEach((m,k)=>this.note('strings',t,m,spb*len*.98,g,[-.35,.1,.4][k]));
+    if(n)this.lead(t,p,n,spb,pass,o);
+    if(st==='minuet'){
+      const low=p.low[i];if(low){this.note('harpsichord',t,low[0],spb*low[1],.3,-.15);if(full)this.note('strings',t,low[0]-(low[0]>50?12:0),spb*low[1]*.95,.13,-.3)}
+      if(h.start&&full)pad(.05);if(!full&&(beat===2||beat===4)&&!(p.low[i]))this.note('harpsichord',t,above(c[beat===2?1:2],60),spb*1.6,.11,.2);
+    }else if(st==='pastoral'){
+      this.note('harpsichord',t,above(c[[0,1,2,1,2,1][beat]],[50,55,57,62,60,57][beat]),spb*2.2,beat?.12:.18,.25-.1*(beat%3));
+      if(h.start){pad(full?.075:.05);this.note('strings',t,above(c[0],40),spb*5.8,.17,-.3)}
+    }else if(st==='march'){
+      if(h.start){pad(.075);this.note('strings',t,above(c[0],38),spb*3.7,.19,-.3)}else if(beat===4)this.note('strings',t,above(c[2],38),spb*3.6,.15,-.3);
+      if(beat===0||beat===3||beat===4)this.note('timpani',t,beat===3?41:above(c[0],38)>48?41:above(c[0],38),1,beat===0?.15:.07);
+      if(full&&(beat===0||beat===4))this.note('horn',t,above(c[beat?2:0],52),spb*3.4,.09,.3);
+    }else{
+      if(h.start){pad(.09);if(bar%4===0||bar%8===7)this.note('timpani',t,above(c[0],38),1,.3)}
+      if(beat%2===0){this.note('strings',t,above(c[beat===4?2:0],38),spb*1.7,.2,-.3);this.note('harpsichord',t,above(c[(beat/2)%3],62),spb*2,.1,.3)}
+      if(full&&(beat===0||beat===3||beat===4))for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*(beat===3?.9:beat?3.2:2.7),.1,.35);
+      if(end&&beat===6)this.note('timpani',t,45,1,.18);
+    }
+  },
+  lead(t,p,[n,d],spb,pass,{soft=1}={}){
+    const len=spb*d*.96,full=pass%2===1;
+    if(p.style==='minuet'){this.note('harpsichord',t,n,len,.26*soft,.15);if(full)this.note('flute',t,n,len,.15*soft,.05)}
+    else if(p.lead==='flute'){this.note('flute',t,n,len,.2*soft,.05);if(full)this.note('strings',t,n-12,len,.09*soft,.3)}
+    else if(p.lead==='strings'){this.note('strings',t,n,len,.17*soft,.2);this.note('strings',t,n-12,len,.08*soft,-.15);if(full)this.note('flute',t,n+(n<76?12:0),len,.06*soft,.1)}
+  },
   battleMusicStep(t,step,spb){
-    const i=step%64,beat=i%8,phrase=Math.floor(step/64)%4,ch=this.CHORDS.battle[Math.floor(i/16)],state=this.battleState;
+    if(!this.battleTune)this.battleTune=this.choose('battle');
+    const p=readScore(this.battleTune),i=step%p.len,pass=Math.floor(step/p.len)%4,beat=i%8,h=p.harmony[i],c=h.c,state=this.battleState;
     const heat=state.paused?0:this.combatHeat(t);
+    this.loud=.74; // the guns stay on top
     // Space for orders when paused; sustain only a quiet harmonic bed.
-    if(state.paused){if(i%16===0){this.strings(t,ch[0],spb*7,.016);this.strings(t,ch[2],spb*7,.008)}return}
+    if(state.paused){if(beat===0){this.note('strings',t,above(c[0],45),spb*7.4,.09,-.2);this.note('strings',t,above(c[2],55),spb*7.4,.06,.2)}return}
     // Field drummers and accompaniment share this clock, even with Music set to zero.
     if(state.rally){const strength=[1,.38,.7,.42,1,.4,.75,.55][beat];this.fieldDrum(t,.18*strength);if(beat===7)this.fieldDrum(t+spb*.5,.075)}
     else if(state.marching){if(beat%2===0)this.marchDrum(t,beat===0?.18:.13);else if(beat===3||beat===7)this.fieldDrum(t,.05)}
     const liveDrums=state.rally||state.marching;
-    if(beat===0||beat===4)this.bassDrum(t,(beat===0?.15:.1)*(1+heat*.3));
-    if(!liveDrums&&(beat===2||beat===6))this.snare(t,.045+heat*.025);
+    if(beat===0||beat===4)this.bassDrum(t,(beat===0?.13:.085)*(1+heat*.3));
+    if(!liveDrums&&(beat===2||beat===6))this.snare(t,.04+heat*.025);
     if(!liveDrums&&heat>.55&&beat===7)this.snare(t,.03);
-    if(i%8===0){this.strings(t,ch[0]-12,spb*7.5,.029);this.strings(t,ch[1],spb*7,.013);this.strings(t,ch[2],spb*7,.012)}
-    if(heat>.25&&i%2===0)this.strings(t,ch[(i/2)%3|0]+12,spb*1.55,.012+heat*.015);
-    const n=this.BATTLE_MEL[i];if(n&&phrase!==2)this.fife(t,n,spb*(i%4===0?2.4:.85),.58-heat*.18);
-    if(i%16===0||heat>.65&&i%16===8){this.brass(t,ch[0]+12,spb*3,.45+heat*.4);this.brass(t,ch[2],spb*2.8,.35+heat*.25)}
+    // Low strings drive the march; the harder the fighting, the faster the bows.
+    if(h.start)for(const[k,lo,pan]of[[0,55,-.3],[1,57,.1],[2,60,.35]])this.note('strings',t,above(c[k],lo),spb*h.d*.96,.055+heat*.02,pan);
+    if(beat%2===0)this.note('strings',t,above(c[beat===6?2:0],38),spb*1.5,.17+heat*.05,-.35);
+    if(heat>.25){for(const x of heat>.6?[0,.5]:[0])this.note('strings',t+spb*x,above(c[(i+(x?1:0))%3],62),spb*.42,.055+heat*.06,.3)}
+    const n=p.notes[i];
+    if(n){const len=spb*n[1]*.95;if(pass!==2)this.note('fife',t,n[0]+(pass===1?0:12)-(n[0]>81?12:0),len,.15-heat*.04,.1);if(pass>=1||heat>.4)this.note('strings',t,n[0],len,.1+heat*.03,.2);if(pass===2)this.note('horn',t,n[0]-12,len,.13,-.1)}
+    if(h.start&&(Math.floor(i/8)%4===0||heat>.65)){for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.1+heat*.06,.35);this.note('timpani',t,above(c[0],38),1,.2+heat*.12)}
   },
-  musicStep(next,mode,step,spb){if(mode==='battle'){this.battleMusicStep(next,step,spb);return}const fast=mode==='battle',i=step%64,phrase=Math.floor(step/64)%4,n=(mode==='campaign'?this.MAP_MEL:fast?this.BATTLE_MEL:this.MEL)[i],d=this.DRUM[i%16],ch=this.CHORDS[mode][Math.floor(i/16)];
-    // Alternate melody and accompaniment phrases so a long battle has breathing room.
-    if(n&&(!fast||i%2===0)&&(phrase!==2||i%4===0))this.fife(next,n,spb*(i%4===0?1.25:.8));
-    if(d)this.snare(next,.049*d*(fast?1.18:.85));if(i%8===0)this.bassDrum(next,fast?.19:.12);
-    if(i%8===4)this.bassDrum(next,.075);
-    if(i%4===0){this.strings(next,ch[0]-12,spb*3.8,fast?.024:.037);this.strings(next,ch[1],spb*3.7,fast?.012:.021);this.strings(next,ch[2],spb*3.7,fast?.011:.019)}
-    if(i%4===2&&phrase!==3)this.strings(next,ch[(i/2)%3|0]+12,spb*1.45,fast?.01:.016);
-    if(i%16===0||fast&&phrase===1&&i%16===8){this.brass(next,ch[0],spb*2.5);this.brass(next,ch[2],spb*2.2)}
-  },
+  // Returns the length of this step, so every piece keeps its own pace.
+  musicStep(next,mode,step,spb){
+    if(mode==='battle'){this.battleMusicStep(next,step,spb);return spb}
+    let q=this.tune;if(!q||q.mode!==mode||step>=q.end){const k=this.choose(mode),p=readScore(k);q=this.tune={mode,k,from:step,end:step+p.len*(p.len>150?1:2)+(mode==='home'?0:p.bar*3)}}
+    const p=SCORES[q.k];this.loud=p.loud||1;const i=step-q.from,pass=Math.floor(i/p.len)+(mode==='home'?1:p.len>150&&this.played%2?1:0);
+    if(i<p.len*(p.len>150?1:2))this.phrase(next,p,i%p.len,pass,p.spb);else if(i%p.bar===0&&i===p.len*(p.len>150?1:2))for(const[k,lo]of[[0,43],[2,50],[1,57]])this.note('strings',next,above(p.harmony[0].c[k],lo),p.spb*p.bar*1.6,.09);
+    return p.spb},
   music(on,fast){const mode=fast?'battle':document.getElementById('home')?.hidden?'campaign':'home';if(on&&this.musicT&&mode===this.mode)return;
-    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.tune=null;this.battleTune=null;this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     const now=this.ctx.currentTime,target=Math.max(0,Math.min(100,PREFS.musicVol))/100*.52;
     this.musicBus.gain.cancelScheduledValues(now);this.musicBus.gain.setValueAtTime(this.musicBus.gain.value,now);
     this.musicBus.gain.linearRampToValueAtTime(.005,now+.12);this.musicBus.gain.linearRampToValueAtTime(target,now+.45);
     this.musicDuck.gain.cancelScheduledValues(now);this.musicDuck.gain.setTargetAtTime(1,now,.08);
     this.drumBus.gain.setTargetAtTime(fast&&!this.battleState.paused?1:0,now,.025);
-    const spb=fast?.26:mode==='home'?.25:.22;let next=now+.2;
-    this.musicT=setInterval(()=>{if(!this.ctx)return;next=Math.max(next,this.ctx.currentTime+.02);
-      while(next<this.ctx.currentTime+.3){this.musicStep(next,mode,this.step++,spb);next+=spb}},75)},
+    const spb=.26;let next=now+.2;
+    this.musicT=setInterval(()=>{if(!this.ctx)return;next=Math.max(next,this.ctx.currentTime+.02);if(this.tuning&&mode!=='battle')return;
+      while(next<this.ctx.currentTime+.3)next+=this.musicStep(next,mode,this.step++,spb)},75)},
   signal(kind){if(!this.ok('signal-'+kind,2400))return;const t=this.ctx.currentTime,notes=kind==='morale'?[392,330,262]:kind==='breach'?[262,392,523]:[392,523];notes.forEach((f,i)=>this.tone(t+i*.16,f,.18,'triangle',.07,0,'fx',.02))},
   preview(){this.init();if(!this.ok('preview',900))return;const t=this.ctx.currentTime+.03;
     this.fieldDrum(t,.22,'fx');this.fieldDrum(t+.26,.12,'fx');this.fieldDrum(t+.52,.2,'fx');
@@ -4005,28 +4106,39 @@ function refreshBattleStatus(v){
   $('bstat').innerHTML=statHtml(v);
   const sel=selOf(v),status=$('bunitstatus'),advice=$('badvice');
   if(status)status.textContent=battleSelectionText(v);
-  const personnel=$('bpersonnelstatus');if(personnel){const focused=sel.map(personnelTarget).filter(Boolean);personnel.textContent=focused.length?[...new Set(focused.map(m=>`${PERSONNEL[m.role]} · ${m.reg.label}`))].join(' / '):'Choose a target above. Fallen targets return your troops to normal targeting.'}
-  for(const b of ($('bctl').querySelectorAll?.('[data-act="bpersonnel"]')||[])){const role=b.dataset.v,on=sel.length>0&&sel.every(r=>role==='clear'?!personnelTarget(r):personnelTarget(r)?.role===role);b.disabled=v.B.routing>=0||v.B.done||role!=='clear'&&!sel.some(r=>!r.broken&&personnelOptions(v.B,r,role).length);if(role!=='clear'){const n=new Set(sel.flatMap(r=>personnelOptions(v.B,r,role))).size;b.textContent=n?`Target ${PERSONNEL[role].toLowerCase()} · ${n}`:`${PERSONNEL[role]} · none alive`}b.setAttribute('aria-pressed',String(on));b.classList.toggle('brass',on)}
+  const troops=troopsOf(v),all=q=>[...($('bctl').querySelectorAll?.(q)||[]),...($('bbar')?.querySelectorAll?.(q)||[])],put=(b,t)=>{if(b.textContent!==t)b.textContent=t};
+  const personnel=$('bpersonnelstatus');if(personnel){const focused=troops.map(personnelTarget).filter(Boolean);personnel.textContent=focused.length?[...new Set(focused.map(m=>`${PERSONNEL[m.role]} · ${m.reg.label}`))].join(' / '):'Fewer shots hit when aiming at one man.'}
+  for(const b of all('[data-act="bpersonnel"]')){const role=b.dataset.v,on=troops.length>0&&troops.every(r=>role==='clear'?!personnelTarget(r):personnelTarget(r)?.role===role),n=role==='clear'?0:new Set(troops.flatMap(r=>personnelOptions(v.B,r,role))).size;b.disabled=v.B.routing>=0||v.B.done||role!=='clear'&&!n;if(role!=='clear')put(b,b.dataset.again?HIT[role]:n?`Target ${PERSONNEL[role].toLowerCase()} · ${n}`:`${PERSONNEL[role]} · none alive`);b.setAttribute('aria-pressed',String(on));b.classList.toggle('brass',on)}
   if(advice){const lines=sel.length===1?battleAdvice(v.B,sel[0]):[...new Set(sel.flatMap(r=>battleAdvice(v.B,r).filter(x=>!/Ready\.|Target is|Attack order/.test(x))))];
     advice.textContent=lines.slice(0,v.more?4:1).join(' ')}
   const pause=$('bpause');if(pause){pause.textContent=v.paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(!!v.paused));pause.disabled=v.B.routing>=0}
-  const drums=$('bdrum');if(drums){const foot=sel.filter(r=>isFoot(r.type)),active=foot.some(r=>drumming(v.B,r)),ready=foot.some(r=>canDrumRally(v.B,r));drums.disabled=!ready;const wait=Math.min(...foot.filter(r=>r.drummer?.alive).map(r=>Math.max(0,Math.ceil((r.drumReady||0)-v.B.t))));drums.textContent=active?'Drums rallying…':ready?'Drum rally':!foot.some(r=>r.drummer?.alive)?'Drummer lost':wait>0&&Number.isFinite(wait)?`Drum rally · ${wait}s`:'Drum rally · unsafe'}
+  const marching=troops.filter(r=>isFoot(r.type));
+  {const active=marching.some(r=>drumming(v.B,r)),ready=marching.some(r=>canDrumRally(v.B,r)),wait=Math.min(...marching.filter(r=>r.drummer?.alive).map(r=>Math.max(0,Math.ceil((r.drumReady||0)-v.B.t))));
+    for(const b of new Set([$('bdrum'),...all('[data-act="bdrum"]')]))if(b){b.disabled=!ready;b.classList?.toggle('brass',active);put(b,active?'Drums rallying…':ready?'Drum rally':!marching.some(r=>r.drummer?.alive)?'Drummer lost':wait>0&&Number.isFinite(wait)?`Drum rally · ${wait}s`:'Drum rally · unsafe')}}
   const siege=$('bsiegestatus');if(siege){const aimed=sel.filter(r=>r.wallTarget!=null&&ordOf(v.B,r)==='walls');siege.textContent=v.wallAimMode?'Click an intact wall section on the battlefield.':aimed.length?[...new Set(aimed.map(r=>v.B.seg[r.wallTarget]>0?`Section ${r.wallTarget+1}: ${Math.ceil(v.B.seg[r.wallTarget]/v.B.segHp*100)}% wall strength`:`Section ${r.wallTarget+1} breached — guns hold fire`))].join(' · '):'Choose the point where you want to open a breach.'}
   const point=$('bwallpoint');if(point)point.disabled=v.B.done||v.B.routing>=0||!v.B.seg?.some(hp=>hp>0)||!(sel.length?sel:v.B.regs.filter(r=>r.side===v.ps)).some(r=>isGun(r.type)&&r.n&&!r.broken);
   const wall=$('bwall');if(wall){const troops=sel.length?sel:v.B.regs.filter(r=>r.side===v.ps);wall.disabled=!troops.some(r=>wallSlots(v.B,r).length);wall.textContent=troops.some(r=>r.wallPost!=null)?'Reassign wall positions':'Garrison walls'}
-  const bay=$('bfix');if(bay){const foot=sel.filter(r=>isFoot(r.type)),busy=foot.some(r=>fixingBayonets(v.B,r)),fixed=foot.length&&foot.every(r=>r.bayonetsFixed);bay.disabled=!foot.some(r=>canFixBayonets(v.B,r));bay.textContent=busy?'Fixing bayonets…':fixed?'Bayonets fixed':'Fix bayonets';bay.setAttribute('aria-pressed',String(!!fixed))}
+  {const busy=marching.some(r=>fixingBayonets(v.B,r)),fixed=marching.length&&marching.every(r=>r.bayonetsFixed);
+    for(const b of new Set([$('bfix'),...all('[data-act="bfix"]')]))if(b){b.disabled=!marching.some(r=>canFixBayonets(v.B,r));put(b,busy?'Fixing bayonets…':fixed?'Bayonets fixed':'Fix bayonets');b.setAttribute('aria-pressed',String(!!fixed))}}
   // Update the bar in place: rebuilding buttons while a finger is down would swallow the tap.
   for(const b of ($('bbar')?.querySelectorAll?.('.bcard')||[])){const rs=v.B.regs.filter(r=>r.side===v.ps&&r.n&&grp(r.type)===b.dataset.g),left=rs.reduce((n,r)=>n+r.n,0),mor=rs.reduce((n,r)=>n+(r.broken?0:r.mor)*r.n,0)/Math.max(1,left),on=rs.some(r=>sel.includes(r));
     const num=b.querySelector('small'),strip=b.querySelector('i');if(num.textContent!==String(left))num.textContent=left;strip.style.width=Math.round(mor)+'%';strip.style.background=mor<30?'var(--danger)':mor<60?'var(--warn)':'var(--good)';b.disabled=!left||v.B.routing>=0;b.classList.toggle('brass',on);b.setAttribute('aria-pressed',String(on))}
   const vol=$('bvolley');if(vol){const wait=Math.max(0,Math.ceil((v.B.volleyReady?.[v.ps]||0)-v.B.t));vol.textContent=wait?`Volley ${wait}s`:'Volley!';vol.disabled=wait>0||v.B.routing>=0||!volleyLines(v.B,v.ps).length}
   const rally=$('brally');if(rally){const wait=Math.max(0,Math.ceil((v.rallyAt||0)-v.B.t));rally.textContent=wait?`Rally ${wait}s`:'Rally';rally.disabled=v.B.routing>=0||wait>0||!v.B.general[v.ps]?.alive}
 }
+// Whom an order reaches: the selected troops, or the whole army when nobody is selected.
+const troopsOf=v=>{const s=selOf(v);return s.length?s:v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken)};
 const ORDER_HELP={stand:'Stay here; fire at targets in range',ready:'Halt, form line, fire when loaded',advance:'Move toward the enemy; line can fire',hold:'Hold the line and face the enemy',dig:'Stay here and build cover',charge:'Close rapidly and fight in melee',flank:'Move around the enemy’s side',wait:'Stay here without attacking',auto:'Choose targets and attack',shoot:'Use carbines from firing range',fire:'Fire at enemy formations',counter:'Prioritise enemy artillery',walls:'Concentrate fire to breach wall sections'};
 function personnelPanel(v){
-  const sel=selOf(v);if(!sel.length)return '';
-  return `<div class="order-section personnel-orders"><div class="lbl">Target key personnel</div><div class="row">${Object.entries(PERSONNEL).map(([role,name])=>`<button class="btn sm" data-act="bpersonnel" data-v="${role}">Target ${name.toLowerCase()}</button>`).join('')}<button class="btn sm" data-act="bpersonnel" data-v="clear">Normal targeting</button></div><p class="order-help" id="bpersonnelstatus"></p><p class="order-help">Targets the chosen enemy formation when possible, otherwise the nearest matching person. Drummer: removes drum recovery. Sergeant: slows reloads. General: removes commander support and shocks the army. Aimed musket fire has 25% fewer hits; range and cover still apply.</p></div>`;
+  return `<div class="order-section personnel-orders"><div class="lbl">Target key personnel</div><div class="row">${Object.entries(PERSONNEL).map(([role,name])=>`<button class="btn sm" data-act="bpersonnel" data-v="${role}">Target ${name.toLowerCase()}</button>`).join('')}<button class="btn sm" data-act="bpersonnel" data-v="clear">Normal targeting</button></div><p class="order-help" id="bpersonnelstatus"></p></div>`;
 }
-// Two fixed rows: who (tap to select, tap again to release) and what (applies to the selection, or to the whole army).
+// The third row: special orders for the selection or the whole army. It slides sideways.
+const HIT={drum:'Hit drummers',sergeant:'Hit sergeants',general:'Hit general'};
+function toolRow(v,troops,dis){
+  const foot=troops.filter(r=>isFoot(r.type)),form=(val,label)=>`<button class="btn ${foot.every(r=>(r.formOrder||'auto')===val)?'brass':''}" data-act="bform" data-v="${val}" data-again="auto" ${dis}>${label}</button>`;
+  return `<div class="btools" id="btools" role="group" aria-label="Special orders">${Object.keys(PERSONNEL).map(k=>`<button class="btn" data-act="bpersonnel" data-v="${k}" data-again="clear" ${dis}>${HIT[k]}</button>`).join('')}${foot.length?`<button class="btn" data-act="bdrum" ${dis}>Drum rally</button><button class="btn" data-act="bfix" ${dis}>Bayonets</button>${form('line','Line')}${form('column','Column')}`:''}${v.ps===1&&v.B.seg&&foot.length?`<button class="btn" data-act="bwall" ${dis}>To the walls</button>`:''}${v.ps===0&&v.B.seg&&troops.some(r=>isGun(r.type))?`<button class="btn ${v.wallAimMode?'brass':''}" data-act="bwallpoint" ${dis}>Aim at wall</button>`:''}<button class="btn ${v.moveMode?'brass':''}" data-act="bmove" ${dis}>Move to</button></div>`;
+}
+// Who (tap to select, tap again to release) and what (applies to the selection, or to the whole army).
 const BAR_ORDERS={foot:[['advance','Advance'],['charge','Charge!'],['ready','Hold & fire'],['flank','Flank']],horse:[['charge','Charge!'],['flank','Flank'],['shoot','Shoot'],['wait','Wait']],guns:[['fire','Bombard'],['counter','Hit guns'],['walls','Hit walls'],['stand','Hold']]};
 const ALL_ORDERS=[['attack','Attack!'],['hold','Hold & fire'],['charge','All charge!'],['retreat','Retreat']];
 function commandBar(v,sel,groups,dis){
@@ -4037,7 +4149,7 @@ function commandBar(v,sel,groups,dis){
   const one=groups.length===1?groups[0]:null,list=one?BAR_ORDERS[one].filter(([o])=>o!=='walls'||v.ps===0&&B.seg):ALL_ORDERS;
   const orders=list.map(([o,label])=>{const active=one&&sel.every(r=>ordOf(B,r)===o);
     return one?`<button class="btn ${active?'brass':''}" data-act="bo" data-g="sel-${one}" data-v="${o}" aria-pressed="${!!active}" ${dis}>${label}</button>`:`<button class="btn ${o==='retreat'?'red':''}" data-act="ball" data-v="${o}" ${dis}>${label}</button>`}).join('');
-  return `<div class="bwho">${cards}</div><div class="bwhat">${orders}</div>`;
+  return `<div class="bwho">${cards}</div><div class="bwhat">${orders}</div>${toolRow(v,troopsOf(v),dis)}`;
 }
 function armyOrder(v,kind){
   const B=v.B,sel=selOf(v),units=sel.length?sel:B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken);
@@ -4053,26 +4165,26 @@ function renderBattleUI(v){
   const B=v.B,dis=B.routing>=0?'disabled':'';
   $('bexpand').textContent=v.expanded?'Restore view':'Expand battlefield';$('bexpand').setAttribute('aria-pressed',String(!!v.expanded));$('borders').textContent=v.ordersOpen?'Hide orders':'Show orders';$('borders').setAttribute('aria-expanded',String(!!v.ordersOpen));
   if(v.ps<0){$('bctl').innerHTML='';$('bquick').innerHTML='';$('bbar').innerHTML='';return}
-  const sel=selOf(v),groups=sel.length?[...new Set(sel.map(r=>grp(r.type)))]:[],has=g=>B.regs.some(r=>r.side===v.ps&&r.n&&grp(r.type)===g),foot=sel.filter(r=>isFoot(r.type));
+  const sel=selOf(v),groups=sel.length?[...new Set(sel.map(r=>grp(r.type)))]:[],has=g=>B.regs.some(r=>r.side===v.ps&&r.n&&grp(r.type)===g),troops=troopsOf(v),foot=troops.filter(r=>isFoot(r.type)),slid=$('btools')?.scrollLeft||0;
   const ob=(g,val,active)=>`<button class="btn sm border-option ${active===val?'brass':''}" data-act="bo" data-g="${g}" data-v="${val}" aria-pressed="${active===val}" ${dis}><b>${ORDN[val]}</b><small>${ORDER_HELP[val]}</small></button>`;
-  const orders=(g,selected)=>{const active=selected?sel.filter(r=>grp(r.type)===g):[],opts=g==='foot'&&!v.more?['stand','ready','advance','charge']:ORDS[g];
-    return `<div class="order-section"><div class="lbl">${{foot:'Infantry orders',horse:'Cavalry orders',guns:'Artillery orders'}[g]}${selected?'':' · entire army'}</div><div class="order-grid">${opts.map(o=>ob(selected?'sel-'+g:g,o,selected?(active.every(r=>ordOf(B,r)===o)?o:''):B.orders[v.ps][g])).join('')}</div></div>`};
-  const training=v.o.guided?`<div class="bsel">${!v.trainedOrder?'Select All foot, then Advance.':!v.trainedResume?'Press Resume to let orders take effect.':!v.trainedFlank?'Select All horse, then Flank.':'Training complete. Pause any time to give orders.'}</div>`:'';
+  const orders=(g,selected)=>{const active=troops.filter(r=>grp(r.type)===g),opts=g==='foot'&&!v.more?['stand','ready','advance','charge']:ORDS[g];
+    return `<div class="order-section"><div class="lbl">${{foot:'Infantry orders',horse:'Cavalry orders',guns:'Artillery orders'}[g]}${selected?'':' · whole army'}</div><div class="order-grid">${opts.map(o=>ob(selected?'sel-'+g:g,o,active.length&&active.every(r=>ordOf(B,r)===o&&!personnelTarget(r))?o:'')).join('')}</div></div>`};
+  const training=v.o.guided?`<div class="bsel">${!v.trainedOrder?'Tap Foot, then Advance.':!v.trainedResume?'Press Resume to let orders take effect.':!v.trainedFlank?'Tap Horse, then Flank.':'Training complete. Pause any time to give orders.'}</div>`:'';
   $('battle').classList.toggle('sheet-open',!!v.more);
-  $('bbar').innerHTML=commandBar(v,sel,groups,dis);
+  $('bbar').innerHTML=commandBar(v,sel,groups,dis);if($('btools'))$('btools').scrollLeft=slid;
   $('bquick').innerHTML=`<button id="bpause" class="btn brass" data-act="bpause" aria-pressed="${!!v.paused}" ${dis}>${v.paused?'Resume':'Pause'}</button><button class="btn" data-act="bspeed" aria-label="Battle speed">×${v.speed}</button><button id="bvolley" class="btn" data-act="bvolley" ${dis}>Volley!</button><button id="brally" class="btn" data-act="brally">Rally</button><button class="btn" data-act="bmore" aria-expanded="${!!v.more}">${v.more?'Close':'More'}</button>`;
-  $('bctl').innerHTML=`${training}<div class="order-section"><div class="lbl">1 · Select troops</div><div class="row">${[['foot','All foot'],['horse','All horse'],['guns','All guns']].filter(([g])=>has(g)).map(([g,n])=>`<button class="btn sm" data-act="bselg" data-g="${g}" ${dis}>${n}</button>`).join('')}${sel.length?'<button class="btn sm" data-act="bdesel">Deselect</button>':''}</div></div>
-    <div class="bsel" id="bunitstatus"></div>
-    ${v.ps===1&&B.seg?`<div class="order-section"><div class="lbl">Fortress defence</div><button id="bwall" class="btn brass" data-act="bwall" ${dis}>Garrison walls</button><p class="order-help">${sel.length?'Selected infantry and militia':'Your infantry and militia'} move to separate intact wall sections, face outward and hold. Other troop types keep their orders. Choose a new order to leave the walls.</p></div>`:''}
-    ${v.ps===0&&B.seg?`<div class="order-section"><div class="lbl">Siege target</div><button id="bwallpoint" class="btn brass" data-act="bwallpoint" aria-pressed="${!!v.wallAimMode}" ${dis}>${v.wallAimMode?'Cancel wall target':'Target wall point…'}</button><p class="order-help" id="bsiegestatus"></p><p class="order-help">Selected guns and howitzers concentrate on the section you click, then hold fire once it breaches. With no selection, all your guns are assigned.</p></div>`:''}
+  $('bctl').innerHTML=`${training}<div class="order-section sheet-head"><b>${sel.length?`${sel.length} unit${sel.length===1?'':'s'} selected`:'Whole army'}</b>${sel.length?'<button class="btn sm" data-act="bdesel">Whole army</button>':''}</div>
+    ${sel.length?'<div class="bsel" id="bunitstatus"></div>':''}
+    ${sel.length?groups.map(g=>orders(g,true)).join(''):['foot','horse','guns'].filter(has).map(g=>orders(g,false)).join('')}
+    ${v.ps===1&&B.seg?`<div class="order-section"><div class="lbl">Fortress defence</div><button id="bwall" class="btn brass" data-act="bwall" ${dis}>Garrison walls</button></div>`:''}
+    ${v.ps===0&&B.seg?`<div class="order-section"><div class="lbl">Siege target</div><button id="bwallpoint" class="btn brass" data-act="bwallpoint" aria-pressed="${!!v.wallAimMode}" ${dis}>${v.wallAimMode?'Cancel wall target':'Target wall point…'}</button><p class="order-help" id="bsiegestatus"></p></div>`:''}
     ${personnelPanel(v)}
-    ${foot.length?`<div class="order-section"><div class="lbl">2 · Formation</div><div class="row">${[['line','Form line'],['column','March column'],['auto','Automatic']].map(([val,label])=>{const on=foot.every(r=>(r.formOrder||'auto')===val);return `<button class="btn sm ${on?'brass':''}" data-act="bform" data-v="${val}" aria-pressed="${on}" ${dis}>${label}</button>`}).join('')}</div><p class="order-help">Line fires; column cannot. Formation keeps your order and destination. Hold position to form up here.</p></div>`:''}
-    ${sel.length||v.armyOrders?`<div class="order-section"><div class="lbl">${foot.length?'3':'2'} · Give an order</div>${v.armyOrders?['foot','horse','guns'].filter(has).map(g=>orders(g,false)).join(''):groups.map(g=>orders(g,true)).join('')}</div>`:'<p class="order-help">Tap your troops on the field, or select a group above. Orders take effect when the battle is running.</p>'}
-    ${foot.length?'<div class="order-section"><div class="lbl">Preparation & morale</div><div class="row"><button id="bfix" class="btn sm" data-act="bfix">Fix bayonets</button><button id="bdrum" class="btn sm" data-act="bdrum">Drum rally</button></div><p class="order-help">Bayonets: halt for 3s to prepare for melee. Drums: halt movement and fire for 8s, restoring up to 16 morale.</p></div>':''}
-    ${sel.length?`<div class="order-section"><button class="btn sm ${v.moveMode?'brass':''}" data-act="bmove" ${dis}>${v.moveMode?'Cancel destination':'Move to…'}</button>${foot.length?`<button class="btn sm ${v.faceMode?'brass':''}" data-act="bface" ${dis}>${v.faceMode?'Cancel facing':'Face toward…'}</button>`:''}<p class="order-help">${v.faceMode?'Tap a point to face it. Infantry halt and turn their ranks; the gold arrow marks their front.':v.moveMode?'Tap a point on the battlefield to move there. Your chosen formation stays active.':'Move to… sets a destination. Tap an enemy to attack it. Tap empty ground to deselect.'}</p></div>`:''}
+    ${foot.length?`<div class="order-section"><div class="lbl">Formation</div><div class="row">${[['line','Form line'],['column','March column'],['auto','Automatic']].map(([val,label])=>{const on=foot.every(r=>(r.formOrder||'auto')===val);return `<button class="btn sm ${on?'brass':''}" data-act="bform" data-v="${val}" aria-pressed="${on}" ${dis}>${label}</button>`}).join('')}</div><p class="order-help">A line fires. A column marches faster but cannot fire.</p></div>`:''}
+    ${foot.length?'<div class="order-section"><div class="lbl">Preparation & morale</div><div class="row"><button id="bfix" class="btn sm" data-act="bfix">Fix bayonets</button><button id="bdrum" class="btn sm" data-act="bdrum">Drum rally</button></div><p class="order-help">Bayonets stop the men for 3 seconds. Drums stop them for 8 and raise morale.</p></div>':''}
+    ${troops.length?`<div class="order-section"><button class="btn sm ${v.moveMode?'brass':''}" data-act="bmove" ${dis}>${v.moveMode?'Cancel destination':'Move to…'}</button>${foot.length?`<button class="btn sm ${v.faceMode?'brass':''}" data-act="bface" ${dis}>${v.faceMode?'Cancel facing':'Face toward…'}</button>`:''}<p class="order-help">${v.faceMode?'Tap the point to face.':v.moveMode?'Tap the place to go to.':'With troops selected you can also tap an enemy to attack it.'}</p></div>`:''}
     <details class="order-section"><summary>Uniforms &amp; roles</summary>${[v.o.af,v.o.df].map(f=>{const N=NF(f);return `<p class="order-help"><span class="sw" style="background:${N.coat}"></span><b>${esc(N.name)}</b> · ${uniformStyle(N).label}</p>`}).join('')}<p class="order-help">Sergeants carry a polearm and gold sash. Drummers carry a drum. Generals ride with their aides. Target markers name the person your selected troops are pursuing.</p></details>
     <details class="order-section"><summary>Why these troops are acting this way</summary><div class="battle-advice" id="badvice"></div></details>
-    ${v.more?`<div class="row"><button class="btn sm" data-act="bselg" data-g="all" ${dis}>Everyone</button><button class="btn sm" data-act="barmy">${v.armyOrders?'Unit orders':'Army orders'}</button>${sel.length?'<button class="btn sm" data-act="bclear">Clear orders</button>':''}<button class="btn sm" data-act="branges">Gun ranges</button><button class="btn sm" data-act="bspeed">Speed ×${v.speed}</button><button class="btn sm red" data-act="bretreat" ${dis}>All retreat</button><button class="btn sm" data-act="bskip" ${dis}>Skip to result</button></div>`:''}`;
+    ${v.more?`<div class="row">${sel.length?'<button class="btn sm" data-act="bclear">Clear orders</button>':''}<button class="btn sm" data-act="branges">Gun ranges</button><button class="btn sm" data-act="bskip" ${dis}>Skip to result</button></div>`:''}`;
   refreshBattleStatus(v);
   if(focusData){const buttons=[...($('battle').querySelectorAll?.('button')||[])];(buttons.find(b=>!b.disabled&&['act','g','v'].every(k=>b.dataset[k]===focusData[k]))||$('bpause'))?.focus?.()}
 }
@@ -4117,6 +4229,8 @@ const ptrEnd=e=>{const v=BV;
     v.sel=sel;v.B.fx.banner(`${sel.length>1?sel.length+' units move':lead.label+' moves'} to the new position`);SND.command();renderBattleUI(v)}
   if(v){v.dragUnit=null;v.dragTo=null}PTR.delete(e.pointerId);if(PTR.size<2){pinch0=0;pinchMid=null}};
 bcv.addEventListener('pointerup',ptrEnd);bcv.addEventListener('pointercancel',ptrEnd);bcv.addEventListener('lostpointercapture',e=>PTR.delete(e.pointerId));
+// Phones must leave the two-finger touch to the battle, not zoom the whole page.
+for(const k of['touchstart','touchmove'])bcv.addEventListener(k,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 bcv.addEventListener('wheel',e=>{if(!BV)return;e.preventDefault();camZoom(BV,e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 bcv.style.touchAction='none';
 bcv.addEventListener('click',e=>{
@@ -4197,20 +4311,40 @@ function finishBattle(v){
 
 /* ============ rendering: map ============ */
 const cv=$('map'),ctx=cv.getContext('2d');let ts=34;
-// Small phones start with the bigger card; the player's own choice is remembered.
-const cardTall=()=>PREFS.tall??innerHeight<720;
-function sizeMap(){
-  const short=innerWidth>innerHeight&&innerHeight<=520&&innerWidth<860,wide=innerWidth>=860||short,tall=!wide&&cardTall();
+// Phones start with the bigger card; the player's own choice is remembered.
+const cardTall=()=>PREFS.tall??innerHeight<900;
+// Nothing chosen: the card has little to say, so the map takes the room.
+const mapFirst=()=>!!S&&S.sel==null&&UI.tab==='tile';
+function sizeMap(keep=false){
+  const short=innerWidth>innerHeight&&innerHeight<=520&&innerWidth<860,wide=innerWidth>=860||short,tall=!wide&&cardTall(),open=tall&&mapFirst();UI.mapOpen=mapFirst();
   const availW=short?innerWidth*.5-20:wide?Math.min(innerWidth-32-410,760):$('app').clientWidth-32;
-  const availH=short?innerWidth:wide?innerHeight-150:innerHeight*.5;
-  ts=Math.max(18,Math.floor(Math.min(availW/MW,availH/MH,60)*UI.zoom));
+  const availH=short||tall?innerWidth*2:wide?innerHeight-150:innerHeight*.5;
+  ts=Math.max(18,Math.floor(Math.min(availW/MW,availH/MH,60)*UI.zoom*2)/2);
   const dpr=Math.min(2,devicePixelRatio||1);cv.width=MW*ts*dpr;cv.height=MH*ts*dpr;cv.style.width=MW*ts+'px';cv.style.height=MH*ts+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const wrap=$('mapwrap');wrap.style.height=short?'':tall?Math.round(innerHeight*.24)+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
-  $('grip').textContent=tall?'▼ Map':'▲ Card';$('grip').title=tall?'Show the whole map':'Make the card bigger';if(tall||short)centreMap();
-  $('zoom').textContent=UI.zoom>1?'Zoom out':'Zoom in';
+  const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(MH*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.round(innerHeight*(innerHeight<720?.24:.34))+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
+  $('grip').style.visibility=open?'hidden':'';$('grip').textContent=tall?'▼ Map':'▲ Card';$('grip').title=tall?'Show the whole map':'Make the card bigger';if((tall||short)&&!keep)centreMap();
+  $('mapnotes').style.width=Math.min(wrap.clientWidth,MW*ts)+'px';$('zoom').textContent=UI.zoom>1?'−':'+';$('zoom').title=UI.zoom>1?'Zoom out':'Zoom in';
 }
 function centreMap(){const a=S?.sel!=null?G.c[S.sel]:null,w=$('mapwrap');if(a){w.scrollLeft=a[0]*ts-w.clientWidth/2;w.scrollTop=a[1]*ts-w.clientHeight/2}}
+// Two fingers zoom the campaign map; one finger moves it. The picture stretches while fingers are down and is redrawn sharp after.
+const MAX_ZOOM=3;let mapPinch=null,mapPinchEnd=-1e9;
+function zoomMap(z,x,y,done=true){
+  const w=$('mapwrap'),a=cv.getBoundingClientRect(),fx=(x-a.left)/a.width,fy=(y-a.top)/a.height;z=clamp(z,1,MAX_ZOOM);
+  if(done){UI.zoom=z<1.06?1:z;sizeMap(true);draw()}else{const k=z/UI.zoom;cv.style.width=MW*ts*k+'px';cv.style.height=MH*ts*k+'px'}
+  const b=cv.getBoundingClientRect();w.scrollLeft+=b.left+fx*b.width-x;w.scrollTop+=b.top+fy*b.height-y;
+}
+const twoFingers=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
+{const w=$('mapwrap');
+  w.addEventListener('touchstart',e=>{if(e.touches.length!==2||!S)return;e.preventDefault();const q=twoFingers(e);w.style.height=w.clientHeight+'px';mapPinch={...q,d0:Math.max(20,q.d),z0:UI.zoom,z:UI.zoom}},{passive:false});
+  w.addEventListener('touchmove',e=>{if(!mapPinch||e.touches.length<2)return;if(e.cancelable)e.preventDefault();const q=twoFingers(e);w.scrollLeft-=q.x-mapPinch.x;w.scrollTop-=q.y-mapPinch.y;mapPinch.x=q.x;mapPinch.y=q.y;mapPinch.z=clamp(mapPinch.z0*q.d/mapPinch.d0,1,MAX_ZOOM);zoomMap(mapPinch.z,q.x,q.y,false)},{passive:false});
+  const end=e=>{if(!mapPinch||e.touches.length>1)return;const q=mapPinch;mapPinch=null;mapPinchEnd=performance.now();zoomMap(q.z,q.x,q.y)};
+  w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
+  // A trackpad pinch arrives as a wheel with Ctrl held.
+  w.addEventListener('wheel',e=>{if(!e.ctrlKey||!S)return;e.preventDefault();zoomMap(UI.zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false});
+}
+// iPhones would otherwise zoom the whole page.
+for(const k of['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
 const INK='#2a2016';
 function provPath(p){const o=G.outline[p];ctx.beginPath();ctx.moveTo(o[0][0]*ts,o[0][1]*ts);for(let k=1;k<o.length;k++)ctx.lineTo(o[k][0]*ts,o[k][1]*ts);ctx.closePath()}
 function polyline(pts){ctx.beginPath();ctx.moveTo(pts[0][0]*ts,pts[0][1]*ts);for(let k=1;k<pts.length;k++)ctx.lineTo(pts[k][0]*ts,pts[k][1]*ts)}
@@ -4233,8 +4367,9 @@ function drawRivers(){
     ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#3f5f73';ctx.lineWidth=ts*.24;path();ctx.stroke();ctx.strokeStyle='#6f98b3';ctx.lineWidth=ts*.15;path();ctx.stroke();ctx.lineCap='butt';
   }
 }
-function star(cx,cy,n,r1,r2){ctx.beginPath();for(let k=0;k<n*2;k++){const r=k%2?r2:r1,a=-Math.PI/2+k*Math.PI/n;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
-function drawBuilding(b,cx,cy,owner){
+function star(ctx,cx,cy,n,r1,r2){ctx.beginPath();for(let k=0;k<n*2;k++){const r=k%2?r2:r1,a=-Math.PI/2+k*Math.PI/n;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
+const drawBuilding=(b,cx,cy,owner)=>paintBuilding(ctx,ts,b,cx,cy,owner);
+function paintBuilding(ctx,ts,b,cx,cy,owner){
   const s=ts*.17;ctx.lineWidth=Math.max(1.1,ts/30);ctx.strokeStyle=INK;ctx.fillStyle=INK;
   const house=(hx,hy,w,roof)=>{ctx.fillStyle='#e9dfc6';ctx.fillRect(hx-w/2,hy-w*.2,w,w*.7);ctx.strokeRect(hx-w/2,hy-w*.2,w,w*.7);ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(hx-w*.65,hy-w*.2);ctx.lineTo(hx,hy-w*.8);ctx.lineTo(hx+w*.65,hy-w*.2);ctx.closePath();ctx.fill();ctx.stroke()};
   const tower=(x,y)=>{ctx.fillStyle='#b8ac94';ctx.fillRect(x-s*.22,y-s*.3,s*.44,s*.7);ctx.strokeRect(x-s*.22,y-s*.3,s*.44,s*.7);ctx.fillStyle='#595344';ctx.beginPath();ctx.moveTo(x-s*.3,y-s*.3);ctx.lineTo(x,y-s*.72);ctx.lineTo(x+s*.3,y-s*.3);ctx.closePath();ctx.fill();ctx.stroke()};
@@ -4249,19 +4384,32 @@ function drawBuilding(b,cx,cy,owner){
   switch(b){
     case'capital':walled(true);break;
     case'city':walled(false);break;
-    case'fort':ctx.fillStyle='rgba(23,23,19,.28)';star(cx+s*.1,cy+s*.15,5,s*1.35,s*.82);ctx.fill();ctx.fillStyle='#665d4c';star(cx,cy,5,s*1.35,s*.82);ctx.fill();ctx.stroke();ctx.fillStyle='#bfb29a';star(cx,cy,5,s*1.13,s*.69);ctx.fill();ctx.stroke();ctx.fillStyle='#777558';star(cx,cy,5,s*.78,s*.46);ctx.fill();house(cx,cy,s*.54,'#66564a');break;
+    case'fort':ctx.fillStyle='rgba(23,23,19,.28)';star(ctx,cx+s*.1,cy+s*.15,5,s*1.35,s*.82);ctx.fill();ctx.fillStyle='#665d4c';star(ctx,cx,cy,5,s*1.35,s*.82);ctx.fill();ctx.stroke();ctx.fillStyle='#bfb29a';star(ctx,cx,cy,5,s*1.13,s*.69);ctx.fill();ctx.stroke();ctx.fillStyle='#777558';star(ctx,cx,cy,5,s*.78,s*.46);ctx.fill();house(cx,cy,s*.54,'#66564a');break;
     case'palisade':ctx.fillStyle='rgba(24,24,17,.25)';ctx.beginPath();ctx.arc(cx+s*.1,cy+s*.13,s*1.1,0,7);ctx.fill();ctx.fillStyle='#777d50';ctx.beginPath();ctx.arc(cx,cy,s*.91,0,7);ctx.fill();ctx.strokeStyle='#674a2e';ctx.lineWidth=Math.max(2,ts/15);ctx.beginPath();ctx.arc(cx,cy,s*.97,.15,Math.PI*1.92);ctx.stroke();ctx.lineWidth=Math.max(1,ts/45);house(cx,cy,s*.67,'#6b5b45');break;
-    case'farm':ctx.strokeRect(cx-s,cy-s*.7,s*2,s*1.4);for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(cx-s,cy-s*.7+k*s*.35);ctx.lineTo(cx+s,cy-s*.7+k*s*.35);ctx.stroke()}break;
-    case'sawmill':for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(cx+(k-1)*s*.7,cy+(k===1?-s*.5:s*.2),s*.38,0,7);ctx.stroke()}break;
-    case'mine':ctx.beginPath();ctx.moveTo(cx-s,cy+s);ctx.lineTo(cx+s*.6,cy-s*.6);ctx.moveTo(cx+s,cy+s);ctx.lineTo(cx-s*.6,cy-s*.6);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy-s*.8,s*.7,Math.PI*1.1,Math.PI*1.9);ctx.stroke();break;
-    case'market':ctx.beginPath();ctx.arc(cx,cy,s,0,7);ctx.stroke();ctx.font=`bold ${Math.round(s*1.3)}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('£',cx,cy+1);break;
-    case'house':ctx.beginPath();ctx.moveTo(cx-s,cy+s*.8);ctx.lineTo(cx-s,cy-s*.1);ctx.lineTo(cx,cy-s);ctx.lineTo(cx+s,cy-s*.1);ctx.lineTo(cx+s,cy+s*.8);ctx.closePath();ctx.stroke();break;
+    case'farm':ctx.fillStyle='#d9b24c';ctx.fillRect(cx-s*1.15,cy+s*.1,s*2.3,s*.8);ctx.strokeRect(cx-s*1.15,cy+s*.1,s*2.3,s*.8);ctx.lineWidth=Math.max(.7,ts/50);for(let k=1;k<5;k++){ctx.beginPath();ctx.moveTo(cx-s*1.15+k*s*.46,cy+s*.1);ctx.lineTo(cx-s*1.15+k*s*.46,cy+s*.9);ctx.stroke()}ctx.lineWidth=Math.max(1.1,ts/30);house(cx-s*.35,cy-s*.35,s*1.15,'#a8402f');break;
+    case'sawmill':house(cx-s*.35,cy-s*.25,s*1.2,'#5b6b3c');for(const[dx,dy]of[[.35,.72],[.95,.72],[.65,.25]]){ctx.fillStyle='#c99a5b';ctx.beginPath();ctx.arc(cx+dx*s,cy+dy*s,s*.3,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#8a5f33';ctx.beginPath();ctx.arc(cx+dx*s,cy+dy*s,s*.1,0,7);ctx.fill()}break;
+    case'mine':ctx.fillStyle='#8d7f69';ctx.beginPath();ctx.moveTo(cx-s*1.3,cy+s*.85);ctx.lineTo(cx-s*.5,cy-s*.75);ctx.lineTo(cx+s*.05,cy-s*.25);ctx.lineTo(cx+s*.45,cy-s*.95);ctx.lineTo(cx+s*1.3,cy+s*.85);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#231c14';ctx.beginPath();ctx.moveTo(cx-s*.42,cy+s*.85);ctx.lineTo(cx-s*.42,cy+s*.2);ctx.arc(cx,cy+s*.2,s*.42,Math.PI,0);ctx.lineTo(cx+s*.42,cy+s*.85);ctx.closePath();ctx.fill();ctx.strokeStyle='#b98a52';ctx.stroke();break;
+    case'market':ctx.fillStyle='#e9dfc6';ctx.fillRect(cx-s*.95,cy-s*.1,s*1.9,s*.95);ctx.strokeRect(cx-s*.95,cy-s*.1,s*1.9,s*.95);for(let k=0;k<5;k++){ctx.fillStyle=k%2?'#efe5cf':'#b8372c';ctx.beginPath();ctx.moveTo(cx-s*.85+k*s*.34,cy-s*.85);ctx.lineTo(cx-s*.51+k*s*.34,cy-s*.85);ctx.lineTo(cx-s*.65+k*s*.46,cy-s*.05);ctx.lineTo(cx-s*1.15+k*s*.46,cy-s*.05);ctx.closePath();ctx.fill()}ctx.beginPath();ctx.moveTo(cx-s*.85,cy-s*.85);ctx.lineTo(cx+s*.85,cy-s*.85);ctx.lineTo(cx+s*1.15,cy-s*.05);ctx.lineTo(cx-s*1.15,cy-s*.05);ctx.closePath();ctx.stroke();for(const dx of[-.4,.1,.5]){ctx.fillStyle='#e2b53a';ctx.beginPath();ctx.arc(cx+dx*s,cy+s*.5,s*.2,0,7);ctx.fill();ctx.stroke()}break;
+    case'house':house(cx-s*.5,cy-s*.05,s*1.1,'#a8402f');house(cx+s*.6,cy+s*.35,s*.95,'#7d5a3a');break;
     case'village':for(const[dx,dy]of[[-.8,.2],[.5,-.2],[.2,.7]])house(cx+dx*s,cy+dy*s,s*.7,'#9b3a2c');break;
     case'town':{const tx=cx+s*.05,tw=s*.24;ctx.fillStyle='#b8ac94';ctx.fillRect(tx-tw,cy-s*1.45,tw*2,s*1.05);ctx.strokeRect(tx-tw,cy-s*1.45,tw*2,s*1.05);ctx.fillStyle='#3c352b';ctx.fillRect(tx-tw*.35,cy-s*1.3,tw*.7,s*.2);ctx.fillStyle='#f1e7cd';ctx.beginPath();ctx.arc(tx,cy-s*.98,tw*.42,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#595344';ctx.beginPath();ctx.moveTo(tx-tw*1.3,cy-s*1.45);ctx.lineTo(tx,cy-s*2.15);ctx.lineTo(tx+tw*1.3,cy-s*1.45);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(tx,cy-s*2.15);ctx.lineTo(tx,cy-s*2.4);ctx.stroke();for(const[dx,dy,w]of[[-1,.3,.7],[0,-.25,.8],[1,.3,.7],[-.4,.9,.6],[.6,.9,.6]])house(cx+dx*s,cy+dy*s,s*w,'#6d5d52');break}
-    case'church':ctx.strokeRect(cx-s*.7,cy-s*.1,s*1.4,s*.9);ctx.beginPath();ctx.moveTo(cx,cy-s*.1);ctx.lineTo(cx,cy-s*1.3);ctx.moveTo(cx-s*.4,cy-s*.9);ctx.lineTo(cx+s*.4,cy-s*.9);ctx.stroke();break;
-    case'barracks':ctx.beginPath();ctx.moveTo(cx-s*.6,cy+s);ctx.lineTo(cx-s*.6,cy-s);ctx.stroke();ctx.fillStyle=owner!=null?NF(owner).col:INK;ctx.beginPath();ctx.moveTo(cx-s*.6,cy-s);ctx.lineTo(cx+s,cy-s*.55);ctx.lineTo(cx-s*.6,cy-s*.1);ctx.closePath();ctx.fill();ctx.stroke();break;
-    case'foundry':ctx.save();ctx.translate(cx,cy);ctx.rotate(-.35);ctx.fillRect(-s,-s*.22,s*1.8,s*.44);ctx.restore();ctx.beginPath();ctx.arc(cx-s*.3,cy+s*.35,s*.42,0,7);ctx.stroke();break;
+    case'church':ctx.fillStyle='#f1ead8';ctx.fillRect(cx-s*.2,cy-s*.05,s*1.25,s*.9);ctx.strokeRect(cx-s*.2,cy-s*.05,s*1.25,s*.9);ctx.fillStyle='#5a6570';ctx.beginPath();ctx.moveTo(cx-s*.3,cy-s*.05);ctx.lineTo(cx+s*.42,cy-s*.6);ctx.lineTo(cx+s*1.15,cy-s*.05);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#f1ead8';ctx.fillRect(cx-s*.85,cy-s*.55,s*.65,s*1.4);ctx.strokeRect(cx-s*.85,cy-s*.55,s*.65,s*1.4);ctx.fillStyle='#5a6570';ctx.beginPath();ctx.moveTo(cx-s*.95,cy-s*.55);ctx.lineTo(cx-s*.52,cy-s*1.35);ctx.lineTo(cx-s*.1,cy-s*.55);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(cx-s*.52,cy-s*1.3);ctx.lineTo(cx-s*.52,cy-s*1.8);ctx.moveTo(cx-s*.72,cy-s*1.62);ctx.lineTo(cx-s*.32,cy-s*1.62);ctx.stroke();break;
+    case'barracks':ctx.fillStyle='#d9ccb0';ctx.fillRect(cx-s*1.2,cy-s*.05,s*2.4,s*.9);ctx.strokeRect(cx-s*1.2,cy-s*.05,s*2.4,s*.9);ctx.fillStyle='#4f5560';ctx.beginPath();ctx.moveTo(cx-s*1.35,cy-s*.05);ctx.lineTo(cx-s*1.05,cy-s*.6);ctx.lineTo(cx+s*1.05,cy-s*.6);ctx.lineTo(cx+s*1.35,cy-s*.05);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#3c352b';for(const dx of[-.85,-.35,.35,.85])ctx.fillRect(cx+dx*s-s*.12,cy+s*.2,s*.24,s*.3);ctx.fillRect(cx-s*.16,cy+s*.35,s*.32,s*.5);ctx.beginPath();ctx.moveTo(cx,cy-s*.6);ctx.lineTo(cx,cy-s*1.6);ctx.stroke();ctx.fillStyle=owner!=null?NF(owner).col:'#8a6536';ctx.beginPath();ctx.moveTo(cx,cy-s*1.6);ctx.lineTo(cx+s*.85,cy-s*1.32);ctx.lineTo(cx,cy-s*1.05);ctx.closePath();ctx.fill();ctx.stroke();break;
+    case'foundry':ctx.fillStyle='rgba(90,84,74,.55)';for(const[dx,dy,q]of[[.72,-1.5,.28],[1,-1.85,.36]]){ctx.beginPath();ctx.arc(cx+dx*s,cy+dy*s,s*q,0,7);ctx.fill()}ctx.fillStyle='#8c5644';ctx.fillRect(cx+s*.4,cy-s*1.25,s*.42,s*1.3);ctx.strokeRect(cx+s*.4,cy-s*1.25,s*.42,s*1.3);house(cx-s*.05,cy-s*.15,s*1.7,'#4d4a45');ctx.save();ctx.translate(cx-s*.45,cy+s*.62);ctx.rotate(-.28);ctx.fillStyle='#b98a3c';ctx.fillRect(-s*.55,-s*.17,s*1.4,s*.34);ctx.strokeRect(-s*.55,-s*.17,s*1.4,s*.34);ctx.restore();ctx.fillStyle='#6b4a2a';ctx.beginPath();ctx.arc(cx-s*.5,cy+s*.75,s*.32,0,7);ctx.fill();ctx.stroke();break;
   }
+}
+// Small pictures for the card: the same buildings as on the map, and the crown's own soldiers.
+const THUMBS={};
+function thumb(b,owner=0){
+  if(UI.headless||typeof document==='undefined')return'';const key=b+NF(owner??0).name;
+  if(THUMBS[key]===undefined){try{const c=document.createElement('canvas');c.width=c.height=112;paintBuilding(c.getContext('2d'),b==='town'?172:b==='capital'||b==='city'?205:b==='palisade'||b==='fort'?235:225,b,54,b==='town'?74:b==='capital'?68:b==='church'||b==='foundry'||b==='barracks'?72:b==='market'?58:60,owner);THUMBS[key]=c.toDataURL()}catch(e){THUMBS[key]=''}}
+  return `<span class="pic">${THUMBS[key]?`<img src="${THUMBS[key]}" alt="">`:''}</span>`;
+}
+const UNIT_ART={mil:'militia',inf:'infantry',cav:'cavalry',hus:'hussar',art:'artillery',how:'howitzer-deployed'};
+function unitPic(k){
+  if(UI.headless||typeof document==='undefined')return'';const key='u'+k+S.order[0];
+  if(THUMBS[key]===undefined){const a=REALISTIC_ART?.units?.[UNIT_ART[k]],uri=Array.isArray(a)?a[S.order[0]]:a;try{THUMBS[key]=uri?URL.createObjectURL(new Blob([Uint8Array.from(atob(uri.slice(uri.indexOf(',')+1)),c=>c.charCodeAt(0))],{type:'image/webp'})):''}catch(e){THUMBS[key]=''}}
+  return `<span class="pic">${THUMBS[key]?`<img src="${THUMBS[key]}" alt="">`:''}</span>`;
 }
 function drawScaffold(cx,cy,done){
   const s=ts*.17;ctx.save();ctx.lineWidth=Math.max(1,ts/40);ctx.strokeStyle='#6b4e2e';ctx.fillStyle='rgba(27,24,18,.2)';ctx.beginPath();ctx.ellipse(cx+s*.1,cy+s*.85,s*1.1,s*.32,0,0,7);ctx.fill();
@@ -4298,8 +4446,9 @@ function draw(){
   for(let p=0;p<G.n;p++)if(T(p).road){const x=G.c[p][0]*ts,y=G.c[p][1]*ts;ctx.beginPath();ctx.moveTo(x-ts*.13,y);ctx.lineTo(x+ts*.13,y);ctx.stroke();for(const q of nbrs(p))if(q>p&&T(q).road){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(G.c[q][0]*ts,G.c[q][1]*ts);ctx.stroke()}}
   for(const rt of routes()){ctx.setLineDash([ts*.12,ts*.14]);ctx.lineWidth=Math.max(1.5,ts/18);ctx.strokeStyle=rt.blocked?'#c0392b':'#f3d58a';ctx.beginPath();
     rt.path.forEach((i,k)=>{const px=G.c[i][0]*ts,py=(G.c[i][1]+.45)*ts;k?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();ctx.setLineDash([])}
-  for(let p=0;p<G.n;p++){const t=T(p);if(t.b)drawBuilding(t.b,G.c[p][0]*ts,(G.c[p][1]-.32)*ts,t.o)}
-  for(const q of S.construction||[]){const t=T(q.p);if(!t||t.b)continue;drawScaffold(G.c[q.p][0]*ts,(G.c[q.p][1]-.32)*ts,Math.min(1,(S.turn-q.started)/Math.max(1,q.ready-q.started)))}
+  for(let p=0;p<G.n;p++){const t=T(p);if(!t.b)continue;const x=G.c[p][0]*ts,y=(G.c[p][1]-.32)*ts,n=(t.x||[]).length;drawBuilding(t.b,x,y,t.o);
+    for(let k=0;k<n;k++){ctx.beginPath();ctx.arc(x+ts*.34,y+ts*(.12-k*.13),Math.max(1.8,ts*.052),0,7);ctx.fillStyle='#ffe9b0';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=INK;ctx.stroke()}}
+  for(const q of S.construction||[]){const t=T(q.p);if(!t)continue;const x=G.c[q.p][0]*ts,y=(G.c[q.p][1]-.32)*ts,done=Math.min(1,(S.turn-q.started)/Math.max(1,q.ready-q.started));if(!t.b)drawScaffold(x,y,done);else{ctx.save();ctx.translate(x-ts*.36,y);ctx.scale(.55,.55);drawScaffold(0,0,done);ctx.restore()}}
   S.cities.forEach(c=>{if(T(c.p).o!=null)return;const x=G.c[c.p][0]*ts,y=(G.c[c.p][1]-.74)*ts;
     if(c.patron!=null){ctx.fillStyle=NF(c.patron).col;ctx.beginPath();ctx.arc(x,y,ts*.08,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
     if(c.war[0]){ctx.strokeStyle='#c0392b';ctx.lineWidth=1.6;const k=ts*.08;ctx.beginPath();ctx.moveTo(x-k,y-k);ctx.lineTo(x+k,y+k);ctx.moveTo(x+k,y-k);ctx.lineTo(x-k,y+k);ctx.stroke()}});
@@ -4335,15 +4484,15 @@ function deselectMapArmy(){
   S.sel=null;UI.half=false;UI.confirm=null;UI.tab='tile';save();render();
 }
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&S&&S.sel!=null&&armyAt(S.sel)&&$('home').hidden&&$('modal').hidden&&!(BV&&!BV.closed)){
+  if(e.key==='Escape'&&S&&S.sel!=null&&$('home').hidden&&$('modal').hidden&&!(BV&&!BV.closed)){
     e.preventDefault();deselectMapArmy();
   }
 });
 cv.addEventListener('click',async e=>{
-  if(!S||S.over||UI.busy)return;const r=cv.getBoundingClientRect();
+  if(!S||S.over||UI.busy||performance.now()-mapPinchEnd<250)return;const r=cv.getBoundingClientRect();
   const p=nearestSite(S.sites,(e.clientX-r.left)/ts,(e.clientY-r.top)/ts);
   const a=S.sel!=null&&armyAt(S.sel);
-  if(a&&p===S.sel){deselectMapArmy();return}
+  if(p===S.sel){deselectMapArmy();return}
   if(a&&a.f===0&&a.mv>0&&canMove(a,p)){
     const part=UI.half&&cnt(a.u)>=2?halfOf(a.u):null;S.lastBattle=null;
     UI.busy=true;try{await moveArmy(a,p,part)}finally{UI.busy=false}
@@ -4352,8 +4501,8 @@ cv.addEventListener('click',async e=>{
     checkOver();save();render();if(S.over)showReport();return;
   }
   if(a&&a.f===0&&a.mv>0&&nbrs(a.p).includes(p)&&!canStep(0,p)){const t=T(p);
-    if(t.o!=null&&t.o!==0&&!atWar(0,t.o))toast(`Use Declare war below to declare war on ${S.fac[t.o].name} before marching in.`);
-    else if(t.b==='city'&&t.o==null)toast(`${placeName(p)} is a free city. Use Declare war in this territory’s Orders panel first${cityAt(p).patron!=null?`, or on its protector ${fname(cityAt(p).patron)}`:''}.`)}
+    if(t.o!=null&&t.o!==0&&!atWar(0,t.o))toast(`Declare war on ${S.fac[t.o].name} first.`);
+    else if(t.b==='city'&&t.o==null)toast(`Declare war on ${cityAt(p).patron!=null?fname(cityAt(p).patron):placeName(p)} first.`)}
   S.sel=p;UI.tab='tile';UI.confirm=null;render();$('panel').scrollTop=0;
 });
 // Dismissed soldiers go home and count as people again. Hired hussars simply ride away.
@@ -4413,14 +4562,14 @@ function courtHtml(f,size,sub){const r=f?R(0,f).score/50:.6;return`<div class="c
 /* ============ rendering: desk ============ */
 function sign(v){return v>0?`<i class="pos">+${v}</i>`:v<0?`<i class="neg">${v}</i>`:`<i>±0</i>`}
 function contextualHelp(){
-  if(PREFS.contextHelp===false)return '';
+  if(PREFS.contextHelp!==true)return '';
   const p=S.sel,t=p==null?null:T(p),a=p==null?null:armyAt(p),tips=S.tips||(S.tips={});let key='',msg='';
   if(UI.tab==='diplo'||S.inbox.length||t&&(t.o!=null&&t.o!==0||t.b==='city'&&t.o==null)){
-    key='diplomacy';msg='Diplomacy opens peaceful and military routes. Trade pays each season; a pact protects a border. Declare war before entering another crown’s land. Breaking a treaty damages trust.';
+    key='diplomacy';msg='Trade pays gold. A pact protects a border. Declare war before marching in.';
   }else if(UI.tab==='tile'&&a?.f===0&&a.mv>0&&!tips.movement){
-    key='movement';msg=`Select your army, then tap a neighbouring province with a dashed border. Red means battle. This army has ${a.mv} move${a.mv===1?'':'s'} left. Unclaimed land joins your realm when you end the season there.`;
+    key='movement';msg='Tap a dashed land to march. Red means battle.';
   }else if(UI.tab==='tile'&&t?.o===0&&UT.some(k=>recruitHere(0,p,k))){
-    key='recruitment';msg='Recruit here to start training: militia take 1 season, line infantry 2, dragoons and field guns 3, and howitzers 4. Pay gold and one person now; upkeep starts when they join the army. Progress is listed here and in Realm.';
+    key='recruitment';msg='Troops you train join the army in this land.';
   }
   return key&&!tips[key]?`<aside class="context-help"><p>${msg}</p><button class="btn sm" data-act="tipdone" data-tip="${key}">Got it</button></aside>`:'';
 }
@@ -4431,15 +4580,16 @@ function historyPanel(){
   return `<details class="service-history"><summary>Service records</summary><p>Records begin when this version is first played. General experience earned earlier is preserved.</p>${generals.length?generals.map(row).join(''):'<p>Appoint a general to begin their service record.</p>'}${armies.map(row).join('')}</details>`;
 }
 function render(){
-  if(!S||UI.headless)return;const P=S.fac[0],inc=income(0);
+  if(!S||UI.headless)return;const P=S.fac[0],inc=income(0);if(UI.mapOpen!==mapFirst())sizeMap();
   $('date').textContent=`${S.fac[0].name} · ${dateStr()} · season ${S.turn} · ${DIFF[S.diff].n}`;
   $('res').innerHTML=`<span class="chip"><small>Gold</small><b>${P.gold}</b>${sign(inc.gold)}</span><span class="chip"><small>People</small><b>${P.pop}/${P.popCap}</b></span><span class="chip"><small>Popularity</small><b class="${P.popl<30?'neg':P.popl>=60?'pos':''}">${P.popl}</b>${sign(inc.popl)}</span>`;
   const tabs=[['tile','Orders'],['realm','Realm'],['diplo','Diplomacy'],['council','Council'],['log','Chronicle']];
-  $('tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-t="${k}">${n}${k==='diplo'&&S.inbox.length?' •':''}${k==='realm'&&S.merc?' •':''}</button>`).join('');
+  $('tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-t="${k}">${n}${k==='diplo'&&S.inbox.length||k==='log'&&UI.unread?' •':''}${k==='realm'&&S.merc?' •':''}</button>`).join('');
   $('desk').classList.toggle('card-tile',UI.tab==='tile');$('panel').innerHTML=contextualHelp()+{tile:tilePanel,realm:realmPanel,diplo:diploPanel,council:councilPanel,log:logPanel}[UI.tab]();
   $('recovery').hidden=!P.recovery;$('recovery').innerHTML=P.recovery?`<strong>The crown can still recover.</strong> ${recoveryText(0)} <button class="btn sm" data-act="recoverymap">Show lost capital</button>`:'';
   const a=S.sel!=null&&armyAt(S.sel);
-  $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0?'Dashed edge: march there. Red: battle. Tap the army again to let go.':'Tap your army block to give orders.';
+  $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0?'Tap a dashed land to march. Red means battle.':S.inbox.length?`${S.inbox.length} letter${S.inbox.length===1?'':'s'} waiting.`:S.sel!=null?'':'Tap a land or an army.';
+  $('mail').hidden=!S.inbox.length;$('mail').textContent=`✉ ${S.inbox.length}`;$('mail').title='Read your letters';
   $('endbtn').disabled=!!S.over||UI.busy;
   draw();
 }
@@ -4447,117 +4597,99 @@ function territoryWarHtml(p){
   const t=T(p),c=cityAt(p);if(!t||t.t==='water'||t.o===0)return '';
   const f=t.o??c?.patron;
   if(f!=null){
-    if(f===0)return '<p class="note">This city state is under your protection.</p>';
+    if(f===0)return '<div class="fine">Under your protection.</div>';
     if(!S.fac[f]?.alive)return '';
     const name=esc(fname(f)),protector=t.o==null&&c?.patron!=null;
-    if(atWar(0,f))return `<div class="sec"><div class="lbl">At war with ${name}</div><p>${openWar(0,f)?'Select your army, then this territory to march or attack.':'The treaty has just ended. The fighting starts next season.'}</p></div>`;
-    if(sameRealm(0,f)&&lordOf(f)!==0&&lordOf(0)!==f)return `<p class="note">${name} serves the same protector as you.</p>`;
+    if(atWar(0,f))return `<div class="fine neg">At war with ${name}.${openWar(0,f)?'':' Fighting starts next season.'}</div>`;
+    if(sameRealm(0,f)&&lordOf(f)!==0&&lordOf(0)!==f)return `<div class="fine">${name} serves the same protector as you.</div>`;
     const r=R(0,f),revolt=lordOf(0)===f,again=lordOf(f)===0,betray=!revolt&&(r.st!=='neutral'||r.trade),confirm=UI.confirm==='war'+f;
-    return `<div class="sec territory-war"><div class="lbl">${protector?'Protected by':'Relations with'} ${name}</div><p>${protector?'Attacking this free city requires war with its protector.':revolt?'This crown is your protector. A revolt means war, but does not count as breaking your word.':again?'This is your protectorate. You may attack it again.':r.st==='alliance'?'Your crowns are allied.':r.st==='truce'?'A cease-fire is in force.':r.st==='peace'?'A peace treaty is in force.':'You are not at war.'}${betray?' Declaring war breaks your treaties or trade pact and damages trust with other crowns.':''}</p><div class="row two">${dealTreaties(f).length?`<button class="btn brass" data-act="gotalks" data-f="${f}">Talks with ${name}…</button>`:''}<button class="btn red" data-act="dip" data-op="war" data-f="${f}">${confirm?(revolt?'Confirm revolt against ':betray?'Confirm: break treaties with ':'Confirm war on '):revolt?'Revolt against ':again?'Attack your protectorate ':'Declare war on '}${name}</button></div>${confirm?'<p class="order-help">Tap again to declare war. Your army will stay where it is until you order it to march.</p>':''}</div>`;
+    const state=revolt?'Your protector':again?'Your protectorate':{alliance:'Your ally',truce:'Cease-fire',peace:'At peace'}[r.st]||'No treaty';
+    return `<div class="sec territory-war"><div class="fine">${protector?`Protected by ${name}`:state}${confirm&&betray?'. War breaks your treaties and costs trust.':''}</div><div class="row two">${dealTreaties(f).length?`<button class="btn brass" data-act="gotalks" data-f="${f}">Talks</button>`:''}<button class="btn red" data-act="dip" data-op="war" data-f="${f}">${confirm?(revolt?'Confirm revolt against ':betray?'Confirm: break treaties with ':'Confirm war on '):revolt?'Revolt against ':again?'Attack your protectorate ':'Declare war on '}${name}</button></div></div>`;
   }
   if(!c)return '';
-  if(c.war[0])return `<div class="sec"><div class="lbl">At war with ${esc(c.name)}</div><p>Select your army, then this free city to attack.</p></div>`;
+  if(c.war[0])return `<div class="fine neg">At war with ${esc(c.name)}.</div>`;
   const i=S.cities.indexOf(c),confirm=UI.confirm==='cwar'+i;
-  return `<div class="sec territory-war"><div class="lbl">Independent city state</div><p>Declaring war ends trade with this city and lowers goodwill with the other cities.${leagueOf(c).length>1?' <b>The whole City League will fight you.</b>':''}</p><button class="btn red" data-act="cwar" data-c="${i}">${confirm?'Confirm war on ':'Declare war on '}${esc(c.name)}</button>${confirm?'<p class="order-help">Tap again to declare war. Your army will stay where it is until you order it to march.</p>':''}</div>`;
+  return `<div class="row two territory-war"><button class="btn red" data-act="cwar" data-c="${i}">${confirm?'Confirm war on ':'Declare war on '}${esc(c.name)}</button></div>${confirm&&leagueOf(c).length>1?'<div class="fine neg">The whole City League will fight you.</div>':''}`;
 }
 // The territory card: name and owner, key facts, then one block of actions at a time.
 function provinceFacts(p){
-  const t=T(p),sz=G.size[p],B=BLD[t.b],g=garrisonOf(t),wall=wallsOf(t),f=[];if(t.t==='water')return f;
-  const gold=TER[t.t].gold*sz+(t.r?1:0)+(B?buildingGold(t,sz,season()===3):0)+({capital:8,village:3,town:7,city:8}[t.b]||0),room=t.b==='house'?6*(t.level||1):{capital:12,village:4,town:8,city:8}[t.b];
-  f.push(['Gold',`+${Math.round(gold)}`]);if(room)f.push(['People',`+${room}`]);if(t.b==='church')f.push(['Popularity',`+${3*(t.level||1)}`]);
-  if(wall)f.push(['Walls',wall==='fort'?'Stone fort':wall==='palisade'?'Wooden fort':'City walls']);if(g&&cnt(g))f.push(['Guard',lossStr(g)]);
-  if(t.r)f.push(['River','+25% defence']);else if(TER[t.t].def>1)f.push(['Defence',`+${Math.round((TER[t.t].def-1)*100)}%`]);if(t.road)f.push(['Road','Built']);
+  const t=T(p),sz=G.size[p],g=garrisonOf(t),wall=wallsOf(t),f=[];if(t.t==='water')return f;
+  const gold=TER[t.t].gold*sz+(t.r?1:0)+buildingGold(t,sz)+({capital:8,village:3,town:7,city:8}[t.b]||0),room=({capital:12,village:4,town:8,city:8}[t.b]||0)+6*lvlB(t,'house')+3*lvlB(t,'farm'),joy=3*lvlB(t,'church');
+  f.push(['Gold',`+${Math.round(gold)}`]);if(room)f.push(['People',room]);if(joy)f.push(['Popularity',`+${joy}`]);
+  if(g&&cnt(g))f.push(['Guard',cnt(g)]);if(wall)f.push(['Walls',wall==='palisade'?'Wood':'Stone']);
+  const def=(TER[t.t].def-1)*100+(t.r?25:0);if(def>=1)f.push(['Defence',`+${Math.round(def)}%`]);if(t.road)f.push(['Road','Yes']);
   return f;
 }
 function nearestArmy(p){return S.armies.filter(a=>a.f===0).sort((a,b)=>hop(a.p,p)-hop(b.p,p)||b.mv-a.mv)[0]}
 function readyArmies(){return S.armies.filter(a=>a.f===0&&a.mv>0)}
-function nextArmyHtml(p){const L=readyArmies(),i=L.findIndex(a=>a.p===p),n=L[(i+1)%L.length];return L.length>(i>=0?1:0)?`<button class="btn sm" data-act="site" data-p="${n.p}">Next army ready to march ›</button>`:''}
+function nextArmyHtml(p){const L=readyArmies(),i=L.findIndex(a=>a.p===p),n=L[(i+1)%L.length];return L.length>(i>=0?1:0)?`<button class="btn sm" data-act="site" data-p="${n.p}">${i>=0?'Next army':'Go to army'} ›</button>`:''}
 function armyCardHtml(a,p){
-  const t=T(p),P=S.fac[0],nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n));armyRecord(a);
-  let h=`<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:'No moves left'} · strength ${Math.round(armyStr(a))}</span></div>
-    <div class="facts">${UT.filter(k=>a.u[k]).map(k=>`<span class="fact"><small>${UNIT[k].s}</small><b>${a.u[k]}</b></span>`).join('')}</div>
-    ${a.gen?`<p>General ${a.gen.name}, level ${lvlOf(a.gen)}: troops near him fight ${4*lvlOf(a.gen)}% better.</p>`:''}
-    <p class="lead">${a.mv>0?'Tap a neighbouring province with a dashed edge to march there.':'This army can march again next season.'}</p>
-    <div class="row"><button class="btn sm" data-act="half" aria-pressed="${UI.half}">${UI.half?'Marching: half the army':'Marching: whole army'}</button>${!a.gen&&t.o===0&&nm?`<button class="btn sm" data-act="appoint" ${P.gold>=GEN_COST?'':'disabled'}>Appoint General ${nm} · ${GEN_COST} gold</button>`:''}<button class="btn sm" data-act="mapdeselect">Deselect army</button>${nextArmyHtml(p)}</div>
-    <details><summary>Service record and dismissal</summary><p>${serviceText(armyRecord(a))}</p>${a.record.places.map(x=>`<p>${esc(x)}</p>`).join('')}${t.o===0?`<div class="row"><button class="btn sm red" data-act="disband">${UI.confirm==='disband'?'Tap again to dismiss':'Dismiss'} ${UI.half?'half':'army'}</button></div>`:''}</details></div>`;
-  return h;
+  const t=T(p),P=S.fac[0],nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n)),lv=lvlOf(a.gen);armyRecord(a);
+  return `<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>Strength ${Math.round(armyStr(a))} · ${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:'has marched'}</span></div>
+    <div class="troops">${UT.filter(k=>a.u[k]).map(k=>`<span class="troop">${unitPic(k)}<b>${a.u[k]}</b><small>${UNIT[k].s}</small></span>`).join('')}</div>
+    ${a.gen?`<div class="fine">General ${a.gen.name}, level ${lv} · +${4*lv}% in battle</div>`:''}
+    <div class="row">${cnt(a.u)>1&&a.mv>0?`<button class="btn sm" data-act="half" aria-pressed="${UI.half}">${UI.half?'March: half':'March: all'}</button>`:''}${!a.gen&&t.o===0&&nm?`<button class="btn sm" data-act="appoint" ${P.gold>=GEN_COST?'':'disabled'}>Add general · ${GEN_COST} gold</button>`:''}${nextArmyHtml(p)}</div>
+    <details><summary>Record</summary><p>${serviceText(armyRecord(a))}</p>${a.record.places.map(x=>`<p>${esc(x)}</p>`).join('')}${t.o===0?`<div class="row"><button class="btn sm red" data-act="disband">${UI.confirm==='disband'?'Tap again to dismiss':'Dismiss'} ${UI.half?'half':'army'}</button></div>`:''}</details></div>`;
 }
+const seasonsText=n=>`${n} season${n===1?'':'s'}`;
 function trainHtml(p,a){
-  const P=S.fac[0],t=T(p),sites=UT.filter(k=>k!=='cav'&&recruitHere(0,p,k));let h='';
-  if(sites.length&&!(a&&a.f!==0)){
-    h+=`<div class="sec"><div class="lbl">Train here · 1 person each</div><div class="grid">`+sites.map(k=>{const U=UNIT[k],miss=P.pop<=2?'Too few people':P.gold<U.cost?`Need ${U.cost-P.gold} more gold`:P.popl<(U.popularity||0)?'Popularity too low':'';
-      return`<button class="opt act" data-act="recruit" data-u="${k}" ${miss?'disabled':''}><b>${U.n}<i>${U.cost} gold</i></b><span>${U.d}</span><em>${miss||`${TRAINING[k]} season${TRAINING[k]===1?'':'s'}${U.popularity?` · −${U.popularity} popularity`:''} · pay ${U.up} a season`}</em></button>`}).join('')+`</div>`;
-    if(P.pop<=2)h+=`<p>Too few people to raise troops. Build houses, grow towns and keep popularity above 40.</p>`;h+=`</div>`}
-  h+=recruitmentHtml(p);if(['capital','barracks','town'].includes(t.b))h+=dragoonAccessHtml(p);
-  if(['capital','barracks','foundry','town'].includes(t.b))h+=artilleryAccessHtml();return h;
+  const P=S.fac[0],sites=UT.filter(k=>recruitHere(0,p,k));if(!sites.length)return recruitmentHtml(p);
+  const enemy=a&&a.f!==0,why=enemy?'Enemy troops are here':P.pop<=2?'Too few people':'';
+  return recruitmentHtml(p)+`<div class="sec">${why?`<div class="fine neg">${why}${enemy?'':'. Build houses or farms'}.</div>`:''}<div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),miss=P.gold<cost?`Need ${cost-P.gold} more gold`:P.popl<(U.popularity||0)?'Popularity too low':'';
+      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span></button>`}).join('')+`</div>${lockedTroopsHtml(p)}</div>`;
 }
 function buildHtml(p){
-  const P=S.fac[0],t=T(p),sz=G.size[p],upgrade=upgradeInfo(p),project=projectAt(p);let h=constructionHtml(p);
-  if(upgrade&&!project&&t.b!=='barracks')h+=`<div class="sec"><button class="opt act main" data-act="upgrade" ${P.gold>=upgrade.cost?'':'disabled'}><b>Upgrade to ${upgrade.b==='town'?'town':upgrade.b==='fort'?'stone fort':'level '+upgrade.level}<i>${upgrade.cost} gold</i></b><span>${upgrade.d}</span><em>${P.gold>=upgrade.cost?upgrade.time+' seasons':`Need ${upgrade.cost-P.gold} more gold`}</em></button></div>`;
-  if(!t.b&&!project){
-    const can=B=>P.gold>=B.cost,opts=Object.entries(BLD).filter(([,B])=>B.on.includes(t.t)).sort((a,b)=>can(b[1])-can(a[1]));
-    h+=`<div class="sec"><div class="lbl">Build on this land</div><div class="grid">`+opts.map(([k,B])=>`<button class="opt act" data-act="build" data-b="${k}" ${can(B)?'':'disabled'}><b>${B.n}<i>${B.cost} gold</i></b><span>${B.d}</span><em>${can(B)?`${BUILD_TIME[k]} season${BUILD_TIME[k]===1?'':'s'}${B.gold(sz,t,false)?` · earns ${Math.round(B.gold(sz,t,false))} a season`:''}`:`Need ${B.cost-P.gold} more gold`}</em></button>`).join('')+`</div></div>`;
-    if(BLD.barracks.on.includes(t.t))h+=dragoonAccessHtml(p)}
-  if(!t.road&&!project)h+=`<div class="sec"><button class="opt act" data-act="road" ${P.gold>=20?'':'disabled'}><b>Road<i>20 gold</i></b><span>Two neighbouring provinces with roads halve the march between them. Shares land with buildings.</span><em>1 season</em></button></div>`;
-  if(t.b&&BLD[t.b]&&!project)h+=`<div class="row"><button class="btn sm red" data-act="demolish">${UI.confirm==='demo'?'Tap again to demolish':'Demolish '+BLD[t.b].n.toLowerCase()}</button></div>`;
+  const P=S.fac[0],t=T(p),L=bldsOf(t),busy=projectAt(p),ups=upgradesOf(p),room=LAND_ROOM-L.length;let h=constructionHtml(p);
+  const need=c=>P.gold<c?`Need ${c-P.gold} more gold`:'';
+  const have=[...(t.b==='village'?[{b:'village',n:'Village'}]:[]),...L.map(x=>({...x,n:BLD[x.b].n}))];
+  if(have.length)h+=`<div class="sec"><div class="lbl">Buildings ${L.length} of ${LAND_ROOM}</div>${have.map(x=>{const u=ups.find(u=>u.from===x.b),miss=u&&need(u.cost);
+    return`<div class="own">${thumb(x.b)}<div><b>${x.n}${x.level>1?' · level 2':''}</b><div class="fine">${u?`${u.b==='town'?'Town':u.b==='fort'?'Stone fort':'Level 2'}: ${u.d}`:x.level>1?LEVEL2[x.b]:BLD[x.b].d}</div></div>${u&&!busy?`<button class="btn sm brass" data-act="upgrade" data-b="${x.b}" ${miss?'disabled':''}>${miss||`Upgrade · ${u.cost} gold`}</button>`:''}</div>`}).join('')}</div>`;
+  if(!busy){
+    const tiles=Object.keys(BLD).filter(b=>canBuild(p,b)).map(b=>({b,n:BLD[b].n,d:BLD[b].d,cost:buildCost(0,p,b),time:BUILD_TIME[b],act:`data-act="build" data-b="${b}"`}));
+    if(!t.road)tiles.push({b:'road',n:'Road',d:'Faster marching',cost:20,time:1,act:'data-act="road"'});
+    tiles.sort((a,b)=>!!need(a.cost)-!!need(b.cost));
+    if(tiles.length)h+=`<div class="sec"><div class="lbl">${room>0?`Build · room for ${room} more`:'Build'}</div><div class="grid tiles">${tiles.map(x=>{const miss=need(x.cost);return`<button class="opt tile" ${x.act} ${miss?'disabled':''}>${thumb(x.b)}<b>${x.n}</b><em>${miss||`${x.cost} gold · ${x.time} season${x.time===1?'':'s'}`}</em><span>${x.d}</span></button>`}).join('')}</div></div>`;
+    if(L.length)h+=`<details><summary>Tear down</summary><div class="row">${L.map(x=>`<button class="btn sm red" data-act="demolish" data-b="${x.b}">${UI.confirm==='demo'+x.b?'Tap again: ':''}${BLD[x.b].n}</button>`).join('')}</div></details>`;
+  }
   return h;
 }
-function landNotes(p){
-  const t=T(p),c=cityAt(p),n=[];
-  if(t.t==='water')return'<p>Armies cannot cross open water.</p>';
-  if(t.b&&BLD[t.b])n.push(`${BLD[t.b].n}, level ${t.level||1}: ${BLD[t.b].d}.`);
-  if(t.b==='capital')n.push('Seat of the crown. If it falls, a crown with land left has one three-season chance to retake it.');
-  if(t.b==='village')n.push('A village brings people and faster growth. It can grow into a town.');
-  if(t.b==='town')n.push('A town raises militia and infantry.');
-  if(t.b==='city'&&t.o!=null)n.push('A conquered city state.');if(c&&t.o==null)n.push(mindOf(c).d);
-  if(t.b==='church'&&(t.level||1)>1)n.push('Expanded church.');
-  if(t.r)n.push('Marching over the river ends an army’s move. Farms here earn 2 more.');
-  if(t.road)n.push('Moving between connected roads costs half a move. Battles and rivers end movement.');
-  if(season()===3&&t.b==='farm')n.push('In winter farms earn half.');
-  n.push(`${SIZEN[G.size[p]]} ${TER[t.t].n.toLowerCase()}.`);
-  return n.map(x=>`<p>${x}</p>`).join('');
-}
 function tilePanel(){
-  if(S.sel==null){const L=readyArmies();return`<h3>Your orders</h3><p>${L.length?`${L.length} arm${L.length===1?'y':'ies'} can still march this season.`:'Every army has marched. End the season when you are ready.'} Tap a province to build or train there.</p><div class="row">${nextArmyHtml(null)}</div>${dragoonAccessHtml()}`}
-  const p=S.sel,t=T(p),a=armyAt(p),c=cityAt(p),mine=t.o===0,free=t.o==null;
-  const own=t.t==='water'?'Lake':free?(c?mindOf(c).n:'Unclaimed'):S.fac[t.o].name,col=free?(c?CITYNAT.col:'#8d8468'):NF(t.o).col;
-  const kind=t.b==='capital'?'Capital':t.b==='city'?'City state':t.b==='village'?'Village':t.b==='town'?'Town':t.b&&BLD[t.b]?BLD[t.b].n:t.t==='water'?'Water':`${SIZEN[G.size[p]]} ${TER[t.t].n.toLowerCase()}`;
-  let h=`<div class="tcard"><div class="thead"><span class="sw" style="background:${t.t==='water'?'#5f87a0':col}"></span><div><h3>${placeName(p)}</h3><div class="fine">${kind}${t.b&&BLD[t.b]?` · level ${t.level||1}`:''}${t.b&&t.t!=='water'?` · ${TER[t.t].n.toLowerCase()}`:''}</div></div><span class="pill owner">${esc(own)}</span></div>
-    <div class="facts">${provinceFacts(p).map(([k,v])=>`<span class="fact"><small>${k}</small><b>${v}</b></span>`).join('')}</div></div>`;
-  if(S.fac[0].recovery?.refuge===p)h+=`<p class="note">Temporary court: +8 gold, room for 12 people, and capital recruitment while recovery lasts.</p>`;
-  if(t.fallenCapital!=null)h+=`<p class="note">Former capital of ${fname(t.fallenCapital)}. It is now an occupied town.</p>`;
+  if(S.sel==null){const L=readyArmies();return`<div class="row" style="justify-content:space-between"><b>${L.length?`${L.length} arm${L.length===1?'y':'ies'} ready to march`:'All armies have marched'}</b>${nextArmyHtml(null)}</div>${goalLineHtml()}${recruitmentHtml()}${constructionHtml()}`}
+  const p=S.sel,t=T(p),a=armyAt(p),c=cityAt(p),mine=t.o===0,free=t.o==null,water=t.t==='water';
+  const own=water?'':free?(c?mindOf(c).n:'Unclaimed'):S.fac[t.o].name,col=water?'#5f87a0':free?(c?CITYNAT.col:'#8d8468'):NF(t.o).col;
+  const kind={capital:'Capital',city:'City state',village:'Village',town:t.fallenCapital!=null?`Fallen capital of ${fname(t.fallenCapital)}`:'Town'}[t.b]||(water?'Water':`${SIZEN[G.size[p]]} ${TER[t.t].n.toLowerCase()}`);
+  let h=`<div class="tcard"><div class="thead"><span class="sw" style="background:${col}"></span><div><h3>${placeName(p)}</h3><div class="fine">${[own&&`<b>${esc(own)}</b>`,kind].filter(Boolean).join(' · ')}</div></div><button class="btn xbtn" data-act="mapdeselect" aria-label="Unselect ${esc(placeName(p))}">×</button></div>
+    ${water?'':`<div class="facts">${provinceFacts(p).map(([k,v])=>`<span class="fact"><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}</div>`;
+  if(S.fac[0].recovery?.refuge===p)h+='<div class="fine">Your court shelters here.</div>';
   if(mine){
     const training=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,tabs=[];
-    if(a)tabs.push(['army',a.f===0?'Army':'Enemy army',a.f===0?armyCardHtml(a,p):intelligenceHtml(a)]);
+    if(a)tabs.push(['army',a.f===0?'Army':'Enemy',a.f===0?armyCardHtml(a,p):`<b>${esc(a.name)}</b>${intelligenceHtml(a)}`]);
     const tr=trainHtml(p,a);if(tr)tabs.push(['train','Train'+(training?` (${training})`:''),tr]);
-    const bu=buildHtml(p);if(bu)tabs.push(['build',projectAt(p)?'Building…':t.b?'Improve':'Build',bu]);
-    tabs.push(['about','About',landNotes(p)]);
-    if(UI.cardFor!==p){UI.cardFor=p;UI.card=null}
-    const auto=a&&(a.f!==0||a.mv>0)?'army':!t.b&&t.t!=='water'?'build':tr?'train':'build',cur=tabs.some(x=>x[0]===UI.card)?UI.card:tabs.some(x=>x[0]===auto)?auto:tabs[0][0];
-    h+=`<div class="seg" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-act="card" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('')}</div>${tabs.map(([k,,b])=>`<div class="segbody" role="tabpanel" ${k===cur?'':'hidden'}>${b}</div>`).join('')}`;
-    return h;
+    tabs.push(['build',projectAt(p)?'Building…':'Build',buildHtml(p)]);
+    if(UI.cardFor!==p){UI.cardFor=p;UI.card=UI.wantCard||null}UI.wantCard=null;
+    const auto=a&&(a.f!==0||a.mv>0)?'army':'build',cur=tabs.some(x=>x[0]===UI.card)?UI.card:auto;
+    return h+(tabs.length>1?`<div class="seg" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-act="card" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('')}</div>`:'')+tabs.map(([k,,b])=>`<div class="segbody" role="tabpanel" ${k===cur?'':'hidden'}>${b}</div>`).join('');
   }
   if(a?.f===0)h+=armyCardHtml(a,p);
-  if(c&&free)h+=`<p>${esc(cityMood(c))}</p>${c.war[0]?'':cityMeter(c)}<div class="row">${cityButtons(c,S.cities.indexOf(c))}</div>`;
+  if(c&&free)h+=`<div class="fine">${esc(cityMood(c))}</div>${c.war[0]?'':cityMeter(c)}<div class="row">${cityButtons(c,S.cities.indexOf(c))}</div>`;
   h+=territoryWarHtml(p);
-  if(free&&!c&&t.t!=='water'&&!a){const n=nearestArmy(p),d=n?hop(n.p,p):0;h+=`<p class="lead">Unclaimed. March an army here and end the season to claim it.</p>${n?`<div class="row"><button class="btn sm brass" data-act="site" data-p="${n.p}">Select nearest army · ${d} province${d===1?'':'s'} away</button></div>`:''}`}
-  else if(t.o!=null&&!a&&openWar(0,t.o)){const n=nearestArmy(p),d=n?hop(n.p,p):0;if(n)h+=`<div class="row"><button class="btn sm brass" data-act="site" data-p="${n.p}">Select nearest army · ${d} province${d===1?'':'s'} away</button></div>`}
+  const near=!a&&!water&&(free&&!c||t.o!=null&&openWar(0,t.o)||c?.war[0])?nearestArmy(p):null;
+  if(near)h+=`<div class="row"><button class="btn sm brass" data-act="site" data-p="${near.p}">Nearest army · ${hop(near.p,p)} away ›</button>${free&&!c?'<span class="fine">March in and end the season to claim it.</span>':''}</div>`;
   if(a&&a.f!==0)h+=`<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>${fname(a.f)}</span></div>${intelligenceHtml(a)}</div>`;
-  return h+`<details><summary>About this land</summary>${landNotes(p)}</details>`;
+  return h;
 }
 function realmPanel(){
   const P=S.fac[0],r=income(0),u=unitsOf(0),rt=routes().filter(x=>x.a===0||x.b===0);
-  const merc=S.merc?`<div class="sec"><div class="lbl">Mercenaries for hire</div><div class="msg"><p style="color:var(--ink)">${S.merc.n} squadrons of Russian hussars wait at the border until ${SEASONS[(S.merc.until-1)%4].toLowerCase()} ${1740+Math.floor((S.merc.until-1)/4)}. ${S.merc.price} gold each, then 1 gold each per season. They arrive at your capital and need no barracks or people. Unpaid, they ride away.</p>
+  const merc=S.merc?`<div class="sec"><div class="lbl">Mercenaries for hire</div><div class="msg"><p style="color:var(--ink)">${S.merc.n} squadrons of Russian hussars wait at the border until ${SEASONS[(S.merc.until-1)%4].toLowerCase()} ${1740+Math.floor((S.merc.until-1)/4)}. ${S.merc.price} gold each, then 1 gold each per season. They need no people. Unpaid, they leave.</p>
     <div class="row">${[1,2,S.merc.n].filter((n,i,a)=>n<=S.merc.n&&a.indexOf(n)===i).map(n=>`<button class="btn sm ${n===S.merc.n?'brass':''}" data-act="hire" data-n="${n}" ${P.gold>=n*S.merc.price?'':'disabled'}>Hire ${n} · ${n*S.merc.price} gold</button>`).join('')}</div></div></div>`:'';
-  return`<p class="note">Opening doctrine: ${OPENINGS[S.opening||'balanced'].n}. ${OPENINGS[S.opening||'balanced'].d}${S.diff==='easy'?' Cadet adds 60 starting gold.':''}</p>${dragoonAccessHtml()}${merc}${recruitmentHtml()}${constructionHtml()}${artilleryAccessHtml()}<div class="sec"><div class="lbl">Taxes</div><div class="row">${TAXN.map((n,i)=>`<button class="btn sm ${P.tax===i?'brass':''}" data-act="tax" data-v="${i}">${n}</button>`).join('')}</div>
-  <p>Higher taxes fill the treasury but cost popularity each season. Below 40 popularity the population stops growing. Below 15 provinces revolt.</p></div>
+  return`${merc}${recruitmentHtml()}${constructionHtml()}<div class="sec"><div class="lbl">Taxes</div><div class="row">${TAXN.map((n,i)=>`<button class="btn sm ${P.tax===i?'brass':''}" data-act="tax" data-v="${i}">${n}</button>`).join('')}</div>
+  <p>Higher taxes cost popularity. Below 40 the people stop growing; below 15 lands revolt.</p></div>
   <div class="sec"><div class="lbl">Popularity ${P.popl}</div><div class="meter"><i style="width:${P.popl}%;background:${P.popl<30?'var(--danger)':P.popl<50?'var(--warn)':'var(--good)'}"></i></div></div>
   <div class="sec"><div class="lbl">Gold each season</div><div class="kv">
    <span>Land (${owned(0)} provinces, by terrain and size)</span><span>+${r.land}</span><span>Buildings, villages and towns</span><span>+${r.bld}</span>
    <span>Tax from ${P.pop} people</span><span>+${r.tax}</span><span>Trade roads</span><span>+${r.trade}</span>${r.vassals?`<span>From your protectorates</span><span>+${r.vassals}</span>`:''}${r.tithe?`<span>Paid to ${fname(lordOf(0))}, your protector</span><span>−${r.tithe}</span>`:''}${r.cities?`<span>Protected cities (${r.cities})</span><span>+${r.cities*3}</span>`:''}
-   <span>Soldiers' pay</span><span>−${r.wage}</span><span><b style="color:var(--ink)">Net</b></span><span><b>${r.gold>0?'+':''}${r.gold}</b></span></div>
-   ${season()===3?'<p>It is winter: farms earn half.</p>':''}</div>
-  <div class="sec"><div class="lbl">Trade roads</div>${rt.length?`<div class="kv">${rt.map(x=>`<span>To ${x.city!=null?cityAt(x.city).name:fname(x.a===0?x.b:x.a)} (${x.path.length} provinces)</span><span class="${x.blocked?'neg':''}">${x.blocked?'Raided':'Open'}</span>`).join('')}</div>`:'<p>No trade pacts yet. Propose one on the Diplomacy tab. Each open road pays gold every season, more with markets and longer roads. Enemy armies on the road stop the caravans.</p>'}</div>
+   <span>Soldiers' pay</span><span>−${r.wage}</span><span><b style="color:var(--ink)">Net</b></span><span><b>${r.gold>0?'+':''}${r.gold}</b></span></div></div>
+  <div class="sec"><div class="lbl">Trade roads</div>${rt.length?`<div class="kv">${rt.map(x=>`<span>To ${x.city!=null?cityAt(x.city).name:fname(x.a===0?x.b:x.a)} (${x.path.length} provinces)</span><span class="${x.blocked?'neg':''}">${x.blocked?'Raided':'Open'}</span>`).join('')}</div>`:'<p>No trade yet. Offer it in Diplomacy.</p>'}</div>
   <div class="sec"><div class="lbl">The realm</div><div class="kv"><span>Provinces</span><span>${owned(0)}</span>${UT.map(k=>`<span>${UNIT[k].n}</span><span>${u[k]}</span>`).join('')}<span>Army strength</span><span>${Math.round(armyPower(0))}</span></div></div>`;
 }
 function relWord(s){return s<-50?'Hostile':s<-15?'Cold':s<15?'Wary':s<45?'Cordial':'Friendly'}
@@ -4566,10 +4698,11 @@ function goalHtml(){
   const show=k==='total'?lead.filter(x=>x.F.id===0):lead.filter((x,i)=>i<3||x.F.id===0);
   return `<div class="sec goal"><div class="lbl">How to win · ${D.n}</div><p>${D.d}</p>${show.map(({F,g})=>`<div class="row" style="justify-content:space-between"><b>${esc(F.name)}${F.id===0?' · You':''}</b><span>${g.text}${F.hold?` · held ${F.hold} of ${GOAL_HOLD} seasons`:''}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/g.need)}%;background:${NF(F.id).col}"></i></div>`).join('')}${lordOf(0)!=null?`<p class="note">Your land counts for ${esc(fname(lordOf(0)))}. Revolt to win the campaign yourself.</p>`:''}</div>`;
 }
+function goalLineHtml(){const k=goalKey(),g=goalProgress(0),need=g.need||1;return `<div class="sec goal"><div class="row" style="justify-content:space-between"><span class="fine">Goal: ${GOALS[k].n}</span><span class="fine">${g.text}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/need)}%;background:var(--brass)"></i></div></div>`}
 function powerRankingHtml(){
   const ranks=S.fac.filter(F=>F.alive).map(F=>({f:F.id,name:F.name,land:owned(F.id),power:F.id===0?Math.round(armyPower(0)):Math.max(0,Math.round(armyPower(F.id)/10)*10)})).sort((a,b)=>b.power-a.power||a.f-b.f);
   const max=Math.max(1,...ranks.map(r=>r.power));
-  return `<details class="power-ranking sec" open><summary>Faction ranking & military power</summary><p>Your strength is exact. Rival strengths are rough estimates, rounded to 10. Send spies for exact army reports. Land shows provinces controlled.</p>${ranks.map((r,i)=>{const rank=ranks.findIndex(x=>x.power===r.power)+1;return `<div class="power-row"><div class="row"><b><span class="sw" style="background:${NF(r.f).col}"></span> ${rank}. ${esc(r.name)}${r.f===0?' · You':''}</b><span>${r.f===0?'':'≈'}${r.power} power · ${r.land} provinces</span></div><div class="meter" role="meter" aria-label="${esc(r.name)} military power${r.f===0?'':' estimate'}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${r.power}" aria-valuetext="${r.f===0?'':'Approximately '}${r.power} military power"><i style="width:${100*r.power/max}%;background:${NF(r.f).col}"></i></div></div>`}).join('')}<p class="note">Power reflects field armies and unit types. Fortifications, terrain, morale and tactics can change a battle’s outcome. Equal estimates share a rank.</p></details>`;
+  return `<details class="power-ranking sec" open><summary>Faction ranking & military power</summary>${ranks.map((r,i)=>{const rank=ranks.findIndex(x=>x.power===r.power)+1;return `<div class="power-row"><div class="row"><b><span class="sw" style="background:${NF(r.f).col}"></span> ${rank}. ${esc(r.name)}${r.f===0?' · You':''}</b><span>${r.f===0?'':'≈'}${r.power} power · ${r.land} provinces</span></div><div class="meter" role="meter" aria-label="${esc(r.name)} military power${r.f===0?'':' estimate'}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${r.power}" aria-valuetext="${r.f===0?'':'Approximately '}${r.power} military power"><i style="width:${100*r.power/max}%;background:${NF(r.f).col}"></i></div></div>`}).join('')}</details>`;
 }
 function diploPanel(){
   let h=`<div class="sec">${courtHtml(0,52,'your court')}</div>`;
@@ -4596,7 +4729,7 @@ function diploPanel(){
       <div class="row">${S.armies.filter(a=>a.f===f).map(a=>`<button class="btn sm" data-act="site" data-p="${a.p}">Scout ${esc(a.name)}</button>`).join('')}</div>${r.reasons?.length?`<p class="note">${r.reasons.map(esc).join('<br>')}</p>`:''}<div class="row">${b.join('')}</div></div>`;
   });
   h+=`<div class="sec" id="citylist"><div class="lbl">City states</div>${S.cities.map(cityCard).join('')}</div>`;
-  return h+`<p>You must be at war to march into another crown's land or a free city. A cease-fire halts a war for 4 or 8 seasons; make peace before it runs out or the war resumes. Breaking a treaty angers everyone, gives the other side one season of warning, and is remembered in future campaigns.</p>`;
+  return h;
 }
 function peaceGoldLimit(f){const F=S.fac[f];return Math.max(0,Math.min(F.gold,Math.floor(F.gold*.35+Math.max(0,facPower(0)-facPower(f))*2)))}
 function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!S.fac[m.from]?.alive||!atWar(0,m.from)||!Number.isInteger(amount)||amount<=0)return false;
@@ -4604,7 +4737,7 @@ function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!
  S.fac[f].gold-=amount;S.fac[0].gold+=amount;S.inbox.splice(i,1);makePeace(0,f);log(`${fname(f)} pays you ${amount} gold in reparations for peace.`,true);checkOver();save();return true;
 }
 function msgHtml(m,i){const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
- return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">Reject</button></div>${m.type==='peace'&&!m.gold?`<p>Ask for a payment to end the war. A defeated or wealthy rival can afford more; refused terms leave this offer open.</p><div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
+ return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">Reject</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
 }
 function councilNotes(){
   const n=[],pm=playerMix(),top=UT.reduce((b,t)=>pm[t]>pm[b]?t:b,'inf');
@@ -4626,7 +4759,7 @@ function councilPanel(){
   <div class="sec"><div class="lbl">Doctrine record</div><div class="kv">${rows}</div></div>
   <div class="sec"><div class="lbl">Campaigns remembered</div><div class="kv"><span>Played</span><span>${M.games}</span><span>Your victories</span><span>${M.playerWins}</span><span>Rival victories</span><span>${M.aiWins}</span></div></div></details>`;
 }
-function logPanel(){return historyPanel()+(S.battleReports||[]).map(r=>`<details><summary>${esc(r.title)} · battle explanation</summary>${r.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</details>`).join('')+`<div class="log">${S.log.map(l=>`<div><small>${SEASONS[(l.t-1)%4].slice(0,3)} ${1740+Math.floor((l.t-1)/4)}</small>${l.m}</div>`).join('')}</div>`}
+function logPanel(){return `<div class="log">${S.log.map(l=>`<div class="${l.t>=S.turn-1?'now':''}"><small>${SEASONS[(l.t-1)%4].slice(0,3)} ${1740+Math.floor((l.t-1)/4)}</small>${l.m}</div>`).join('')}</div>`+historyPanel()+(S.battleReports||[]).map(r=>`<details><summary>${esc(r.title)} · battle explanation</summary>${r.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</details>`).join('')}
 
 /* ============ home screen ============ */
 const HOME_PAINTING=typeof Image==='undefined'?null:new Image();
@@ -4706,25 +4839,25 @@ function showReport(){
   if(UI.headless)return;
   S.inbox=S.inbox.filter(validEnvoy);
   if(S.over){openModal(`<h2>${S.over.win?'Victory':'Defeat'}</h2><p>${S.over.why}</p><div class="lbl">Your rivals will remember</div><ul>${councilNotes().map(t=>`<li>${t}</li>`).join('')}</ul><button class="btn brass" data-act="new">Begin a new campaign</button><button class="btn" data-act="close">Look at the map</button>`);return}
-  if(!S.report.length&&!S.inbox.length){closeModal();return}
-  openModal(`<h2>${dateStr()}</h2>${S.report.length?`<ul>${S.report.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}${S.inbox.length?'<p style="color:var(--muted);font-size:13px">Answer every envoy before the season can end.</p>':''}<button class="btn brass" data-act="close">To your orders</button>`);
+  if(!S.inbox.length){closeModal();return}
+  openModal(`<h2>Letters</h2>${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}<button class="btn" data-act="close">Later</button>`);
+}
+// The season's news passes over the map by itself. A tap opens the Chronicle.
+let newsT=0;
+function showNews(){
+  if(UI.headless)return;const n=$('news'),me=S.fac[0].name,L=[...S.report].sort((a,b)=>b.includes(me)-a.includes(me));
+  clearTimeout(newsT);if(!L.length){n.hidden=true;return}UI.unread=true;
+  n.innerHTML=`${L.slice(0,2).map(m=>`<span>${m}</span>`).join('')}${L.length>2?`<small>${L.length-2} more in the Chronicle ›</small>`:''}`;n.hidden=false;newsT=setTimeout(()=>n.hidden=true,8000);render();
 }
 function helpHtml(){return`<h2>How to play</h2><ul>
-<li>Pick one of six crowns. Each tap on <b>End season</b> is one turn. There is no time limit; the campaign goes on until a crown reaches the goal you chose. Every campaign draws a new map.</li>
-<li><b>Money and people.</b> Every province pays gold by its terrain and size. Buildings, villages and towns pay more. People are needed to raise troops; houses, villages and towns give them room to grow.</li>
-<li><b>Villages and free cities</b> are neutral. Claim villages by marching in, then grow them into towns. </li>
-<li><b>City states</b> think for themselves. Each has its own character, treasury and guard. They trade, ask for protection, pay you to fight their enemies and found a City League in which all defend each other. Friendly cities report enemy armies and lend you troops. They remember every attack. Open Talks and favours to deal with one, or declare war and storm its walls.</li>
-<li><b>Armies</b> march one province at a time; horse alone marches two. Connected built roads halve movement cost (two provinces for infantry, four for cavalry). Battles end movement. Before committing, cancel your attack or retreat a defending army to empty friendly neighbouring land; withdrawal surrenders the province and its garrison. Entering a river ends the move. Select foreign territory and use Declare war in Orders before attacking it. Appoint named generals to lead your armies.</li>
-<li><b>Battles are live.</b> Tap a unit to command it alone, tap an enemy to attack it, or choose Move to… then tap a destination. Dragging a unit also moves it. Tap empty ground to clear selection. Face toward… halts infantry and turns their ranks; the gold arrow shows the front. Turning takes time and stops firing. A new combat order releases a manually held facing. Forest groves and the raised hill give cover to either side while occupied. Supporting troops outside a small fort receive no wall protection. Form line and March column let troops dress their ranks to the drums. Fix bayonets takes three seconds before you charge or hold a steady line against frontal cavalry. Fire when ready holds position and fires at clear targets in range once the line has formed and reloaded. Hit enemies from the flank for ×1.5 effect or the rear for ×2; positioning determines the bonus. Tired men fight worse; let them rest. When defending fortifications, Garrison walls sends infantry to intact wall sections to face outward and hold. New orders release them. When attacking, select guns, choose Target wall point… and click a numbered intact section to open a breach there. Guns hold fire after that section falls; choose another point or a new order to continue. Field guns break timber sections in 3 direct hits and stone sections in 9; howitzers need 2 and 3 respectively. Howitzers must unlimber before they fire. Use Target key personnel to aim at a drummer, sergeant, or general. Aimed muskets trade 25% hit chance for priority on that person; range and cover still apply. A fallen sergeant costs 8 morale and slows reloads 15%. Lose officers, colours and drummers, and men waver and break.</li>
-<li><b>Construction.</b> Buildings take 1–3 seasons and cost gold up front. Upgrade barracks to level 2 for dragoons; a basic foundry casts field guns and level 2 adds howitzers. Economic upgrades improve output. One building, upgrade or road project can run in each province. Progress bars appear in Orders and Realm; capture destroys unfinished projects.</li>
-<li><b>Spies.</b> Select a foreign army, or Scout in Diplomacy. Pay 20 gold for a 75% chance of a strength report. Capture loses the payment and 15 relations. Reports are dated snapshots, marked outdated after two seasons. One mission per army each season.</li>
-<li><b>Recruitment.</b> Militia are raised from houses and settlements, not barracks, for 3 gold, 1 person and 2 popularity. Militia take 1 season, line infantry 2, dragoons and field guns 3, howitzers 4. Training runs in parallel and is listed in Orders and Realm. Paid troops join at their training province; losing it loses the recruits. Hired hussars arrive immediately.</li>
-<li><b>Winning.</b> You choose the goal before the campaign: half the land, three capitals, or total annihilation. Land and capitals must be held for 4 seasons. Rivals can win too, and they join forces against a crown that grows too strong.</li>
-<li><b>Talks.</b> Put gold, border land and a treaty on the table. The other court tells you at once if it would sign, or how much more it wants.</li>
-<li><b>Protectorates.</b> A beaten crown can surrender to a stronger one. It keeps its land and army, pays a quarter of its income and follows its protector to war, who must defend it. You can surrender too, and revolt later. The protector may attack its protectorate again.</li>
-<li><b>Diplomacy.</b> Improve relations with an envoy: 10 gold for up to +10 once each season per crown or city. Repeated envoys and gifts do less, and bought friendship fades. Independent cities open trade at 20 goodwill, paying 2–6 gold each season along an open road.  Non-aggression pacts, cease-fires, peace, alliances, trade pacts with caravan roads, gifts and tribute.</li>
-<li><b>Russian hussars</b> sometimes offer to fight for gold. Look for them on the Realm tab.</li>
-<li><b>Rivals learn and evolve.</b> See the Council tab.</li></ul>
+<li><b>Goal.</b> Reach the goal you chose before a rival does. Each <b>End season</b> is one turn.</li>
+<li><b>March.</b> Tap an army, then a dashed land. Red means battle. Stay a season to claim empty land.</li>
+<li><b>Build.</b> Three buildings fit in every land; each extra one costs more. Farms feed people, sawmills make building cheaper, mines make troops cheaper, markets earn the most gold.</li>
+<li><b>Troops.</b> Barracks train infantry, and dragoons at level 2. A foundry casts guns, and howitzers at level 2.</li>
+<li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. Tired men fight worse.</li>
+<li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
+<li><b>City states.</b> Befriend them for trade, troops and news, or storm their walls.</li>
+<li><b>Protectorates.</b> A beaten crown can surrender, pay a quarter of its income, and revolt later. So can you.</li></ul>
 <button class="btn brass" data-act="close">To the field</button>`}
 function settingsHtml(){return`<h2>Settings</h2>
 <div class="lbl">Battles</div><div class="row">${[['all','Watch every battle'],['mine','Only my attacks'],['off','Resolve instantly']].map(([k,n])=>`<button class="btn sm ${PREFS.watch===k?'brass':''}" data-act="watch" data-v="${k}">${n}</button>`).join('')}</div>
@@ -4732,7 +4865,7 @@ function settingsHtml(){return`<h2>Settings</h2>
 <div class="lbl">Sound</div><div class="row"><button class="btn sm ${PREFS.sound?'brass':''}" data-act="sound" data-v="1">On</button><button class="btn sm ${PREFS.sound?'':'brass'}" data-act="sound" data-v="0">Off</button><button class="btn sm" data-act="sounddemo" ${PREFS.sound?'':'disabled'}>Hear effects</button></div>
 <label class="sound-level" for="musicvol"><span>Music</span><input id="musicvol" type="range" min="0" max="100" step="5" value="${PREFS.musicVol}" data-volume="musicVol"><output id="musicvolout">${PREFS.musicVol}%</output></label>
 <label class="sound-level" for="effectsvol"><span>Battle sounds</span><input id="effectsvol" type="range" min="0" max="100" step="5" value="${PREFS.effectsVol}" data-volume="effectsVol"><output id="effectsvolout">${PREFS.effectsVol}%</output></label>
-<div class="lbl">Contextual help</div><button class="btn sm" data-act="togglehelp">${PREFS.contextHelp===false?'Turn contextual help on':'Turn contextual help off'}</button>
+<div class="lbl">Tips while playing</div><button class="btn sm" data-act="togglehelp">${PREFS.contextHelp===true?'Turn tips off':'Turn tips on'}</button>
 <div class="lbl">Rival memory</div><div class="row"><button class="btn sm red" data-act="resetmem">${UI.confirm==='mem'?'Tap again to erase everything rivals have learned':'Erase rival memory'}</button></div>
 <button class="btn brass" data-act="close">Done</button>`}
 function chooser(){
@@ -4816,16 +4949,15 @@ document.addEventListener('click',async e=>{
     }    else if(act==='brally'){const g=v.B.general[v.ps];if(g?.alive&&v.B.t>=(v.rallyAt||0)){let n=0;for(const r of v.B.regs)if(r.side===v.ps&&r.type!=='gen'&&r.n&&Math.hypot(r.x-g.x,r.y-g.y)<150){r.mor=Math.min(100,r.mor+18);n++}v.rallyAt=v.B.t+25;battleInsight(v.B,`rally-${v.ps}-${Math.floor(v.B.t)}`,`${sideName(v.ps)} used Rally: ${n} nearby formations received up to 18 morale.`,2);v.B.fx.banner(`${n} nearby formations hear the rally`);SND.bugle()}else v.B.fx.banner(g?.alive?`Rally ready in ${Math.ceil(v.rallyAt-v.B.t)} seconds`:'A living commander is needed to rally troops');renderBattleUI(v)}
     else if(act==='bwallpoint'){v.wallAimMode=!v.wallAimMode;v.moveMode=false;v.faceMode=false;renderBattleUI(v)}
     else if(act==='bwall'){const troops=selOf(v),candidates=troops.length?troops:v.B.regs.filter(r=>r.side===v.ps),posted=[];for(const r of candidates)if(garrisonWalls(v.B,r))posted.push(r);if(posted.length){v.sel=posted;v.moveMode=false;v.faceMode=false;SND.command()}v.B.fx.banner(posted.length?`${posted.length} formations ordered to garrison the walls`:'No intact wall positions available for these troops');renderBattleUI(v)}
-    else if(act==='bpersonnel'){v.wallAimMode=false;let count=0;for(const r of selOf(v)){if(d.v==='clear'){r.focusMan=null;r.forced=null;r.target=null;r.retarget=0;count++}else if(orderPersonnel(v.B,r,d.v))count++}v.moveMode=false;v.faceMode=false;v.B.fx.banner(d.v==='clear'?'Normal formation targeting':count?`${count} formation${count===1?'':'s'} targeting ${PERSONNEL[d.v].toLowerCase()}`:'No living target available');SND.command();renderBattleUI(v)}
-    else if(act==='bfix'){let changed=false;for(const r of selOf(v))changed=fixBayonets(v.B,r)||changed;v.moveMode=false;if(changed)SND.command();renderBattleUI(v)}
-    else if(act==='bdrum'){for(const r of selOf(v))drumRally(v.B,r);SND.rallyDrum();renderBattleUI(v)}
-    else if(act==='bface'){v.wallAimMode=false;v.faceMode=!v.faceMode;v.moveMode=false;renderBattleUI(v)}
-    else if(act==='bmove'){v.wallAimMode=false;v.faceMode=false;v.moveMode=!v.moveMode;renderBattleUI(v)}
-    else if(act==='bform'){for(const r of selOf(v))if(isFoot(r.type))orderFormation(r,d.v);v.moveMode=false;v.B.fx.banner(`Formation: ${d.v}. Current orders continue.`);SND.command();renderBattleUI(v)}
+    else if(act==='bpersonnel'){v.wallAimMode=false;let count=0;const troops=troopsOf(v);if(d.again&&troops.length&&troops.every(r=>personnelTarget(r)?.role===d.v))d.v=d.again;for(const r of troops){if(d.v==='clear'){r.focusMan=null;r.forced=null;r.target=null;r.retarget=0;count++}else if(orderPersonnel(v.B,r,d.v))count++}v.moveMode=false;v.faceMode=false;v.B.fx.banner(d.v==='clear'?'Normal formation targeting':count?`${count} formation${count===1?'':'s'} targeting ${PERSONNEL[d.v].toLowerCase()}`:'No living target available');SND.command();renderBattleUI(v)}
+    else if(act==='bfix'){let changed=false;for(const r of troopsOf(v))changed=fixBayonets(v.B,r)||changed;v.moveMode=false;if(changed)SND.command();renderBattleUI(v)}
+    else if(act==='bdrum'){for(const r of troopsOf(v))drumRally(v.B,r);SND.rallyDrum();renderBattleUI(v)}
+    else if(act==='bface'){v.wallAimMode=false;v.faceMode=!v.faceMode;if(v.faceMode){v.sel=troopsOf(v).filter(r=>isFoot(r.type));v.more=false}v.moveMode=false;renderBattleUI(v)}
+    else if(act==='bmove'){v.wallAimMode=false;v.faceMode=false;v.moveMode=!v.moveMode;if(v.moveMode){v.sel=troopsOf(v);v.more=false;v.B.fx.banner('Tap the place to go to')}renderBattleUI(v)}
+    else if(act==='bform'){const foot=troopsOf(v).filter(r=>isFoot(r.type));if(d.again&&foot.every(r=>(r.formOrder||'auto')===d.v))d.v=d.again;for(const r of foot)orderFormation(r,d.v);v.moveMode=false;v.B.fx.banner(`Formation: ${d.v}. Current orders continue.`);SND.command();renderBattleUI(v)}
     else if(act==='ball'){if(d.v==='retreat'){if(UI.confirmRetreat!==v.B||v.B.t-(UI.confirmRetreatT||0)>4){UI.confirmRetreat=v.B;UI.confirmRetreatT=v.B.t;v.B.fx.banner('Tap Retreat again to leave the field');return}v.paused=false;rout(v.B,v.ps,`${sideName(v.ps)} withdrew on your retreat order.`)}else armyOrder(v,d.v);renderBattleUI(v)}
     else if(act==='bvolley'){const n=massVolley(v.B,v.ps);v.B.fx.banner(n?`${n} battalion${n===1?'':'s'}: present… FIRE!`:'No line is loaded and in range yet');if(n)SND.command();renderBattleUI(v)}
     else if(act==='bmore'){v.more=!v.more;renderBattleUI(v)}
-    else if(act==='barmy'){v.wallAimMode=false;v.armyOrders=!v.armyOrders;v.sel=[];renderBattleUI(v)}
     else if(act==='bclear'){v.wallAimMode=false;for(const r of selOf(v)){leaveWallPost(r);r.wallTarget=null;r.ord=null;r.forced=null;r.focusMan=null;r.goal=null}renderBattleUI(v)}
     else if(act==='bdesel'){v.wallAimMode=false;v.faceMode=false;v.sel=[];v.moveMode=false;renderBattleUI(v)}
     else if(act==='bselg'){v.wallAimMode=false;v.faceMode=false;v.moveMode=false;{const pick=v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken&&(d.g==='all'||grp(r.type)===d.g)),same=pick.length&&pick.length===v.sel.length&&pick.every(r=>v.sel.includes(r));v.sel=same?[]:pick}renderBattleUI(v);$('bctl').scrollTop=0}
@@ -4840,25 +4972,27 @@ document.addEventListener('click',async e=>{
     else if(act==='bdone'&&v.result){v.closed=true;$('battle').hidden=true;syncOverlayFocus();BV=null;$('endbtn')?.focus?.();SND.music(true,false);v.resolve(v.result)}
     return;
   }
-  if(act!=='resetmem'&&act!=='demolish'&&act!=='cwar'&&act!=='disband'&&!(act==='dip'&&['war','surrender','release'].includes(d.op)))UI.confirm=null;
+  if(act!=='resetmem'&&act!=='endturn'&&act!=='demolish'&&act!=='cwar'&&act!=='disband'&&!(act==='dip'&&['war','surrender','release'].includes(d.op)))UI.confirm=null;
   switch(act){
     case'tipdone':(S.tips||(S.tips={}))[d.tip]=true;save();render();break;
-    case'togglehelp':PREFS.contextHelp=PREFS.contextHelp===false;S.tips={};store(PKEY,PREFS);save();openModal(settingsHtml());break;
+    case'togglehelp':PREFS.contextHelp=PREFS.contextHelp!==true;S.tips={};store(PKEY,PREFS);save();openModal(settingsHtml());break;
     case'recoverymap':if(S.fac[0].recovery){S.sel=S.fac[0].recovery.p;UI.tab='tile';render();const p=G.c[S.sel],w=$('mapwrap');w.scrollLeft=p[0]*ts-w.clientWidth/2;w.scrollTop=p[1]*ts-w.clientHeight/2}break;
-    case'tab':UI.tab=d.t;render();break;
+    case'tab':UI.tab=d.t;if(d.t==='log')UI.unread=false;render();break;
+    case'mail':showReport();break;
+    case'news':$('news').hidden=true;UI.tab='log';UI.unread=false;render();$('panel').scrollTop=0;break;
     case'endturn':endTurn();break;
     case'mapdeselect':deselectMapArmy();break;
     case'half':UI.half=!UI.half;render();break;
-    case'zoom':UI.zoom=UI.zoom>1?1:1.8;sizeMap();draw();{const a=S.sel!=null?G.c[S.sel]:null;if(a&&UI.zoom>1){const w=$('mapwrap');w.scrollLeft=a[0]*ts-w.clientWidth/2;w.scrollTop=a[1]*ts-w.clientHeight/2}}break;
-    case'build':if(build(0,S.sel,d.b)){toast('Construction started. Progress appears in Orders and Realm.');save();render()}break;
-    case'upgrade':if(upgradeBuilding(0,S.sel)){toast('Building upgrade started.');save();render()}break;
-    case'road':if(buildRoad(0,S.sel)){toast('Road construction started.');save();render()}break;
-    case'site':S.sel=+d.p;UI.tab='tile';render();$('panel').scrollTop=0;break;
-    case'spy':{const a=S.armies.find(a=>a.id===+d.a),result=spyArmy(a);if(result)toast(result==='caught'?'Spy captured: 20 gold lost, relations −15.':'Spy report received. Counts reflect this season’s mission.');save();render();break}
+    case'zoom':{const z=UI.zoom>1?1:1.8,q=$('mapwrap').getBoundingClientRect();zoomMap(z,q.left+q.width/2,q.top+q.height/2);if(z>1&&S.sel!=null)centreMap();break}
+    case'build':if(build(0,S.sel,d.b)){save();render()}break;
+    case'upgrade':if(upgradeBuilding(0,S.sel,d.b||null)){save();render()}break;
+    case'road':if(buildRoad(0,S.sel)){save();render()}break;
+    case'site':S.sel=+d.p;UI.tab='tile';UI.cardFor=null;UI.wantCard=d.card||null;render();$('panel').scrollTop=0;if(cardTall()||UI.zoom>1)centreMap();break;
+    case'spy':{const a=S.armies.find(a=>a.id===+d.a),result=spyArmy(a);if(result)toast(result==='caught'?'Spy captured: 20 gold lost, relations −15.':'Your spy is back with a report.');save();render();break}
     case'town':if(upgradeTown(0,S.sel)){toast(`Town construction started at ${placeName(S.sel)}.`);save();render()}break;
     case'appoint':{const a=armyAt(S.sel);const n=a&&appointGeneral(0,a);if(n)toast(`General ${n} takes command.`);save();render();break}
-    case'demolish':if(UI.confirm!=='demo'){UI.confirm='demo';render();break}UI.confirm=null;if(T(S.sel)?.o!==0||projectAt(S.sel))break;T(S.sel).b=null;delete T(S.sel).level;save();render();break;
-    case'recruit':if(recruit(0,S.sel,d.u)){toast(`${UNIT[d.u].n} begin training: ${TRAINING[d.u]} season${TRAINING[d.u]===1?'':'s'}.`);save();render()}break;
+    case'demolish':if(UI.confirm!=='demo'+d.b){UI.confirm='demo'+d.b;render();break}UI.confirm=null;if(T(S.sel)?.o!==0||projectAt(S.sel)||!lvlB(T(S.sel),d.b))break;dropB(T(S.sel),d.b);save();render();break;
+    case'recruit':if(recruit(0,S.sel,d.u)){save();render()}break;
     case'hire':{const n=hireHussars(0,+d.n);if(n)toast(`${n} squadrons of hussars ride to your capital.`);save();render();break}
     case'tax':S.fac[0].tax=+d.v;save();render();break;
     case'dip':diplo(d.op,+d.f);break;
@@ -4879,10 +5013,10 @@ document.addEventListener('click',async e=>{
     case'ctrade':if(cityTrade(0,S.cities[+d.c]))toast('Trade road opened. See income in Realm.');save();render();break;
     case'ctradeend':endCityTrade(0,S.cities[+d.c]);save();render();break;
     case'cwar':{const c=S.cities[+d.c];if(UI.confirm!=='cwar'+d.c){UI.confirm='cwar'+d.c;render();break}UI.confirm=null;if(cityWar(0,c))toast(c.league&&leagueOf(c).length>1?`You are at war with ${c.name} and the whole City League.`:`You are at war with ${c.name}.`);save();render();break}
-    case'inbox':{const modalOpen=!$('modal').hidden,i=d.from!=null?S.inbox.findIndex(m=>m.from===+d.from&&m.type===d.type):+d.i;answer(i,d.yes==='1');render();if(modalOpen)showReport();break}
+    case'inbox':{const modalOpen=!$('modal').hidden,i=d.from!=null?S.inbox.findIndex(m=>m.from===+d.from&&m.type===d.type):+d.i;answer(i,d.yes==='1');render();if(modalOpen)showReport();if(!S.inbox.length&&d.yes==='1'&&S.log[0])toast(S.log[0].m.replace(/<[^>]*>/g,''));break}
     case'peacegold':{const modalOpen=!$('modal').hidden,i=S.inbox.findIndex(m=>m.from===+d.from&&m.type==='peace');if(demandPeaceGold(i,+d.amount))toast(`${d.amount} gold received. Peace signed.`);render();if(modalOpen)showReport();break}
     case'home':UI.confirm=null;save();showHome();break;
-    case'hcont':hideHome();sizeMap();render();if(S.inbox.length||S.over)showReport();break;
+    case'hcont':hideHome();sizeMap();render();if(S.over)showReport();break;
     case'settings':openModal(settingsHtml());break;
     case'watch':PREFS.watch=d.v;store(PKEY,PREFS);openModal(settingsHtml());break;
     case'bspeedpref':PREFS.speed=+d.v;store(PKEY,PREFS);openModal(settingsHtml());break;

@@ -63,12 +63,12 @@ Out of scope, by decision: sieges lasting several seasons, and naval or colonial
 
 One resource, **gold**, plus **people** (needed to recruit) and **popularity**.
 
-| Building | Cost | Where | Pays per season |
+| Building | Cost | Where | Purpose |
 |---|---|---|---|
-| Farm | 20 | plains | 3 + size, +2 by a river, half in winter |
-| Sawmill | 20 | forest | 2 + size |
-| Iron mine | 30 | hills | 3 + size |
-| Market | 45 | plains, hills | 3 + size, and boosts trade roads |
+| Farm | 20 | plains | feeds 3 people per level; 2 gold, +2 by a river |
+| Sawmill | 20 | forest | all building 10% cheaper per level, 30% at most; 1 gold |
+| Iron mine | 30 | hills | troops and guns 10% cheaper per level, 30% at most; 2 gold |
+| Market | 45 | plains, hills | the gold building: 3 + size, and boosts trade roads |
 | Houses | 20 | plains, forest | room for 6 people; raise civilian militia |
 | Church | 50 | plains, hills | +3 popularity |
 | Barracks | 55 | any land | line infantry; level 2 unlocks dragoons |
@@ -76,6 +76,9 @@ One resource, **gold**, plus **people** (needed to recruit) and **popularity**.
 | Wooden fort | 35 | any land | palisade + 1 gun, defence ×1.3 |
 | Stone star fort | 90 | any land | bastions + 2 guns, defence ×1.6 |
 | Capital | none | none | +8 gold, room for 12, walls + 3 militia + 1 gun |
+
+Every land holds up to three buildings, all different, beside its capital, village, town or city. Each further
+building in the same land costs one more time its price, and one project runs per land at a time.
 
 - **Taxes**: gold per person (0 / .3 / .55 / .85) and popularity per season (+4 / +2 / 0 / −5).
 - **Pay**: every unit costs pay each season (see §5).
@@ -510,3 +513,15 @@ Code: `game/cities.part.js`. Check: `node tools/city_state_check.js`.
 - **News**: a friendly city reports a rival's armies without being asked, and warns when that rival sees the player as easy prey.
 - **Losses last**: a repulsed attack still weakens the guard (`c.g`).
 - **Territory card** (`tilePanel`): name, owner and key facts first, then one block at a time (Army, Train, Build or Improve, About). Every option shows its price, and what is missing when it cannot be used. Foreign land shows talks, war and the nearest army. The Card/Map button gives the card more of a phone screen; short phones start that way, and sideways phones show map and card side by side.
+
+---
+
+## The simple map, several buildings and the orchestra, version 1.11.0 (29 December 2026)
+
+- **Buildings** (`bldsOf`, `lvlB`, `addB`, `canBuild`, `buildCost`): `t.b` is the settlement, the fort or the first building; `t.x` lists the others. Old saves have no `t.x` and load as they are. Rivals use the same rules.
+- **Purposes** (`BLD`, `saving`, `unitCost`): farm feeds, sawmill makes building cheaper, mine makes troops cheaper, market earns. Measured over 100 computer-only campaigns: treasuries and campaign length stay close to 1.10.0.
+- **Card** (`tilePanel`): pictures, short lines, tabs Army, Train and Build. A troop type that is missing shows only what it needs. The × button, Escape or a second tap on the land lets go of it. On small phones the map takes the room while nothing is selected (`mapFirst`).
+- **Nothing to confirm**: news shows on the map for a few seconds (`showNews`), letters wait behind a button (`#mail`, `showReport`). Ending the season with open letters needs a second tap; unanswered letters lapse.
+- **Pinch**: two fingers zoom the map (`zoomMap`) and the battle. The page itself never zooms.
+- **Battle orders for everyone** (`troopsOf`, `toolRow`): with nobody selected, the special orders reach the whole army from the main bar: hit drummers, general or sergeants, drum rally, bayonets, line, column, walls, move. The same button again takes a target or formation back.
+- **Music** (`ORCHESTRA`, `SCORES`, `note`): strings, flute, harpsichord, horn and timpani are computed on the device in about half a second on a computer, one voice at a time. The menu has an overture, peace has Petzold's minuet (about 1725) and a pastoral, war has a march, battles alternate two marches and grow with the fighting. All other pieces were written for this game.
