@@ -546,3 +546,11 @@ Checks: `node tools/city_fight_check.js` is new; `campaign_expansion_check.js` c
 ### Version 1.12.1
 
 A fort is one of the three buildings in every land: also beside a village or a town, and in the capital (`canBuild`, `fortIn`). Beside a village or town it gives the star fort and 2 guns; in the capital the city walls stay and get 2 more guns. A fort still takes one of the three places. Rivals do not build one in their capital.
+
+## The calm map, version 1.13.0 (30 December 2026)
+
+- **Detail follows the zoom** (`mapNear`, `draw`): from afar the map shows realms, capitals, free cities, towns, villages, forts and armies. Other buildings, roads, names and scaffolds appear when you zoom in. A land you tap always shows all of its buildings.
+- **Colours** (`MAP_LAND`): paper tones for the ground, one clear colour per realm, borders only between realms, and a bold border around your own.
+- **Armies** (`drawArmy`): yours show their number, with a bright edge while they can march. Rivals are plain flags without a question mark: bigger beside your lands, red-edged at war.
+- **Lines**: trade roads show on the Realm and Diplomacy tabs only; a raided road of yours always shows. Lands an army can reach light up, red means battle.
+- **Around the map**: a shorter date line, training and building folded into one line (`underWayHtml`), fewer facts on the land card.

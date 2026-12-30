@@ -1,7 +1,7 @@
 # Musket & Crown — developer handoff
 
 **Current project:** repository root (`isaac1310/Muskets`)  
-**Updated:** 30 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.11.0 and 1.12.0 sections at the end of `docs/DESIGN.md`)  
+**Updated:** 30 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.11.0, 1.12.0 and 1.13.0 sections at the end of `docs/DESIGN.md`)  
 **Purpose:** Carry the finished game changes into a new artifact without losing the artwork, battle behavior, sound, or offline build.
 
 ## Read this first
