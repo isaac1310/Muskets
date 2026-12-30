@@ -599,3 +599,9 @@ Check: `node tools/opinions_check.js`.
 ## Version 1.14.1: thinner smoke
 
 A shot gives a thick puff for about a second, then a light veil that clears in about 8 seconds instead of 14. Puffs that hang over the same ground share a limit (`SMOKE_VEIL`), so many units firing at once no longer hide the field.
+
+## Version 1.15.0: the fort on the map, a shorter Lands list
+
+- **Fort**: a land holds three buildings (`civilOf`, `LAND_ROOM`) and a fort on top of them. It no longer takes a place, and its price (70) no longer grows with the other buildings. Tapping a land of yours shows a fort button in the corner of the map (`showFortButton`); the building lists don't offer it.
+- **Lands**: two modes, Build and Train. Build lists only the lands with a free place and, inside, only what can still be built (`buildHtml(p,true)`). Lands where work goes on and full lands are folded below (`landfold`). The open land stays in place until another one is opened, and the tapped row stays under the finger.
+- **People**: everyone can be trained; the last two no longer have to stay (`recruit`). From 0 people come back while popularity is 40 or more. Rivals keep one person at home in peace and train everyone when at war or threatened.

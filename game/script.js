@@ -157,10 +157,11 @@ function recordEngagement(a,p,won,defended,died){
   if(died&&a.gen)generalRecord(a).status=`Fell at ${placeName(p)}`;
 }
 function serviceText(r){return`${r.battles} battles · ${r.wins} victories · ${r.retreats} retreats survived · ${r.defences} successful defences`}
-// A land holds up to three buildings beside its settlement. t.b is the settlement or the first building, t.x the others.
+// A land holds up to three buildings beside its settlement, and a fort on top of them. t.b is the settlement or the first building, t.x the others.
 const LAND_ROOM=3;
 const isWall=b=>b==='palisade'||b==='fort';
 function bldsOf(t){const x=t.x||[];return BLD[t.b]?[{b:t.b,level:t.level||1},...x]:x}
+const civilOf=t=>bldsOf(t).filter(x=>!isWall(x.b));
 function lvlB(t,b){return bldsOf(t).find(x=>x.b===b)?.level||0}
 function addB(t,b,level=1){
   if(!t.b||b==='fort'&&t.b==='palisade'){t.b=b;t.level=level}
@@ -169,10 +170,12 @@ function addB(t,b,level=1){
 }
 function dropB(t,b){if(t.b===b){const n=t.x?.shift();t.b=n?n.b:null;if(n)t.level=n.level;else delete t.level}else if(t.x)t.x=t.x.filter(x=>x.b!==b)}
 function canBuild(p,b){const t=T(p),B=BLD[b];if(!t||!B||!B.on.includes(t.t))return false;const L=bldsOf(t);
-  if(b==='fort'&&t.b==='palisade')return true; // stone replaces the wooden fort
-  return L.length<LAND_ROOM&&!L.some(x=>x.b===b||isWall(b)&&isWall(x.b))}
+  if(isWall(b))return !L.some(x=>isWall(x.b))||b==='fort'&&t.b==='palisade'; // stone replaces the wooden fort
+  return civilOf(t).length<LAND_ROOM&&!L.some(x=>x.b===b)}
+// Anything left to build here, apart from the fort.
+const canGrow=p=>Object.keys(BLD).some(b=>!isWall(b)&&canBuild(p,b));
 function saving(f,b){let n=0;for(const t of S.prov)if(t.o===f&&t.b)n+=lvlB(t,b);return Math.min(.3,n*.1)}
-function buildCost(f,p,b,cut=saving(f,'sawmill')){const t=T(p);return Math.ceil((b==='fort'&&t.b==='palisade'?40:BLD[b].cost*(1+bldsOf(t).length))*(1-cut))}
+function buildCost(f,p,b,cut=saving(f,'sawmill')){const t=T(p);return Math.ceil((b==='fort'&&t.b==='palisade'?40:isWall(b)?BLD[b].cost:BLD[b].cost*(1+civilOf(t).length))*(1-cut))}
 function unitCost(f,k){if(k==='mil'||k==='hus')return UNIT[k].cost;const p=perkOf(f);return Math.round(UNIT[k].cost*(1-saving(f,'mine'))*(p==='guns'&&(k==='art'||k==='how')||p==='levy'&&k==='inf'?.82:1))}
 function recruitHere(f,p,type){const t=T(p);if(!t||!UNIT[type])return false;
   const at=UNIT[type].at;return at.includes(t.b)||(t.x||[]).some(x=>at.includes(x.b))||(S.fac[f].recovery?.refuge===p&&at.includes('capital'))}
@@ -674,7 +677,7 @@ function lockedTroopsHtml(p=null){
   return `<div class="locks">${L.map(k=>{const at=sitesFor(0,k)[0];return at!=null?`<button class="btn sm" data-act="site" data-p="${at}" data-card="train">${UNIT[k].s} at ${esc(placeName(at))} ›</button>`:`<span class="lock">${UNIT[k].s}: ${TROOP_NEEDS[k]}</span>`}).join('')}</div>`;
 }
 function recruit(f,p,type){
-  const F=S.fac[f],t=T(p),unit=UNIT[type];if(!F?.alive||!t||!unit||!TRAINING[type]||t.o!==f||!recruitHere(f,p,type)||F.pop<=2||F.gold<unitCost(f,type)||F.popl<(unit.popularity||0))return false;
+  const F=S.fac[f],t=T(p),unit=UNIT[type];if(!F?.alive||!t||!unit||!TRAINING[type]||t.o!==f||!recruitHere(f,p,type)||F.pop<1||F.gold<unitCost(f,type)||F.popl<(unit.popularity||0))return false;
   const a=armyAt(p);if(a&&a.f!==f)return false;F.gold-=unitCost(f,type);F.pop--;F.popl-=unit.popularity||0;
   S.recruitment=S.recruitment||[];S.recruitment.push({id:S.nextId++,f,p,type,started:S.turn,ready:S.turn+TRAINING[type]});
   if(f===0)S.pmix[type]++;return true;
@@ -743,7 +746,7 @@ function aiSite(f,b){
   if(!c.length)return null;
   if(b==='fort'||b==='palisade'){const near=c.filter(i=>i!==cap&&hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
   if(b==='farm'){const rv=c.filter(i=>T(i).r);if(rv.length)return rv[0]}
-  const crowd=Object.fromEntries(c.map(i=>[i,bldsOf(T(i)).length*1.6]));c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap)+crowd[a]-crowd[b]);return c[0];
+  const crowd=Object.fromEntries(c.map(i=>[i,civilOf(T(i)).length*1.6]));c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap)+crowd[a]-crowd[b]);return c[0];
 }
 function bestEcon(f){
   const F=S.fac[f],cut=saving(f,'sawmill'),full=F.pop>=F.popCap-2,extra={farm:!full&&S.prov.filter(t=>t.o===f&&lvlB(t,'farm')).length<3?5:0,sawmill:cut<.3?3:0,mine:saving(f,'mine')<.3?3:0,market:0};let best=null,bv=0;
@@ -776,7 +779,7 @@ function aiRecruit(f){
   const want=desiredMix(f),have=unitsOf(f);for(const q of S.recruitment||[])if(q.f===f)have[q.type]++;
   let net=income(f).gold;
   for(let i=0;i<(F.gold>180?14:9);i++){
-    if(F.pop<=3||net<-3-Math.max(0,F.gold-150)/25)break;
+    if(F.pop<=(hot?0:1)||net<-3-Math.max(0,F.gold-150)/25)break;
     const tot=cnt(have)+1;let best=null,bd=-9;
     for(const t of UT){if(!sitesFor(f,t).length||F.gold<unitCost(f,t)||F.popl<(UNIT[t].popularity||0)||F.gold-unitCost(f,t)<reserve)continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
     if(!best)break;
@@ -2271,7 +2274,7 @@ function sizeMap(keep=false){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(MH*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.round(innerHeight*(innerHeight<720?.24:.34))+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
   $('grip').style.visibility=open?'hidden':'';$('grip').textContent=tall?'▼ Map':'▲ Card';$('grip').title=tall?'Show the whole map':'Make the card bigger';if((tall||short)&&!keep)centreMap();
-  $('mapnotes').style.width=Math.min(wrap.clientWidth,MW*ts)+'px';$('zoom').textContent=UI.zoom>1?'−':'+';$('zoom').title=UI.zoom>1?'Zoom out':'Zoom in';
+  $('mapnotes').style.width=Math.min(wrap.clientWidth,MW*ts)+'px';$('mapfort').style.top=Math.min(wrap.clientHeight,MH*ts)-54+'px';$('zoom').textContent=UI.zoom>1?'−':'+';$('zoom').title=UI.zoom>1?'Zoom out':'Zoom in';
 }
 function centreMap(){const a=S?.sel!=null?G.c[S.sel]:null,w=$('mapwrap');if(a){w.scrollLeft=a[0]*ts-w.clientWidth/2;w.scrollTop=a[1]*ts-w.clientHeight/2}}
 // Two fingers zoom the campaign map; one finger moves it. The picture stretches while fingers are down and is redrawn sharp after.
@@ -2554,7 +2557,7 @@ function render(){
   $('recovery').hidden=!P.recovery;$('recovery').innerHTML=P.recovery?`<strong>The crown can still recover.</strong> ${recoveryText(0)} <button class="btn sm" data-act="recoverymap">Show lost capital</button>`:'';
   const a=S.sel!=null&&armyAt(S.sel);
   $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0?'Tap a bright land to march. Red means battle.':S.inbox.length?`${S.inbox.length} letter${S.inbox.length===1?'':'s'} waiting.`:S.sel!=null?'':'Tap a land or an army.';
-  $('mail').hidden=!S.inbox.length;$('mail').textContent=`✉ ${S.inbox.length}`;$('mail').title='Read your letters';
+  showFortButton();$('mail').hidden=!S.inbox.length;$('mail').textContent=`✉ ${S.inbox.length}`;$('mail').title='Read your letters';
   $('endbtn').disabled=!!S.over||UI.busy;
   draw();
 }
@@ -2575,6 +2578,13 @@ function territoryWarHtml(p){
   if(c.war[0])return `<div class="fine neg">At war with ${esc(c.name)}.</div>`;
   const i=S.cities.indexOf(c),confirm=UI.confirm==='cwar'+i;
   return `<div class="row two territory-war"><button class="btn red" data-act="cwar" data-c="${i}">${confirm?'Confirm war on ':'Declare war on '}${esc(c.name)}</button></div>${confirm&&leagueOf(c).length>1?'<div class="fine neg">The whole City League will fight you.</div>':''}`;
+}
+// The fort is not in the building lists: tap a land of yours and the map itself offers it.
+const fortSite=p=>p!=null&&T(p).o===0&&!S.over&&!UI.busy&&canBuild(p,'fort')&&!projectAt(p)&&!(armyAt(p)&&armyAt(p).f!==0);
+function showFortButton(){
+  const n=$('mapfort'),p=S.sel;n.hidden=!fortSite(p);if(n.hidden)return;
+  const cost=buildCost(0,p,'fort'),miss=cost-S.fac[0].gold,html=`${thumb('fort')}<span><b>${T(p).b==='palisade'?'Stone fort':'Build fort'}</b><small>${miss>0?`Need ${miss} more`:`${cost} gold`}</small></span>`;
+  n.disabled=miss>0;n.title=wallsOf(T(p))==='capital'?'2 more guns on the walls':BLD.fort.d;if(n.dataset.k!==html){n.dataset.k=html;n.innerHTML=html}
 }
 // The territory card: name and owner, key facts, then one block of actions at a time.
 function provinceFacts(p){
@@ -2600,20 +2610,22 @@ function armyCardHtml(a,p){
 const seasonsText=n=>`${n} season${n===1?'':'s'}`;
 function trainHtml(p,a){
   const P=S.fac[0],sites=UT.filter(k=>recruitHere(0,p,k));if(!sites.length)return recruitmentHtml(p);
-  const enemy=a&&a.f!==0,why=enemy?'Enemy troops are here':P.pop<=2?'Too few people':'';
+  const enemy=a&&a.f!==0,why=enemy?'Enemy troops are here':P.pop<1?'No people left':'';
   // The troop tiles stay first and in place, so one tile can be tapped many times; whatever changes is listed below them.
   const count=k=>(S.recruitment||[]).filter(q=>q.f===0&&q.p===p&&q.type===k).length;
   return `<div class="sec"><div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),n=count(k),miss=P.gold<cost?`Need ${cost-P.gold} more`:P.popl<(U.popularity||0)?'Popularity too low':'';
-      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span>${n?`<i class="tally" aria-label="${n} in training">+${n}</i>`:''}</button>`}).join('')+`</div>${why?`<div class="fine neg">${why}${enemy?'':'. Build houses'}.</div>`:''}${recruitmentHtml(p)}${lockedTroopsHtml(p)}</div>`;
+      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span>${n?`<i class="tally" aria-label="${n} in training">+${n}</i>`:''}</button>`}).join('')+`</div>${why?`<div class="fine neg">${why}${enemy?'':P.popl>=40?'. More come next season':'. Raise popularity to 40 for more'}.</div>`:''}${recruitmentHtml(p)}${lockedTroopsHtml(p)}</div>`;
 }
-function buildHtml(p){
-  const P=S.fac[0],t=T(p),L=bldsOf(t),busy=projectAt(p),room=LAND_ROOM-L.length;let h=constructionHtml(p);
+// brief: the Lands list shows only what can still be built, for the pictures of what stands there are in the row above.
+function buildHtml(p,brief=false){
+  const P=S.fac[0],t=T(p),L=bldsOf(t),C=civilOf(t),walls=L.filter(x=>isWall(x.b)),busy=projectAt(p),room=LAND_ROOM-C.length;let h=constructionHtml(p);
   const need=c=>P.gold<c?`Need ${c-P.gold} more gold`:'';
   const own=x=>`<div class="own">${thumb(x.b)}<div><b>${x.n}${x.level>1?' · double':''}</b><div class="fine">${x.d}</div></div></div>`,fortText=wallsOf(t)==='capital'?'2 more guns on the walls':BLD.fort.d;
-  if(t.b==='village')h+=own({b:'village',n:'Village',d:`Gold, people and militia. A town in ${seasonsText(Math.max(1,TOWN_AFTER-(t.grow||0)))}`});
-  if(L.length)h+=`<div class="sec"><div class="lbl">Buildings ${L.length} of ${LAND_ROOM}</div>${L.map(x=>own({...x,n:BLD[x.b].n,d:x.b==='fort'?fortText:BLD[x.b].d})).join('')}</div>`;
+  if(!brief&&t.b==='village')h+=own({b:'village',n:'Village',d:`Gold, people and militia. A town in ${seasonsText(Math.max(1,TOWN_AFTER-(t.grow||0)))}`});
+  if(!brief&&walls.length)h+=own({...walls[0],n:BLD[walls[0].b].n,d:walls[0].b==='fort'?fortText:BLD[walls[0].b].d});
+  if(!brief&&C.length)h+=`<div class="sec"><div class="lbl">Buildings ${C.length} of ${LAND_ROOM}</div>${C.map(x=>own({...x,n:BLD[x.b].n,d:BLD[x.b].d})).join('')}</div>`;
   if(!busy){
-    const tiles=Object.keys(BLD).filter(b=>canBuild(p,b)).map(b=>({b,n:BLD[b].n,d:b==='fort'?fortText:BLD[b].d,cost:buildCost(0,p,b),time:BUILD_TIME[b],act:`data-act="build" data-b="${b}"`}));
+    const tiles=Object.keys(BLD).filter(b=>b!=='fort'&&canBuild(p,b)).map(b=>({b,n:BLD[b].n,d:BLD[b].d,cost:buildCost(0,p,b),time:BUILD_TIME[b],act:`data-act="build" data-b="${b}"`}));
     if(!t.road)tiles.push({b:'road',n:'Road',d:'Faster marching',cost:20,time:1,act:'data-act="road"'});
     tiles.sort((a,b)=>!!need(a.cost)-!!need(b.cost));
     if(tiles.length)h+=`<div class="sec"><div class="lbl">${room>0?`Build · room for ${room} more`:'Build'}</div><div class="grid tiles">${tiles.map(x=>{const miss=need(x.cost);return`<button class="opt tile" ${x.act} ${miss?'disabled':''}>${thumb(x.b)}<b>${x.n}</b><em>${miss||`${x.cost} gold · ${x.time} season${x.time===1?'':'s'}`}</em><span>${x.d}</span></button>`}).join('')}</div></div>`;
@@ -2647,16 +2659,20 @@ function tilePanel(){
   return h;
 }
 // Every land of the player in one list. Opening one shows the same Train and Build choices as its card.
-const LAND_SHOW={all:'All',build:'Can build',train:'Can train'};
+// Build shows the lands with a free place; lands where work goes on and full lands wait folded below.
+const LAND_SHOW={build:'Build',train:'Train'};
+const landOpen=p=>canGrow(p)&&!projectAt(p);
 function landsPanel(){
-  const mine=S.prov.map((t,i)=>i).filter(i=>T(i).o===0),free=p=>!projectAt(p)&&Object.keys(BLD).some(b=>canBuild(p,b)&&buildCost(0,p,b)<=S.fac[0].gold),train=p=>UT.some(k=>recruitHere(0,p,k))&&!(armyAt(p)&&armyAt(p).f!==0);
-  const show=LAND_SHOW[UI.landShow]?UI.landShow:'all',L=mine.filter(p=>show==='all'||p===S.sel||(show==='build'?free(p):train(p))),cap=capitalOf(0);
-  const rank=p=>(T(p).b==='capital'?0:T(p).b&&!BLD[T(p).b]?1:2);L.sort((a,b)=>rank(a)-rank(b)||hop(a,cap)-hop(b,cap)||a-b);
-  return `<div class="row landfilter">${Object.entries(LAND_SHOW).map(([k,n])=>`<button class="btn sm ${show===k?'brass':''}" data-act="landshow" data-v="${k}" aria-pressed="${show===k}">${n}</button>`).join('')}</div>`+
-  (L.length?L.map(p=>{const t=T(p),open=p===S.sel,a=armyAt(p),b=bldsOf(t),busy=projectAt(p),tr=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,kind={capital:'Capital',village:'Village',town:'Town',city:'City'}[t.b]||TER[t.t].n;
-    const cur=UI.landCard==='train'&&train(p)?'train':UI.landCard==='build'||!train(p)?'build':'train';
-    return `<div class="landrow ${open?'open':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:a?'enemy here':'',busy?'building':'',tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><span class="landpics">${b.map(x=>thumb(x.b)).join('')}${Array.from({length:Math.max(0,LAND_ROOM-b.length)},()=>'<i></i>').join('')}</span></button>
-    ${open?`<div class="landbody">${train(p)?`<div class="seg" role="tablist">${[['train','Train'],['build','Build']].map(([k,n])=>`<button role="tab" data-act="landcard" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('')}</div>`:''}${cur==='train'?trainHtml(p,a):buildHtml(p)}<div class="row"><button class="btn sm" data-act="landmap">Show on map</button></div></div>`:''}</div>`}).join(''):`<p>${show==='build'?'No land can build now. Earn more gold or tear something down.':'No land here can train troops yet.'}</p>`);
+  const mode=UI.landShow==='train'?'train':'build',cap=capitalOf(0),train=p=>UT.some(k=>recruitHere(0,p,k))&&!(armyAt(p)&&armyAt(p).f!==0);
+  const rank=p=>(T(p).b==='capital'?0:T(p).b&&!BLD[T(p).b]?1:2),mine=S.prov.map((t,i)=>i).filter(i=>T(i).o===0).sort((a,b)=>rank(a)-rank(b)||hop(a,cap)-hop(b,cap)||a-b);
+  // The open land stays where it is until another one is opened, also when its last place has just been filled.
+  const stays=p=>p===S.sel&&UI.landFrom===p,main=mine.filter(p=>mode==='train'?train(p):landOpen(p)||stays(p)),rest=mode==='train'?[]:mine.filter(p=>!main.includes(p)),busy=rest.filter(projectAt),full=rest.filter(p=>!projectAt(p));
+  const row=p=>{const t=T(p),open=p===S.sel,a=armyAt(p),C=civilOf(t),walls=bldsOf(t).filter(x=>isWall(x.b)),tr=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,q=projectAt(p),kind={capital:'Capital',village:'Village',town:'Town',city:'City'}[t.b]||TER[t.t].n;
+    return `<div class="landrow ${open?'open':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:a?'enemy here':'',q?`building · ${seasonsText(Math.max(0,q.ready-S.turn))} left`:'',mode==='train'&&tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><span class="landpics">${walls.map(x=>thumb(x.b)).join('')}${C.map(x=>thumb(x.b)).join('')}${Array.from({length:Math.max(0,LAND_ROOM-C.length)},()=>'<i></i>').join('')}</span></button>
+    ${open?`<div class="landbody">${mode==='train'?trainHtml(p,a):buildHtml(p,true)}<div class="row"><button class="btn sm" data-act="landmap">Show on map</button></div></div>`:''}</div>`};
+  const fold=(k,n,L)=>{if(!L.length)return'';const open=UI.landFold===k||L.includes(S.sel);return`<button class="landfold" data-act="landfold" data-k="${k}" aria-expanded="${open}"><span>${n}</span><b>${L.length}</b></button>${open?L.map(row).join(''):''}`};
+  return `<div class="row landfilter">${Object.entries(LAND_SHOW).map(([k,n])=>`<button class="btn sm ${mode===k?'brass':''}" data-act="landshow" data-v="${k}" aria-pressed="${mode===k}">${n}</button>`).join('')}</div>`+
+    (main.length?main.map(row).join(''):`<p>${mode==='build'?'Every land is full or busy.':'No land here can train troops yet.'}</p>`)+fold('busy','Building now',busy)+fold('full','Full lands',full);
 }
 function realmPanel(){
   const P=S.fac[0],r=income(0),u=unitsOf(0),rt=routes().filter(x=>x.a===0||x.b===0);
@@ -2845,7 +2861,7 @@ function showNews(all=false){
 function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>Goal.</b> Reach the goal you chose before a rival does. Each <b>End season</b> is one turn.</li>
 <li><b>March.</b> Tap an army, then a bright land. Red means battle. Stay a season to claim empty land.</li>
-<li><b>Build.</b> Three buildings fit in every land; each extra one costs more. A village you keep grows into a town. Farms make people grow faster, houses give them room, sawmills make building cheaper, mines make troops cheaper, markets earn the most gold.</li>
+<li><b>Build.</b> Three buildings fit in every land; each extra one costs more. Tap your land to add a fort on the map. A village you keep grows into a town. Farms make people grow faster, houses give them room, sawmills make building cheaper, mines make troops cheaper, markets earn the most gold.</li>
 <li><b>Troops.</b> Barracks train infantry and dragoons. A foundry makes guns and howitzers.</li>
 <li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. Tired men fight worse.</li>
 <li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
@@ -2973,13 +2989,16 @@ document.addEventListener('click',async e=>{
     case'endturn':endTurn();break;
     case'mapdeselect':deselectMapArmy();break;
     case'landshow':UI.landShow=d.v;render();break;
-    case'landcard':UI.landCard=d.k;render();break;
-    case'landopen':{const p=+d.p;S.sel=S.sel===p?null:p;UI.confirm=null;UI.part=null;render();if(S.sel!=null){centreMap();$('panel').querySelector?.('.landrow.open')?.scrollIntoView?.({block:'nearest'})}break}
+    case'landfold':UI.landFold=UI.landFold===d.k?null:d.k;if(!UI.landFold&&S.sel!=null&&UI.landFrom!==S.sel)S.sel=null;render();break;
+    case'landopen':{const p=+d.p;if(Date.now()-(UI.builtAt||0)<400)break; // the second tap of a double tap on a building
+      // Rows may leave the list above this one; the tapped row stays under the finger.
+      const at=()=>$('panel').querySelector?.(`.landhead[data-p="${p}"]`)?.getBoundingClientRect?.().top,y=at();S.sel=S.sel===p?null:p;UI.landFrom=S.sel!=null&&landOpen(p)?p:null;UI.confirm=null;UI.part=null;render();
+      const z=at();if(y!=null&&z!=null)$('panel').scrollTop+=z-y;if(S.sel!=null){centreMap();$('panel').querySelector?.('.landrow.open')?.scrollIntoView?.({block:'nearest'})}break}
     case'landmap':UI.tab='tile';UI.cardFor=null;UI.wantCard=null;render();centreMap();$('panel').scrollTop=0;break;
     case'choose':{const a=armyAt(S.sel);if(a?.f===0)UI.part=UI.part?.id===a.id?null:{id:a.id,u:{...a.u},gen:!!a.gen};render();break}
     case'pick':{const a=armyAt(S.sel);if(a?.f!==0||UI.part?.id!==a.id)break;if(d.u==='gen')UI.part.gen=!UI.part.gen;else UI.part.u[d.u]=d.n==='x'?(UI.part.u[d.u]?0:a.u[d.u]):clamp(UI.part.u[d.u]+ +d.n,0,a.u[d.u]);render();break}
     case'zoom':{const z=UI.zoom>1?1:1.8,q=$('mapwrap').getBoundingClientRect();zoomMap(z,q.left+q.width/2,q.top+q.height/2);if(z>1&&S.sel!=null)centreMap();break}
-    case'build':if(build(0,S.sel,d.b)){save();render()}break;
+    case'build':if(build(0,S.sel,d.b)){UI.builtAt=Date.now();save();render()}break;
     case'road':if(buildRoad(0,S.sel)){save();render()}break;
     case'site':S.sel=+d.p;UI.tab='tile';UI.cardFor=null;UI.wantCard=d.card||null;render();$('panel').scrollTop=0;if(cardTall()||UI.zoom>1)centreMap();break;
     case'spy':{const a=S.armies.find(a=>a.id===+d.a),result=spyArmy(a);if(result)toast(result==='caught'?'Spy captured: 20 gold lost, relations −15.':'Your spy is back with a report.');save();render();break}
