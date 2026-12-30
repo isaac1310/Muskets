@@ -50,7 +50,7 @@ function makeBattle(o){
     cover:Wd?(o.fort||Wd.cover):0,wallHp:Wd?Wd.hp:0,wallMax:Wd?Wd.hp:0,river:o.river?300:0,player:-1,
     orders:[{foot:'advance',horse:'auto',guns:'fire'},{foot:'hold',horse:'auto',guns:'fire'}],start:[0,0],fx:null,nid:1,
     general:[null,null],gen:o.gen||[null,null],genDied:[false,false],perk:o.perk||[null,null],breaches:[],events:[],insights:[],insightKeys:new Set(),endReason:'',tally:[{all:0,flank:0},{all:0,flank:0}]};
-  if(Wd){const n=o.fortKind==='capital'?24:12;B.segHp=o.fortKind==='palisade'?18:30;B.seg=Array(n).fill(B.segHp)}
+  if(Wd){const n=o.fortKind==='capital'?24:12;B.segHp=o.fortKind==='palisade'?29:o.fortKind==='fort'?50:46;B.seg=Array(n).fill(B.segHp)}
   const g=o.gar||zeroU(),a=o.att,d=o.def||zeroU();
   B.k=Math.min(1,1200/Math.max(1,menOfU(a),menOfU(addU(d,g))));
   // Small forts cannot house a field army at open-field figure density. Apply the

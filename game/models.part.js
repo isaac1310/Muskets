@@ -245,6 +245,9 @@ function horse(h,p){
     // mane and tail stream with the pace
     for(let k=0;k<7;k++){const q=mix(add(base,[0,.3,-.18]),add(poll,[0,.08,-.08]),k/6),f=(p.stream||0);limb(q,add(q,[.05,-.13+.1*f,-.05-.13*f+.03*Math.sin((p.wave||0)+k)]),.05,.018,D,5)}limb(add(poll,[0,.09,0]),add(poll,[0,-.02,.1]),.035,.012,D,5);
     const f=p.stream||0,w=p.wave||0;path([[0,1.36,-.82],[0,1.4,-1.0],[.05*Math.sin(w),1.2+.1*f,-1.14-.18*f],[.08*Math.sin(w+.8),.86+.2*f+.07*f*Math.sin(w),-1.17-.36*f],[.1*Math.sin(w+1.6),.5+.3*f+.12*f*Math.sin(w-.7),-1.14-.52*f]],[.055,.085,.115,.1,.02],D,7);
+    if(h.draft){// collar, traces, back strap and a rolled blanket
+      loft([{c:[0,1.24,.47],u:[.235,0,0],v:[0,.3,.14]},{c:[0,1.22,.56],u:[.25,0,0],v:[0,.32,.15]},{c:[0,1.21,.63],u:[.215,0,0],v:[0,.29,.13]}],LEATHER,12);for(const s of[1,-1]){path([[s*.25,1.2,.5],[s*.325,1.12,.05],[s*.3,1.02,-.5],[s*.26,.95,-1.0]],.022,LEATHER,5);limb([s*.2,1.42,.5],[s*.22,1.56,.46],.03,.02,BRASS,5)}
+      loft([{c:[0,1.17,.0],u:[.305,0,0],v:[0,.34,0]},{c:[0,1.17,.08],u:[.305,0,0],v:[0,.34,0]}],LEATHER,12);loft([{c:[0,1.17,-.5],u:[.3,0,0],v:[0,.33,0]},{c:[0,1.17,-.44],u:[.3,0,0],v:[0,.33,0]}],LEATHER,12);limb([-.2,1.53,.02],[.2,1.53,.02],.075,.075,rgb(h.roll||'#b8b09a'),7);return}
     // housings
     const cloth=rgb(h.cloth),edge=rgb(h.edge,.2),arc=(z,g=0)=>({c:[0,1.17,z],u:[.315+g,0,0],v:[0,.345+g,0]});loft([arc(-.62),arc(-.3,.012),arc(.05,.01),arc(.2)],cloth,14,-.42,Math.PI+.42);for(const z of[-.62,.2])loft([arc(z-.022,.012),arc(z+.022,.012)],edge,14,-.42,Math.PI+.42);for(const t of[-.42,Math.PI+.42])path([-.62,-.2,.2].map(z=>[Math.cos(t)*.33,1.17+Math.sin(t)*.36,z]),.02,edge,4);
     limb([0,1.5,-.24],[0,1.5,.16],.12,.1,LEATHER,8,.7);limb([-.24,1.56,-.42],[.24,1.56,-.42],.085,.085,rgb(h.roll||'#b8b09a'),7);loft([{c:[0,1.14,.12],u:[.3,0,0],v:[0,.335,0]},{c:[0,1.14,.17],u:[.3,0,0],v:[0,.335,0]}],LEATHER,12);path([[-.24,1.28,.45],[0,1.05,.8],[.24,1.28,.45]],.018,LEATHER,5);
@@ -284,6 +287,22 @@ function cannon(kind,u,paint){const w=rgb(paint,.1),how=kind==='how',el=how?.38:
   lathe(A,Z,how?[[-.12,.02],[-.1,.05],[-.05,.05],[0,.1],[.03,.21],[.12,.22],[.3,.2],[.32,.225],[.36,.2],[.62,.19],[.9,.19],[.93,.23],[1,.235],[1.001,.15]]:[[-.08,.02],[-.06,.055],[-.02,.05],[0,.12],[.02,.185],[.08,.18],[.3,.16],[.32,.178],[.35,.155],[.6,.135],[.62,.15],[.65,.13],[.92,.115],[.96,.155],[1,.15],[1.001,.085]],BRONZE,14);
   lathe(add(Z,mul(dir,.004)),add(Z,mul(dir,.008)),[[0,how?.15:.085],[1,.002]],rgb('#15110e'),10);limb(add(piv,[-.26,0,0]),add(piv,[.26,0,0]),.05,.05,BRONZE,6);
   box([.36,R+.1,-.12],[.1,.09,.17],w);box([-.36,R+.1,-.12],[.1,.09,.17],w);limb([.3,.3,-.6],[.3,.3,-.61],.1,.1,DARKWOOD,8)}
+// The two-wheeled limber that carries the trail of a gun, its chest of ready rounds on top.
+function limber(u,paint){const w=rgb(paint,.1),R=.52;wheel(.6,R,0,R-.05,u*TAU/10,w);wheel(-.6,R,0,R-.05,u*TAU/10,w);limb([-.6,R,0],[.6,R,0],.06,.06,w,6);
+  limb([0,R,.05],[0,.62,1.9],.06,.045,w,6);limb([-.42,.62,1.0],[.42,.62,1.0],.04,.04,w,6);limb([0,R+.05,-.1],[0,.5,-.62],.07,.05,w,6);box([0,R+.3,0],[.42,.2,.3],w);box([0,R+.53,0],[.45,.035,.33],rgb('#4c3a26'));for(const s of[1,-1])box([s*.25,R+.3,0],[.03,.215,.315],IRON)}
+// Ammunition wagon: four wheels and a long ridged chest, covered against sparks.
+function caisson(u,paint){const w=rgb(paint,.1),R=.6,r2=.48;for(const s of[1,-1]){wheel(s*.66,R,-.75,R-.05,u*TAU/10,w);wheel(s*.6,r2,.85,r2-.05,u*TAU/8,w,8)}limb([-.66,R,-.75],[.66,R,-.75],.06,.06,w,6);limb([-.6,r2,.85],[.6,r2,.85],.06,.06,w,6);
+  for(const s of[1,-1])limb([s*.3,.66,-1.25],[s*.3,.66,1.2],.06,.06,w,6);limb([0,.6,1.1],[0,.66,2.7],.055,.045,w,6);box([0,.92,-.05],[.44,.22,1.12],w);
+  const lid=rgb('#8d8672'),lid2=rgb('#a39b84');face([-.5,1.14,-1.22],[-.5,1.14,1.12],[0,1.44,1.12],[0,1.44,-1.22],lid2);face([.5,1.14,1.12],[.5,1.14,-1.22],[0,1.44,-1.22],[0,1.44,1.12],lid);for(const z of[-1.22,1.12]){const n=[0,0,Math.sign(z)];for(const p of[[-.5,1.14,z],[.5,1.14,z],[0,1.44,z]])put(p,n,lid)}
+  for(const z of[-.8,0,.75])for(const s of[1,-1])limb([s*.5,1.15,z],[0,1.455,z],.02,.02,LEATHER,5)}
+// The end of a carriage: one wheel gone, the axle down on that side, the barrel thrown from its bed.
+function wreck(kind,k,paint){const w=rgb(paint,.1),dark=rgb('#33261a'),how=kind==='how',R=how?.66:.7,e=1-Math.pow(1-Math.min(1,k*1.15),2);
+  withXf((q,n)=>{const r=rollZ(-.5*e,[.62,0,.12])(q,n);return n?add(r,[0,.03*Math.sin(k*9)*(1-k),0]):r},()=>{wheel(.62,R,.12,R-.05,.4,w);limb([-.6,R,.12],[.6,R,.12],.07,.07,w,6);for(const s of[1,-1]){const cut=s<0?.55:1;path([[s*.17,R+.17,.5],[s*.17,R+.1,-.1],mix([s*.17,R+.1,-.1],[s*.15,.42,-1.0],cut)],[.1,.115,.09],s<0?dark:w,6,.6);if(s>0)path([[s*.15,.42,-1.0],[s*.12,.1,-1.85]],[.095,.075],w,6,.6)}limb([-.15,.62,-.5],[.15,.62,-.5],.06,.06,dark,6)});
+  const L=how?1.22:2.06,mid=mix([0,R+.27,.4],[-.5,.2,.75],e),yaw=.9*e,tip=lerp(.05,-.06,e),d=norm([-Math.sin(yaw),tip,Math.cos(yaw)]),A=add(mid,mul(d,-L*.42)),Z=add(mid,mul(d,L*.58));
+  lathe(A,Z,how?[[-.1,.05],[0,.12],[.12,.22],[.3,.2],[.62,.19],[.93,.23],[1,.235],[1.001,.15]]:[[-.06,.055],[0,.12],[.08,.18],[.3,.16],[.6,.135],[.92,.115],[.96,.155],[1,.15],[1.001,.085]],BRONZE,12);lathe(add(Z,mul(d,.004)),add(Z,mul(d,.008)),[[0,how?.15:.085],[1,.002]],rgb('#15110e'),10);
+  let q=5;const rnd=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<9;i++){const a=rnd()*TAU,l=(.5+rnd()*1.3)*e,c=[Math.cos(a)*l,.05,Math.sin(a)*l+.1],b=rnd()*TAU,h=.1+rnd()*.28;limb(c,add(c,[Math.cos(b)*h,.02+rnd()*.12,Math.sin(b)*h]),.035,.014,i%3?w:dark,5)}}
+// A wheel on its own: it rolls upright, totters and falls flat.
+function looseWheel(k,paint,pose){const w=rgb(paint,.1),R=.7;if(pose==='spin'){wheel(0,R,0,R-.05,k*TAU/10,w);return}const e=Math.min(1,k*1.1);withXf(rollZ(1.5*e,[0,0,0]),()=>wheel(0,R,0,R-.05,.3,w))}
 // ---- falling and the fallen: a man folds, turns and lies still; a horse goes down on its side ----
 function fallen(g,k,v,N){const back=v===0,a=(back?-1:1)*Math.min(1,k*1.12)*1.5,e=Math.min(1,k*1.4),bend=Math.sin(Math.min(1,k)*Math.PI)*.4;
   withXf((q,w)=>{const r=pitch(-a*-1,[0,.06,0])(q,w);return w?add(r,[0,.12*e,(back?.75:-.75)*e*.9]):r},()=>person(g,{hip:[0,.9-bend*.25,0],lean:back?-.12*e:.1*e,fl:[.14+.16*e,bend*.3,.05+(back?.12:-.05)*e],fr:[-.12-.05*e,bend*.55+.0,-.05+(back?.3*e:.05)],hl:mix([.2,.95,.2],[.62,1.55,back?-.05:.16],e),hr:mix([-.2,.95,.2],[-.6,1.2,back?.02:.12],e),headYaw:.6*e,hat:k<.45,twist:.2*e}));
@@ -388,7 +407,7 @@ function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1};
+const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
 if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
@@ -396,10 +415,14 @@ const RISE={stand:.06,ready:.05,aim:.035,load:.045,march:.045,drum:.06,drumMarch
 function taller(p,pose){const k=RISE[pose];if(!k)return p;const up=a=>a&&[a[0],a[1]+k,a[2]],o={...p,hip:up(p.hip||[0,.9,0]),hl:up(p.hl),hr:up(p.hr)};if(p.gun)o.gun=pose==='load'&&p.gun[0][1]<.1?[p.gun[0],up(p.gun[1])]:p.gun.map(up);if(p.ram)o.ram=p.ram.map(up);return o}
 const isHouse=k=>k[0]==='@';FRAMES.whole=1;FRAMES.ruin=1;FRAMES.rubble=1;
 const mounted=k=>/^(cav|hus|general|aide)/.test(k);
+const paintOf=N=>(KIT[N.name]||KIT['Free City']).paint;
 function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
   if(key[1]==='~')scene(key.slice(2),N);
   else if(isHouse(key))pose==='rubble'?rubble(key.slice(1),v):building(key.slice(1),v,pose==='ruin');
   else if(key==='art'||key==='how')cannon(key,u,(KIT[N.name]||KIT['Free City']).paint);
+  else if(key==='limber')limber(u,paintOf(N));else if(key==='caisson')caisson(u,paintOf(N));else if(key==='loosewheel')looseWheel(u,paintOf(N),pose);
+  else if(key==='artwreck'||key==='howwreck')wreck(key.slice(0,3),(u*8+.4)/7.4,paintOf(N));
+  else if(key==='draft'){const h={colour,draft:true,cloth:'#555',edge:'#888',roll:'#b8b09a'};if(pose==='fall'){const k=(u*10+.4)/9.4,e=Math.min(1,k*1.25),s=v?1:-1;withXf((q,w)=>{const r=rollZ(s*e*1.42,[0,.32,0])(q,w);return w?add(r,[-s*.5*e,.02*e,0]):r},()=>horse(h,{hooves:[[.15,.1+.35*e,.72],[-.15,.1*e,.86],[.15,.05*e,-.62],[-.15,.28*e,-.85]],pitch:-.22*Math.sin(Math.min(1,k)*Math.PI),dy:-.16*Math.sin(Math.min(1,k)*Math.PI),neck:.5+.5*e,stream:.3,wave:1}))}else horse(h,RIDE[pose](u))}
   else if(mounted(key)){const h={colour,cloth:key==='hus'?(g.pelisse):(KIT[N.name]||KIT['Free City']).lapel===undefined?'#345':N.name==='Prussia'?'#2a4688':(KIT[N.name]||KIT['Free City']).coat==='#eeebe1'?'#b92c32':(KIT[N.name]||KIT['Free City']).coat,edge:g.gold||key==='hus'?'#e8c050':(KIT[N.name]||KIT['Free City']).trim,roll:'#b9b19c'};
     if(pose==='fall')fallenHorse(g,h,(u*10+.4)/9.4,v,N);else rider(g,h,pose,u,yaw,N,v)}
   else if(pose==='fall')fallen(g,(u*10+.4)/9.4,v,N);
@@ -450,7 +473,7 @@ function cellOf(key,parts,yaw,ppm){
 const half=new Map();
 function bakeSharp(id,key,pose,dir,N,v,colour){
   const parts=mould(key,pose,dir,N,v,colour,true);if(!parts)return false;
-  const kind=mounted(key)?'horse':'foot',yaw=isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4,{cw,ch,ax,ay}=cellOf(key,parts,yaw,PPMH),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols);
+  const kind=mounted(key)||key==='draft'||key==='caisson'?'horse':'foot',yaw=isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4,{cw,ch,ax,ay}=cellOf(key,parts,yaw,PPMH),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols);
   let q=half.get(id);if(!q){half.clear();const c=document.createElement('canvas');c.width=cols*cw;c.height=rows*ch;q={c,g:c.getContext('2d'),at:0};half.set(id,q)}
   const from=q.at,to=Math.min(n,from+(kind==='foot'?2:1)),m=to-from,W=m*cw;
   if(glc.width<W||glc.height<ch){glc.width=Math.max(glc.width,W);glc.height=Math.max(glc.height,ch)}if(!tmp)tmp=document.createElement('canvas');if(tmp.width<W||tmp.height<ch){tmp.width=Math.max(tmp.width,W);tmp.height=Math.max(tmp.height,ch)}
@@ -509,6 +532,10 @@ function draw(c,m,r,N,side,T,px,py,s){
   const dir=dirOf(m,turn(m,Math.atan2(fx,fy),frameDt)),h=seed(m),k=UNITS*s/PPM*(1+(h-.5)*.07),y=py+3*s;
   const since=m.shotT!=null&&T>=m.shotT?T-m.shotT:99,dist=(m.gait||0)/(horseman?.4:.95)+h*17;let pose,f=0,v=0,ox=0,oy=0;
   const hit=m.hitT==null?99:T-m.hitT;if(hit>=0&&hit<.3){const q=Math.sin(Math.PI*hit/.3);ox+=(m.hitDX||0)*q*2*s;oy+=(m.hitDY||0)*q*s}
+  if(gun&&m.hitch>.5&&!fleeing){// on the road: the trail hangs on the limber, the barrel looks back, and the crew walks beside it
+    const d4=(dir+4)%8,fwd=[Math.sin(dir*Math.PI/4),Math.cos(dir*Math.PI/4)],sh=sheet(key,'roll',d4,N),spots=[[-10,2],[10,-4],[-10,-13]],me=()=>sh&&blit(c,sh,-Math.floor(dist/2.2),px+ox,y+oy,k);let done=false;
+    for(const q of spots.map((q,i)=>[fwd[1]*q[0]+fwd[0]*q[1],-fwd[0]*q[0]+fwd[1]*q[1],i]).sort((a,b)=>a[1]-b[1])){if(m.crew&&!m.crew[q[2]].alive)continue;if(!done&&q[1]>0){me();done=true}const cs=sheet('crew',moving?'march':'stand',dir,N);if(cs)blit(c,cs,moving?Math.floor(dist*FRAMES.march/13.76)+q[2]*3:0,px+q[0]*s,y+q[1]*s*SE*1.5,k*.97)}
+    if(!done)me();return true}
   if(gun){pose='roll';f=Math.floor(dist/2.2);const back=since<.9?Math.exp(-since*5)*(1-Math.exp(-since*60))*6.5:0,fwd=[Math.sin(dir*Math.PI/4),Math.cos(dir*Math.PI/4)],crew=[];
     const push=moving,spots=push?[[-6,-9],[6,-9],[0,-19]]:[[-8.5,8],[8.5,3],[7,-13]];
     for(let i=0;i<3;i++){if(m.crew&&!m.crew[i].alive)continue;const [a,b]=spots[i],x=-fwd[1]*a+fwd[0]*b,z=fwd[0]*a+fwd[1]*b;crew.push([x*-1*-1,z,i])}
@@ -542,11 +569,12 @@ function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;const [key,
 const remember=(m,r,N)=>{const key=clothing(modelOf(m,r),N);return[key,m.dir3||0,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,N]};
 const ready=d=>!!(d.m3&&start());
 // Before the first shot, render what this battle is certain to need; the rest is made in quiet moments.
+const NOBODY={name:'-'};
 let plan=null;
 function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=[],later=[],urgentLater=[],seen=new Set();plan={v,first,later,t:0};
     for(const r of v.B.regs){const N=nats[r.side],face=r.side?0:4,sides=[(face+1)%8,(face+7)%8],away=(face+4)%8;
       for(const m of r.men){const key=clothing(modelOf(m,r),N),col=mounted(key)?colourOf(r,key):0,id=key+r.side+col;if(seen.has(id))continue;seen.add(id);const a=(list,pose,dirs,vs=[0])=>{for(const d of dirs)for(const q of vs)list.push([key,pose,d,N,q,col])};
-        if(key==='art'||key==='how'){a(first,'roll',[face]);for(const p of['stand','linstock','rammer','push'])first.push(['crew',p,face,N,0,0]);continue}
+        if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);later.push(['crew','march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}for(const p of['stand','linstock','rammer','push'])first.push(['crew',p,face,N,0,0]);continue}
         if(key==='crew')continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=key==='inf'||key==='mil'||key==='gren';
@@ -562,7 +590,6 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
     if(sharpBytes>SHARP_LIMIT*.9){trimSharp(SHARP_LIMIT*.2);if(sharpBytes>SHARP_LIMIT*.95){wantSharp.clear();break}}
     if(bakeSharp(id,...q)){wantSharp.delete(id);break}}
   return !plan.first.length||plan.t>4}
-const NOBODY={name:'-'};
 // Buildings share one scale with the troops, a little compressed so towns stay readable.
 function house(c,h,px,py,s,pose){if(!start())return false;const sh=sheet('@'+h.kind,pose||(h.gone?'rubble':h.hit?'ruin':'whole'),h.yaw||0,NOBODY,h.v||0,0,true);if(!sh)return false;blit(c,sh,0,px,py,UNITS*s/PPM*(h.k||1));return true}
 // A campaign building as a picture of the asked width, shrunk in steps so it stays crisp on a small map.
@@ -570,5 +597,7 @@ const stamps=new Map();
 function site(kind,N,w){w=Math.max(8,Math.round(w));const id=kind+'|'+N.name+'|'+w;let c=stamps.get(id);if(c)return c;if(!start())return null;const src=sheet('@~'+kind,'whole',0,N,0,0,true);if(!src)return null;
   let from=src.c,fw=src.cw,fh=src.ch;while(fw>w*2){const d=document.createElement('canvas');d.width=Math.ceil(fw/2);d.height=Math.ceil(fh/2);const g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,fw,fh,0,0,d.width,d.height);from=d;fw=d.width;fh=d.height}
   c=document.createElement('canvas');c.width=w;c.height=Math.round(w*src.ch/src.cw);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,fw,fh,0,0,c.width,c.height);c.ax=.5;c.ay=src.ay/src.ch;if(stamps.size>260)stamps.clear();stamps.set(id,c);return c}
-return{ready,prepare,house,site,draw,drawFall,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
+// Horses, limbers, wagons, loose wheels and wrecks: one picture at a place on the field, looking along (fx,fy).
+function piece(c,key,pose,o,f,N,px,py,s,colour=0,v=0){if(dead||!start())return false;const sh=sheet(key,pose,dirOf(o,turn(o,Math.atan2(o.fx,o.fy),frameDt)),key==='draft'?NOBODY:N,v,colour);if(!sh)return false;const n=FRAMES[pose];blit(c,sh,sh.n===n?f:0,px,py+3*s,UNITS*s/PPM);return true}
+return{piece,ready,prepare,house,site,draw,drawFall,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
 })();
