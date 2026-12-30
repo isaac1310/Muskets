@@ -571,3 +571,9 @@ Check: `node tools/defender_orders_check.js`.
 ### Version 1.13.3
 
 **Why the battle ended** names what decided that battle (`battleCauses`): cavalry, cannons, howitzers, the bayonet, musketry, numbers, units that ran, a fallen general, a broken wall, lost siege guns and so on. Each cause is measured from hits, losses and events before the rout (`B.tally`, `B.end`), and the strongest comes first. A second reason shows only when it adds something. Musketry is named only when nothing else stood out.
+
+## Version 1.14.0 (30 December 2026)
+
+### Sieges
+
+One squadron riding out used to end almost every siege of a fort: the besiegers' foot stood far behind and never fired at it. Now the front line walks up beside its guns until the wall opens (`aiCommand`, `r.escort`), foot that holds its ground and field guns fire at horsemen who come close (`pickTarget`), siege guns stand behind earthworks (`cover`), and foot nearby keeps horsemen off them (`guardedGuns`). Howitzers (270) outreach wall guns (200). Check: `node tools/siege_guns_check.js`.

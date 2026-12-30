@@ -338,6 +338,8 @@ function cover(B,r,shell){
   if(r.side!==1&&isHorse(r.type)&&r.mode==='charge')c*=.8;
   if(isHorse(r.type)&&ordOf(B,r)==='flank')c*=r.flanked?.7:.55;
   if(r.dug)c*=.65;
+  // Besiegers dig their guns in behind earth baskets.
+  if(B.fortKind&&r.side===0&&isGun(r.type))c*=.6;
   if(r.type==='mil'&&(r.dug||terrainCover(B,r)===.8||B.fortKind&&inside(B,r.x,r.y)))c*=.8;
   if(!shell&&B.cover&&inside(B,r.x,r.y))c*=B.cover+(1-B.cover)*(1-B.wallHp/(B.wallMax||1));
   return c;
@@ -366,6 +368,8 @@ function pickTarget(B,r){
     const inRange=B.regs.filter(e=>e.side!==r.side&&e.n&&e.type!=='gen'&&Math.hypot(e.x-r.x,e.y-r.y)<=firingRange(r)&&!masked(B,r,e));
     if(inRange.length)return inRange.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
   }
+  // Guns turn on horsemen who come close; so do foot who hold their ground.
+  if(isGun(r.type)&&r.type!=='how'||isFoot(r.type)&&['stand','hold'].includes(ordOf(B,r))&&!r.goal){const near=isGun(r.type)?100:firingRange(r)*.8,h=B.regs.filter(e=>e.side!==r.side&&e.n&&!e.broken&&isHorse(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<near).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];if(h)return h}
   if(r.wallPost!=null){const candidates=B.regs.filter(e=>e.side!==r.side&&e.n&&inFireArc(r,e));if(candidates.length)return candidates.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0]}
   if(isHorse(r.type)&&ordOf(B,r)==='flank'){if(!r.flanked&&r.target&&r.target.n&&isFoot(r.target.type))return r.target;
     let best=null,dist=1e9;for(const e of B.regs)if(e.side!==r.side&&e.n&&isFoot(e.type)){const d=Math.hypot(e.x-r.x,e.y-r.y);if(d<dist){best=e;dist=d}}if(best)return best}
@@ -394,8 +398,10 @@ function moveToward(B,r,tx,ty,sp,dt,stop){
   const s=Math.min(sp*riverSlow(B,r)*(1-r.fat*.003)*(isFoot(r.type)?(r.form==='column'?1.15:.85):1)*dt,d-stop),nx=r.x+dx/d*s,ny=r.y+dy/d*s;
   if(walled&&inside(B,nx,ny)!==inside(B,r.x,r.y)&&!nearBreach(B,nx,ny,16)&&!(gateFor(B,r)&&Math.hypot(nx-gateFor(B,r).x,ny-gateFor(B,r).y)<16)&&!(r.side===1&&r.wallPost!=null&&r.wallEntry&&Math.hypot(nx-r.wallEntry.x,ny-r.wallEntry.y)<20)){r.atWall=true;return false}
   r.x=nx;r.y=ny;r.moving=true;return false}
+// Foot standing close to its own siege guns keeps the horsemen off them.
+const guardedGuns=(B,a,b)=>B.fortKind&&b.side===0&&isGun(b.type)&&isHorse(a.type)&&B.regs.some(o=>o.side===0&&o.n&&!o.broken&&isFoot(o.type)&&Math.hypot(o.x-b.x,o.y-b.y)<95);
 function strike(B,a,b,dt){
-  const fm=flankMult(a,b),rate=eff(B,a)*BT.melee*dt*(isHorse(a.type)?perk(B,a,'horse',1.16):1)*(a.bayonet||a.shockT>B.t?perk(B,a,'charge',1.14):1)*(a.shockT>B.t?(isFoot(b.type)&&bayonetBraced(B,b)?1.15:2.4):1)*(MELEE[a.type]?.[b.type]??(b.type==='gen'?1.2:.4))*fm*Math.sqrt(cover(B,b))*bayonetMeleeFactor(B,a,b);
+  const fm=flankMult(a,b),rate=eff(B,a)*BT.melee*dt*(isHorse(a.type)?perk(B,a,'horse',1.16):1)*(a.bayonet||a.shockT>B.t?perk(B,a,'charge',1.14):1)*(a.shockT>B.t?(isFoot(b.type)&&bayonetBraced(B,b)?1.15:2.4):1)*(MELEE[a.type]?.[b.type]??(b.type==='gen'?1.2:.4))*fm*Math.sqrt(cover(B,b))*bayonetMeleeFactor(B,a,b)*(guardedGuns(B,a,b)?.45:1);
   if(isHorse(a.type)&&bayonetBraced(B,b)&&flankMult(a,b)===1)battleInsight(B,`bayonet-brace-${b.id}`,`${formationName(b)} met cavalry frontally with fixed bayonets: 40% fewer cavalry melee hits while the line held.`,3);
   for(const m of a.men)if(operational(m)&&Math.random()<rate){const v=attackVictim(B,a,b,28,true);if(v){kill(B,v,fm,{reg:a,kind:'melee',flank:fm});if(B.fx&&Math.random()<.3)B.fx.spark(v.x,v.y)}}
 }
@@ -417,7 +423,7 @@ function chargeHit(B,r,tg){
   const d=Math.hypot(tg.x-r.x,tg.y-r.y)||1,dx=(tg.x-r.x)/d,dy=(tg.y-r.y)/d,force=r.rush||0;r.struck=true;r.rush=0;if(force>=.5)r.shockT=B.t+4;if(force<.5||tg.type==='gen')return;
   const firm=bayonetBraced(B,tg)&&flankMult(r,tg)===1;
   for(const m of tg.men){if(!m.alive||isGun(tg.type)&&!m.role)continue;const near=1-Math.min(1,Math.max(0,((m.x-tg.x)*dx+(m.y-tg.y)*dy)+14)/34);if(near<=0)continue;m.hitT=B.t;m.hitDX=dx*2;m.hitDY=dy*2;const push=(firm?2:7)*near*(.5+manHash(m,2));m.x+=dx*push+(manHash(m,4)-.5)*push;m.y+=dy*push}
-  if(!firm){tg.mor-=22;const hits=Math.min(12,Math.round(r.n/3));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
+  if(!firm){tg.mor-=22;const hits=Math.min(12,Math.round(r.n/(guardedGuns(B,r,tg)?7:3)));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
   if(B.fx&&B.fx.chargeHit)B.fx.chargeHit(r,tg,(r.x+tg.x)/2,(r.y+tg.y)/2,dx,dy)}
 // Horsemen never ride through their own infantry: they stream round the nearer wing in a narrow column,
 // pass the front line, spread out again and wheel into the enemy.
@@ -467,7 +473,7 @@ function lineFactor(B,r){const back=r.side===0?1:-1;let s=0,k=0;for(const o of B
 function waypoint(r,tg,w){const out=tg.x<FW/2?-1:1;return{x:clamp(tg.x+out*w,14,FW-14),y:tg.y}}
 function foot(B,r,tg,d,dt){
   const o=ordOf(B,r);let cavNear=false;
-  if(r.goal){if(moveToward(B,r,r.goal.x,r.goal.y,BT.infSpeed,dt,4)){r.goal=null;r.ord='hold'}}
+  if(r.goal){if(moveToward(B,r,r.goal.x,r.goal.y,BT.infSpeed,dt,4)){r.goal=null;r.ord=r.escort?null:'hold';r.escort=false}}
   else{
     if(d<22&&melee(B,r,tg,dt))return;
     if(o!=='ready'&&o!=='hold'&&o!=='dig'&&o!=='stand'&&!isGun(tg.type)){const gun=B.regs.find(e=>e.side!==r.side&&e.n&&isGun(e.type)&&!silent(e)&&Math.hypot(e.x-r.x,e.y-r.y)<95);if(gun&&!fixedGuard(B,r)&&!r.forced){r.target=tg=gun;d=Math.hypot(gun.x-r.x,gun.y-r.y)}}
@@ -531,11 +537,11 @@ function guns(B,r,tg,d,dt){
   if(r.goal){if(r.type==='how'&&r.hs!=='limber'){if(r.hs!=='pack'){r.hs='pack';r.ht=3}r.ht-=dt;if(r.ht<=0)r.hs='limber';return}
     if(moveToward(B,r,r.goal.x,r.goal.y,r.type==='how'?BT.howSpeed:BT.gunSpeed,dt,4)){r.goal=null;if(r.type==='how'){r.hs='deploy';r.ht=5}}return}
   if(r.type==='how')return howitzer(B,r,tg,d,dt);
-  const siege=!tg.house&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,advanceAim=siege?siegePoint(B,r):tg,advanceD=Math.hypot(advanceAim.x-r.x,advanceAim.y-r.y);
+  const close=isHorse(tg.type)&&d<BT.canRange,siege=!tg.house&&!close&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,advanceAim=siege?siegePoint(B,r):tg,advanceD=Math.hypot(advanceAim.x-r.x,advanceAim.y-r.y);
   if(gunsRoll(B,r)&&advanceD>BT.artRange*.9&&ordOf(B,r)!=='stand')moveToward(B,r,advanceAim.x,advanceAim.y,BT.gunSpeed,dt,BT.artRange*.85);
   if(d<22&&!tg.house)melee(B,r,tg,dt);
   for(const g of r.men){if(!g.alive||g.role)continue;const crew=g.crew.filter(c=>c.alive).length;if(!crew)continue;g.cd-=dt*(1-r.fat*.003)*(.35+.65*crew/3);if(g.cd>0)continue;
-    const dd=Math.hypot(tg.x-g.x,tg.y-g.y),walls=!!tg.house||ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0;
+    const dd=Math.hypot(tg.x-g.x,tg.y-g.y),walls=!!tg.house||siege;
     if(dd<=BT.canRange&&!walls){let quota=Math.round(5*eff(B,r)+Math.random()*2);
       for(const e of B.regs){if(quota<=0)break;if(e.side===r.side||!e.n||Math.hypot(e.x-g.x,e.y-g.y)>BT.canRange*1.6)continue;
         const fm=flankMult(r,e),pk=eff(B,r)*BT.canHit*cover(B,e)*fm*(isHorse(e.type)?.55:1),ax=tg.x-g.x,ay=tg.y-g.y,al=Math.hypot(ax,ay)||1;
@@ -594,7 +600,11 @@ function aiCommand(B,side){
   const siege=side===0&&B.fortKind;
   if(siege){const open=B.breaches.length>0;
     // No breach and no guns left to make one: the besiegers march away instead of standing about until dusk.
-    if(!open&&B.routing<0&&B.t>30&&!B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&r.men.some(m=>!m.role&&operational(m)))){B.noGuns=B.noGuns||B.t;if(B.t-B.noGuns>18){rout(B,0,'The attackers lost their guns before they could open a breach, and gave up the siege.');return}}O.guns=open?'fire':'walls';O.foot=open?'charge':(B.t>BT.limit*.85?'advance':'stand');O.horse=open?'auto':'wait';return}
+    if(!open&&B.routing<0&&B.t>30&&!B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&r.men.some(m=>!m.role&&operational(m)))){B.noGuns=B.noGuns||B.t;if(B.t-B.noGuns>18){rout(B,0,'The attackers lost their guns before they could open a breach, and gave up the siege.');return}}O.guns=open?'fire':'walls';O.foot=open?'charge':(B.t>BT.limit*.85?'advance':'ready');
+    // The front line walks up beside its guns instead of leaving them alone before the walls.
+    const own=B.regs.filter(r=>r.side===0&&r.n&&!r.broken),bat=own.filter(r=>isGun(r.type)&&!silent(r)),gy=bat.length?Math.min(...bat.map(r=>r.y)):null,line=own.filter(r=>isFoot(r.type)),fy=line.length?Math.min(...line.map(r=>r.y)):0;
+    if(open){for(const r of line)if(r.escort){r.escort=false;r.goal=null}}
+    else if(gy!=null)for(const r of line)if(r.row===0&&!r.goal&&!r.melee&&r.y-gy>30){r.goal={x:r.x,y:gy+18};r.escort=true}O.horse=open?'auto':'wait';return}
   const engaged=B.t-(B.lastVolley||-99)<4&&(B.fireT||0)>8;
   const foeHorseLoose=B.regs.some(r=>r.side===foe&&r.n&&isHorse(r.type)&&r.mode==='charge');
   if(engaged&&!foeHorseLoose&&O.horse!=='flank')O.horse='flank';
