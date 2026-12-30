@@ -2843,7 +2843,7 @@ function openModal(html){
   const wasOpen=!$('modal').hidden,active=document.activeElement,act=wasOpen?active?.dataset?.act:null,value=active?.dataset?.v;
   if(!wasOpen)UI.modalReturn=active;
   $('card').innerHTML=html;$('modal').hidden=false;syncOverlayFocus();
-  const buttons=[...($('card').querySelectorAll?.('button,input,select,[tabindex="0"]')||[])];
+  const buttons=[...($('card').querySelectorAll?.('button,[tabindex="0"]')||[])]; // never a list or a text field: an iPhone opens those by itself
   (buttons.find(b=>act&&b.dataset.act===act&&b.dataset.v===value)||buttons[0]||$('card')).focus?.();
 }
 function closeModal(){$('modal').hidden=true;syncOverlayFocus();scheduleMapFx();const back=UI.modalReturn;UI.modalReturn=null;if(back?.isConnected&&!back.closest?.('[inert]'))back.focus?.();else (topOverlay()?.querySelector?.('button')||$('endbtn'))?.focus?.()}
@@ -2923,7 +2923,7 @@ function practiceSetup(){
   UI.practiceOpen=true;['modal','card'].forEach((k,i)=>$(k).scrollTop=keep[i]);
 }
 document.addEventListener('change',e=>{const lk=e.target.dataset?.dealland;if(lk&&UI.deal){UI.deal.d[lk]=e.target.value===''?null:+e.target.value;openModal(dealHtml());return}
-  if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();if(e.target.value==='-')return;c.city=e.target.value;c.fort='city';PREFS.practice=c;store(PKEY,PREFS);practiceSetup();document.querySelector('[data-pcity]')?.focus?.()});
+  if(!e.target.matches?.('[data-pcity]'))return;const c=practiceCfg();if(e.target.value==='-')return;c.city=e.target.value;c.fort='city';PREFS.practice=c;store(PKEY,PREFS);practiceSetup();if(globalThis.matchMedia?.('(pointer:fine)')?.matches)document.querySelector('[data-pcity]')?.focus?.()});
 function practice(cfg){
   closeModal();UI.practiceOpen=false;const fromHome=!$('home').hidden;hideHome();
   const h=location.hash,z=zeroU(),landP=S.prov.map((t,i)=>i).filter(i=>T(i).t!=='water');
