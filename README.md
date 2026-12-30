@@ -1,6 +1,6 @@
 # Musket & Crown
 
-A mobile-first, offline strategy game set in Europe from 1740. Pick one of six crowns, run an economy season by season, and steer every battle live — masses of painted figures, smoke that lingers, forts that crumble, and rivals that learn.
+A mobile-first, offline strategy game set in Europe from 1740. Pick one of eight crowns, run an economy season by season, and steer every battle live — masses of painted figures, smoke that lingers, forts that crumble, and rivals that learn.
 
 Inspirations: *The Ancient Art of War*, *Fantasy Empires*, *Stronghold*, *Civil War 1862*.
 

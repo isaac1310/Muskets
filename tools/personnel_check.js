@@ -7,8 +7,10 @@ const fixture=()=>{const B=makeBattle({att:{...zeroU(),inf:2,cav:1,art:1},def:{.
 const roll=(value,fn)=>{const old=Math.random;Math.random=()=>value;try{return fn()}finally{Math.random=old}};
 let {B,r,e}=fixture();
 assert(r.sergeant?.alive&&e.sergeant?.alive);assert(r.sergeant.l&&r.sergeant.c);
-for(const role of ['drum','sergeant','general']){assert(orderPersonnel(B,r,role));assert.equal(personnelTarget(r).role,role);assert.equal(r.target,r.focusMan.reg);assert.equal(pickTarget(B,r),r.target)}
-r.forced=e;assert(orderPersonnel(B,r,'drum'));assert.equal(r.focusMan,e.drummer);
+assert(orderPersonnel(B,r,'general'));assert.equal(personnelTarget(r).role,'general');assert.equal(r.target,r.focusMan.reg);assert.equal(pickTarget(B,r),r.target);
+for(const gone of ['drum','sergeant'])assert(!orderPersonnel(B,r,gone),'Only the general can be singled out');
+// The aim itself works for any man, whoever holds him in focus.
+r.forced=r.target=e;r.focusMan=e.drummer;r.focusMan.reg=e;
 const m=e.drummer;m.x=r.x;m.y=r.y-50;
 assert.equal(roll(0,()=>attackVictim(B,r,e,130)),m);
 m.y=r.y-150;assert.notEqual(roll(0,()=>attackVictim(B,r,e,130)),m,'No focused hit beyond range');
@@ -17,7 +19,7 @@ assert.notEqual(roll(0,()=>attackVictim(B,r,e,130)),m,'Friendly masking still ap
 assert.notEqual(roll(0,()=>attackVictim(B,r,e,28,true)),m,'No ranged melee assassination');
 kill(B,m);stepBattle(B,1/30);assert(!r.focusMan&&!r.forced);assert(!e.drummer.alive);assert(!canDrumRally(B,e));
 // Sergeant casualty causes an extra eight-point morale shock, plus the standard casualty shock.
-({B,r,e}=fixture());const baseline=r.mor,shock=120/r.n0*.85;kill(B,r.sergeant);assert(Math.abs(r.mor-(baseline-shock-8))<1e-8);
+({B,r,e}=fixture());const baseline=r.mor,shock=108/r.n0*.85;kill(B,r.sergeant);assert(Math.abs(r.mor-(baseline-shock-8))<1e-8);
 r.ord='stand';r.target=e;r.reload=10;r.fat=0;const oldReload=r.reload;foot(B,r,e,200,1);assert(Math.abs(oldReload-r.reload-.85)<1e-8);
 assert(B.insights.some(i=>i.key.startsWith('sergeant-')));
 // Commander loss applies once, and command retinues can fight without NaN rates.
@@ -25,9 +27,9 @@ assert(B.insights.some(i=>i.key.startsWith('sergeant-')));
 general.x=gr.x=r.x;general.y=gr.y=r.y-12;gr.men.forEach(m=>{m.x=gr.x;m.y=gr.y});
 B.pairs=new Set();roll(0,()=>melee(B,r,gr,1));assert(!general.alive);assert(B.genDied[1]);assert(B.regs.every(x=>Number.isFinite(x.mor)));const morale=e.mor;kill(B,general);assert.equal(e.mor,morale);
 // Focus trades hit probability for priority, rather than making all shots perfect.
-({B,r,e}=fixture());e.x=r.x;e.y=r.y-60;e.men.forEach(m=>{m.x=e.x;m.y=e.y});r.forced=e;orderPersonnel(B,r,'drum');
+({B,r,e}=fixture());e.x=r.x;e.y=r.y-60;e.men.forEach(m=>{m.x=e.x;m.y=e.y});r.forced=e;orderPersonnel(B,r,'general');
 const count=e.n;roll(.99,()=>volley(B,r,e,60,130,.12,2));assert.equal(e.n,count);
-B.done=true;assert(!orderPersonnel(B,r,'general'));B.done=false;r.broken=true;assert(!orderPersonnel(B,r,'drum'));r.broken=false;assert(!orderPersonnel(B,r,'invalid'));
+B.done=true;assert(!orderPersonnel(B,r,'general'));B.done=false;r.broken=true;assert(!orderPersonnel(B,r,'general'));r.broken=false;assert(!orderPersonnel(B,r,'invalid'));
 // All formation/turn transitions keep the new figure coordinates finite.
 ({B,r,e}=fixture());orderFormation(r,'column');for(let i=0;i<600;i++)stepBattle(B,1/30);assert(!r.forming);assert(r.men.every(m=>Number.isFinite(m.x)&&Number.isFinite(m.y)));
 console.log('Personnel: role selection, preferred formation, range/masking, melee reach, missed shots, casualty cleanup, sergeant penalties, commander death and formation transitions pass.');

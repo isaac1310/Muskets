@@ -88,13 +88,15 @@ const ORCHESTRA={
   flute:{roots:[62,67,72,77,82,87],dur:2.8,fn(d,f){const t=waveTable(f,h=>[0,1,.36,.15,.05,.025,.01][h]||0),bp=bandpass(Math.min(f*2,5000),2.2);let ph=0;const p0=Math.random()*6;
     for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,v=Math.min(1,Math.max(0,(s-.22)*2.4)),w=Math.sin(2*Math.PI*5.1*s+p0);ph+=f*(1+.0042*v*w-.012*Math.exp(-s*38))/SOUND_RATE;d[i]=readWave(t,ph)*(1+.1*v*w)+bp(white())*(.1+.5*Math.exp(-s*26))}}},
   // a plucked string that rings: two strings a hair apart and a third an octave up
-  harpsichord:{roots:[43,48,53,58,63,68,73,78,83],dur:2.4,fn(d,f){for(const[m,g,k]of[[1,1,.9965],[1.0013,.7,.996],[2.0009,.38,.9945]]){const len=SOUND_RATE/(f*m),n=Math.floor(len-.5),fr=len-.5-n,b=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp+=.72*(white()-lp);b[i]=lp*(i%Math.max(2,Math.round(n*.13))?1:.4)}let i0=0,last=0,ap=0,x1=0;const c=(1-fr)/(1+fr);
+  harpsichord:{roots:[43,48,53,58,63,68,73,78,83],dur:2.8,fn(d,f){for(const[m,g,k]of[[1,1,.9972],[1.0016,.75,.9967],[2.0011,.55,.9955]]){const len=SOUND_RATE/(f*m),n=Math.floor(len-.5),fr=len-.5-n,b=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp+=.88*(white()-lp);b[i]=lp*(i%Math.max(2,Math.round(n*.13))?1:.4)}let i0=0,last=0,ap=0,x1=0;const c=(1-fr)/(1+fr);
     for(let i=0;i<d.length;i++){const x=b[i0],y=k*.5*(x+last);last=x;const o=c*y+x1-c*ap;x1=y;ap=o;b[i0]=o;i0=(i0+1)%Math.max(1,n);d[i]+=x*g}}}},
   horn:{roots:[45,50,55,60,65,70],dur:2.6,fn(d,f){const soft=waveTable(f,(h,x)=>Math.pow(h,-1.9)*(1+bump(x,420,.6,1))),loud=waveTable(f,(h,x)=>Math.pow(h,-1.05)*(1+bump(x,600,.7,1))/(1+Math.pow(x/2100,4)));let ph=0,q=.3;
     for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,b=Math.min(1,s*9)*(.45+.55*Math.exp(-s*2.2));ph+=f*(1-.02*Math.exp(-s*30)+.0016*Math.sin(s*29))/SOUND_RATE;q+=f*1.0016/SOUND_RATE;d[i]=(readWave(soft,ph)*(1-b)+readWave(loud,ph)*b*.8)+.5*readWave(soft,q)}}},
   timpani:{roots:[41,48],dur:1.9,fn(d,f){const m=[[1,1,2.1],[1.504,.55,3],[1.742,.2,5],[2,.3,3.8],[2.245,.14,6],[2.98,.1,8]];let a=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;let x=0;for(const[r,g,k]of m)x+=g*Math.sin(2*Math.PI*f*r*s*(1+.012*Math.exp(-s*22)))*Math.exp(-s*k);a+=.12*(white()-a);d[i]=x+a*2.2*Math.exp(-s*38)}}},
 };
-/* Scores. A note is name+octave, then /steps when longer than one; r rests. Chords fill a bar, or /steps.
+/* Baroque manners: the harpsichord leads and fills every bar with running figures over a walking bass, long notes are
+   trilled from above, and solo passes answer full ones. The folia is a dance tune of the 1600s that everybody varied.
+   Scores. A note is name+octave, then /steps when longer than one; r rests. Chords fill a bar, or /steps.
    The minuet is Christian Petzold's, about 1725. The others were written for this game. */
 const SCORES={
   crown:{spb:.25,bar:8,style:'overture',lead:'strings',
@@ -110,6 +112,9 @@ const SCORES={
   winter:{spb:.29,bar:8,style:'march',lead:'strings',
     chords:'Am F C G Dm Am E E Am G F C Dm Am E Am',
     tune:'a4/2 e5/4 d5 c5 c5/3 b4 a4/2 f4/2 g4/2 c5/2 e5/3 d5 d5/4 b4/4 f5/3 e5 d5/2 a4/2 e5/3 d5 c5/4 b4/2 c5 d5 e5/2 g#4/2 b4/8 a5/3 g5 e5/2 c5/2 g5/3 f5 d5/2 b4/2 f5/3 e5 c5/2 a4/2 e5/4 g5/4 f5/2 e5 d5 a5/4 e5/3 d5 c5/2 a4/2 b4/2 g#4/2 e5/2 d5 b4 a4/8'},
+  folia:{spb:.27,bar:6,style:'sarabande',lead:'strings',
+    chords:'Dm A Dm C F C Dm A Dm A Dm C F C Dm/2 A/4 Dm',
+    tune:'d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 c#5/3 d5 d5/6'},
   steel:{spb:.26,bar:8,style:'battle',lead:'fife',
     chords:'Dm Dm C Dm Bb F Gm/4 A/4 Dm F C Dm Am Bb Gm A A',
     tune:'d5/2 a4 d5 f5/2 e5 d5 a5/3 g5 f5/2 d5/2 e5/2 c5 e5 g5/2 f5 e5 f5/3 e5 d5/4 d5/2 bb4 d5 f5/2 g5 f5 a5/3 g5 f5/2 c5/2 bb5 a5 g5/2 a5 g5 e5 c#5 d5/6 a4/2 c6/2 a5 f5 a5/2 g5 f5 g5/3 a5 g5/2 e5/2 f5/2 d5 f5 a5/2 g5 f5 e5/3 d5 e5/4 d5 e5 f5 g5 f5/2 d5/2 bb5/2 a5 g5 d5/2 g5/2 a5/2 g5 f5 e5/2 f5 g5 a5/4 a4/2 c#5/2'},
@@ -122,7 +127,12 @@ function readScore(k){const p=SCORES[k];if(p.len)return p;
   const line=txt=>{const out={};let at=0;for(const w of txt.split(' ')){const[n,l]=w.split('/'),d=+(l||1);if(n!=='r'){const m=n.match(/^([a-g])([#b]?)(\d)$/);out[at]=[12*(+m[3]+1)+PITCH[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d]}at+=d}return[out,at]};
   [p.notes,p.len]=line(p.tune);if(p.bass)p.low=line(p.bass)[0];let at=0;p.harmony=[];
   for(const w of p.chords.split(' ')){const[n,l]=w.split('/'),d=+(l||p.bar),m=n.match(/^([A-G])([#b]?)(m?)$/),root=(PITCH[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,c=[root,(root+(m[3]?3:4))%12,(root+7)%12];for(let i=0;i<d;i++)p.harmony[at++]={c,start:i===0,i,d}}
-  return p}
+  p.scale=new Set(p.harmony.flatMap(h=>h.c));return p}
+// The next note of the piece's own scale above (1) or below (-1).
+const neighbour=(p,n,dir)=>p.scale.has((n+dir+120)%12)?n+dir:n+dir*2;
+// A bass that walks: root, third, fifth, then a step that leads into the next chord.
+function walkBass(p,i){const h=p.harmony[i],{c}=h,root=above(c[0],38),nx=p.harmony[(i-h.i+h.d)%p.len].c[0],q=h.i>>1,left=h.d-h.i;
+  if(left<=2&&h.d>2){const to=above(nx,38),from=root;return neighbour(p,to,to>from?-1:1)}return[root,root+((c[1]-c[0]+12)%12),root+7,root+12][q%4]}
 // The nearest chord tone at or above a pitch.
 const above=(pc,lo)=>lo+((pc-lo)%12+12)%12;
 /* ============ sound: procedural Web Audio, no downloaded files ============ */
@@ -158,7 +168,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     const src=inst==='fife'?'flute':inst,set=this.tuned[src];
     if(!set?.length){const f=440*Math.pow(2,(n-69)/12);if(inst==='timpani')this.tone(t,f,.5,'sine',g*.6,f*.7,'music',.004);else this.tone(t,f,dur,inst==='strings'||inst==='horn'?'sawtooth':'triangle',g*(inst==='strings'?.22:inst==='horn'?.25:.45),0,'music',.03);return}
     const c=this.ctx,[root,b]=set.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a),s=c.createBufferSource(),e=c.createGain(),sus=inst!=='harpsichord'&&inst!=='timpani',at=inst==='strings'?.07:sus?.03:.003,rel=inst==='strings'?.22:sus?.11:.3,hold=sus?dur:Math.min(2,dur+.5);
-    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*this.loud*(.93+Math.random()*.14);
+    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*(inst==='harpsichord'?1.75:inst==='strings'?.78:1)*this.loud*(.93+Math.random()*.14); // the harpsichord sits in front of the strings
     e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+at);e.gain.setValueAtTime(v*(sus?.92:1),t+Math.max(at,hold-.02));e.gain.linearRampToValueAtTime(0,t+hold+rel);
     s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
@@ -296,33 +306,51 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   snare(t,g){this.fieldDrum(t,g,'music')},
   bassDrum(t,g){this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
   // Peace and war sound different on the map; the menu has its own overture; battles take turns.
-  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['crown']:mode==='battle'?['steel','colours']:war?['winter','pastoral']:['minuet','pastoral'];return L[this.played++%L.length]},
+  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['crown']:mode==='battle'?['steel','colours']:war?['folia','winter']:['minuet','pastoral'];return L[this.played++%L.length]},
+  // The harpsichord's right hand: running sixteenths through the chord. The left hand walks below.
+  cembalo(t,p,i,spb,g=.13,{run=true,lo=62,bass=.2}={}){
+    const h=p.harmony[i],{c}=h,a=above(c[0],lo),tones=[a,above(c[1],lo),above(c[2],lo)].sort((x,y)=>x-y);tones.push(tones[0]+12);
+    if(run){const f=[[0,2],[1,2],[3,2],[1,2]][h.i%4];f.forEach((k,x)=>this.note('harpsichord',t+spb*.5*x,tones[k],spb*1.1,g*(x?.72:h.i%2?.86:1),.22))}
+    else if(h.start)tones.slice(0,3).forEach((n,k)=>this.note('harpsichord',t+k*.028,n,spb*Math.min(4,h.d),g*1.05,.22)); // a rolled chord
+    if(bass&&h.i%2===0)this.note('harpsichord',t,walkBass(p,i),spb*1.9,bass,-.22);
+  },
+  // A trill from the note above, or a quick turn on shorter notes.
+  ornament(t,p,n,d,spb,g,pan){
+    const up=neighbour(p,n,1),low=neighbour(p,n,-1),q=spb*.26,play=(x,m,len,k=1)=>this.note('harpsichord',t+x,m,len,g*k,pan);
+    if(d>=4){for(let k=0;k<6;k++)play(q*k,k%2?n:up,q*1.3,.82);play(q*6,n,spb*d-q*6,1)}
+    else{play(0,n,q*1.2,.9);play(q*.8,low,q*1.2,.75);play(q*1.6,n,spb*d-q*1.6,1)}
+  },
   phrase(t,p,i,pass,spb,o={}){
     const h=p.harmony[i],n=p.notes[i],{c}=h,bar=Math.floor(i/p.bar),beat=i%p.bar,end=p.len-i<=p.bar,full=pass%2===1,st=p.style;
     const pad=(g,len=h.d)=>[above(c[0],55),above(c[1],57),above(c[2],60)].forEach((m,k)=>this.note('strings',t,m,spb*len*.98,g,[-.35,.1,.4][k]));
-    if(n)this.lead(t,p,n,spb,pass,o);
+    const cello=g=>{if(h.i%2===0)this.note('strings',t,walkBass(p,i),spb*1.7,g,-.3)};
+    if(n)this.lead(t,p,n,spb,pass,{...o,beat,end});
     if(st==='minuet'){
       const low=p.low[i];if(low){this.note('harpsichord',t,low[0],spb*low[1],.3,-.15);if(full)this.note('strings',t,low[0]-(low[0]>50?12:0),spb*low[1]*.95,.13,-.3)}
-      if(h.start&&full)pad(.05);if(!full&&(beat===2||beat===4)&&!(p.low[i]))this.note('harpsichord',t,above(c[beat===2?1:2],60),spb*1.6,.11,.2);
+      if(h.start&&full)pad(.05);if(beat&&!low&&(full||beat%2===0))this.note('harpsichord',t,above(c[beat%3],full?64:60),spb*1.4,.11,.25);
+    }else if(st==='sarabande'){
+      this.cembalo(t,p,i,spb,full?.15:.17,{run:full,bass:.24});if(!full&&beat===2)this.cembalo(t,{...p,harmony:p.harmony.map(x=>({...x,start:true}))},i,spb,.12,{run:false,bass:0});
+      cello(full?.17:.11);if(h.start)pad(full?.085:.055);if(full&&beat===0&&bar%4===0)this.note('timpani',t,above(c[0],38),1,.16);
     }else if(st==='pastoral'){
-      this.note('harpsichord',t,above(c[[0,1,2,1,2,1][beat]],[50,55,57,62,60,57][beat]),spb*2.2,beat?.12:.18,.25-.1*(beat%3));
-      if(h.start){pad(full?.075:.05);this.note('strings',t,above(c[0],40),spb*5.8,.17,-.3)}
+      this.cembalo(t,p,i,spb,full?.13:.1,{bass:.2});if(h.start)pad(full?.07:.04);if(full)cello(.13);
     }else if(st==='march'){
-      if(h.start){pad(.075);this.note('strings',t,above(c[0],38),spb*3.7,.19,-.3)}else if(beat===4)this.note('strings',t,above(c[2],38),spb*3.6,.15,-.3);
-      if(beat===0||beat===3||beat===4)this.note('timpani',t,beat===3?41:above(c[0],38)>48?41:above(c[0],38),1,beat===0?.15:.07);
-      if(full&&(beat===0||beat===4))this.note('horn',t,above(c[beat?2:0],52),spb*3.4,.09,.3);
+      this.cembalo(t,p,i,spb,full?.14:.11,{bass:.22});cello(.15);if(h.start)pad(.06);
+      if(beat===0||beat===4)this.note('timpani',t,above(c[0],38)>48?41:above(c[0],38),1,beat===0?.12:.06);
+      if(full&&(beat===0||beat===4))this.note('horn',t,above(c[beat?2:0],52),spb*3.4,.06,.3);
     }else{
-      if(h.start){pad(.09);if(bar%4===0||bar%8===7)this.note('timpani',t,above(c[0],38),1,.3)}
-      if(beat%2===0){this.note('strings',t,above(c[beat===4?2:0],38),spb*1.7,.2,-.3);this.note('harpsichord',t,above(c[(beat/2)%3],62),spb*2,.1,.3)}
-      if(full&&(beat===0||beat===3||beat===4))for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*(beat===3?.9:beat?3.2:2.7),.1,.35);
+      // French overture: rolled chords and dotted basses first, then everything runs.
+      this.cembalo(t,p,i,spb,.15,{run:full||bar%4===3,bass:.24});cello(.17);
+      if(h.start){pad(.08);if(bar%4===0||bar%8===7)this.note('timpani',t,above(c[0],38),1,.26)}
+      if(full&&(beat===0||beat===4))for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.07,.35);
       if(end&&beat===6)this.note('timpani',t,45,1,.18);
     }
   },
-  lead(t,p,[n,d],spb,pass,{soft=1}={}){
-    const len=spb*d*.96,full=pass%2===1;
-    if(p.style==='minuet'){this.note('harpsichord',t,n,len,.26*soft,.15);if(full)this.note('flute',t,n,len,.15*soft,.05)}
-    else if(p.lead==='flute'){this.note('flute',t,n,len,.2*soft,.05);if(full)this.note('strings',t,n-12,len,.09*soft,.3)}
-    else if(p.lead==='strings'){this.note('strings',t,n,len,.17*soft,.2);this.note('strings',t,n-12,len,.08*soft,-.15);if(full)this.note('flute',t,n+(n<76?12:0),len,.06*soft,.1)}
+  lead(t,p,[n,d],spb,pass,{soft=1,beat=0,end=false}={}){
+    const len=spb*d*.96,full=pass%2===1,g=(p.style==='minuet'?.27:p.style==='sarabande'?.29:.24)*soft,grace=d>=4||d>=3&&(full||end)||d===2&&full&&beat===0&&p.style==='minuet';
+    if(grace)this.ornament(t,p,n,d,spb,g,.12);else this.note('harpsichord',t,n,len,g,.12);
+    if(p.style==='minuet'){if(full)this.note('flute',t,n,len,.12*soft,.05)}
+    else if(p.lead==='flute'){this.note('flute',t,n,len,.12*soft,-.1);if(full)this.note('strings',t,n-12,len,.08*soft,.3)}
+    else{if(full||p.style!=='sarabande')this.note('strings',t,n,len,(full?.15:.1)*soft,.3);if(full)this.note('strings',t,n-(n>72?9:12),len,.05*soft,-.15)}
   },
   battleMusicStep(t,step,spb){
     if(!this.battleTune)this.battleTune=this.choose('battle');
@@ -340,10 +368,11 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     if(!liveDrums&&heat>.55&&beat===7)this.snare(t,.03);
     // Low strings drive the march; the harder the fighting, the faster the bows.
     if(h.start)for(const[k,lo,pan]of[[0,55,-.3],[1,57,.1],[2,60,.35]])this.note('strings',t,above(c[k],lo),spb*h.d*.96,.055+heat*.02,pan);
-    if(beat%2===0)this.note('strings',t,above(c[beat===6?2:0],38),spb*1.5,.17+heat*.05,-.35);
+    const low=walkBass(p,i);if(beat%2===0){this.note('strings',t,low,spb*1.5,.17+heat*.05,-.35);this.note('harpsichord',t,low,spb*1.6,.17,-.2)}else this.note('harpsichord',t,low>50?low-12:low+12,spb*.9,.1,-.2);
+    this.cembalo(t,p,i,spb,.15,{bass:0,lo:pass%2?67:62});
     if(heat>.25){for(const x of heat>.6?[0,.5]:[0])this.note('strings',t+spb*x,above(c[(i+(x?1:0))%3],62),spb*.42,.055+heat*.06,.3)}
     const n=p.notes[i];
-    if(n){const len=spb*n[1]*.95;if(pass!==2)this.note('fife',t,n[0]+(pass===1?0:12)-(n[0]>81?12:0),len,.15-heat*.04,.1);if(pass>=1||heat>.4)this.note('strings',t,n[0],len,.1+heat*.03,.2);if(pass===2)this.note('horn',t,n[0]-12,len,.13,-.1)}
+    if(n){const len=spb*n[1]*.95;if(n[1]>=3&&pass!==1)this.ornament(t,p,n[0],n[1],spb,.2,.12);else this.note('harpsichord',t,n[0],len,.19,.12);if(pass%2===1)this.note('fife',t,n[0]+(pass===1?0:12)-(n[0]>81?12:0),len,.15-heat*.04,.1);this.note('strings',t,n[0],len,(pass?.12:.09)+heat*.03,.3);if(pass===2)this.note('horn',t,n[0]-12,len,.13,-.1)}
     if(h.start&&(Math.floor(i/8)%4===0||heat>.65)){for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.1+heat*.06,.35);this.note('timpani',t,above(c[0],38),1,.2+heat*.12)}
   },
   // Returns the length of this step, so every piece keeps its own pace.

@@ -525,3 +525,20 @@ Code: `game/cities.part.js`. Check: `node tools/city_state_check.js`.
 - **Pinch**: two fingers zoom the map (`zoomMap`) and the battle. The page itself never zooms.
 - **Battle orders for everyone** (`troopsOf`, `toolRow`): with nobody selected, the special orders reach the whole army from the main bar: hit drummers, general or sergeants, drum rally, bayonets, line, column, walls, move. The same button again takes a target or formation back.
 - **Music** (`ORCHESTRA`, `SCORES`, `note`): strings, flute, harpsichord, horn and timpani are computed on the device in about half a second on a computer, one voice at a time. The menu has an overture, peace has Petzold's minuet (about 1725) and a pastoral, war has a march, battles alternate two marches and grow with the fighting. All other pieces were written for this game.
+
+---
+
+## Eight crowns, 3D buildings and city fighting, version 1.12.0 (30 December 2026)
+
+- **Crowns** (`NATIONS`, `PERKS`, `perkOf`): Spain and Poland join. All crowns field the same troops; each has one small strength (9 to 18 percent): faster reload, stronger volleys, charges or cavalry, cheaper guns or infantry, faster marching, steadier foot. In a battle the strengths live in `B.perk`.
+- **Map size** (`WORLDS`, `setWorld`): small (4 crowns), medium (6) or large (8). `MW`, `MH` and `NN` are set from the campaign, `S.size` is saved, and a save without it is a medium map with six crowns. The free cities' side is `CITYF` (99).
+- **Buildings**: no upgrades. A farm brings food (faster growth), houses give room for 10 people or 12 with a farm in the same land (`houseRoom`), the barracks trains infantry and dragoons, the foundry casts guns and howitzers, and there is one fort. A village becomes a town after 8 seasons in the same hands (`growTowns`). Second-level buildings and wooden forts in old saves keep their worth.
+- **3D campaign buildings** (`scene`, `M3D.site`, `drawBuilding`): every building is a small lit model scene, rendered once per crown and shrunk in steps for the map and the cards. Without WebGL the drawn symbols (`paintBuilding`) remain.
+- **Lands tab** (`landsPanel`): all your lands in one list, with training and building in place. The Chronicle is gone; the news strip opens on a tap.
+- **Marching with chosen units** (`UI.part`, `chosenPart`): pick any units, and the general or not, instead of half the army.
+- **City fighting** (`hitHouse`, `fallHouse`, `burnHouses`, `orderHouse`): shot that flies over the wall hits houses. They break, burn and fall into rubble, cost the defenders 2 morale each, and can be chosen as a target. A garrison stays behind standing city walls.
+- **Orders**: position, line, column, dig in, facing, bayonet, drum, sergeant and drummer orders are gone. Bayonets and drums look after themselves.
+- **Pace**: marching is about 17 percent slower, an army breaks at a fifth of its strength, computer armies sound the retreat after 45 seconds at the earliest and withdraw at a walk. More musket and cannon smoke, capped by `SMOKE_CAP`.
+- **Music**: the harpsichord leads, with running figures (`cembalo`), a walking bass (`walkBass`) and trills (`ornament`). War on the map brings variations on the folia, a dance tune of the 1600s.
+
+Checks: `node tools/city_fight_check.js` is new; `campaign_expansion_check.js` covers sizes, old saves, houses, towns and the fort.

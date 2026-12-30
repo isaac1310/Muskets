@@ -15,7 +15,7 @@ script = (g / "script.js").read_text().replace("/*__BATTLE__*/", (g / "battle.js
 script = script.replace("/*__DIPLOMACY__*/", (g / "diplomacy.part.js").read_text())
 script = script.replace("/*__CITIES__*/", (g / "cities.part.js").read_text())
 art_dir = root / "assets" / "realistic"
-portrait_names = ["prussia-frederick-ii", "britain-george-ii", "france-louis-xv", "austria-maria-theresa", "russia-elizabeth", "sweden-frederick-i"]
+portrait_names = ["prussia-frederick-ii", "britain-george-ii", "france-louis-xv", "austria-maria-theresa", "russia-elizabeth", "sweden-frederick-i", "spain-philip-v", "poland-augustus-iii"]
 def image_data(path):
     mime = "image/webp" if path.suffix == ".webp" else "image/jpeg"
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")

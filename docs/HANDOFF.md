@@ -1,7 +1,7 @@
 # Musket & Crown — developer handoff
 
 **Current project:** repository root (`isaac1310/Muskets`)  
-**Updated:** 29 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0 and 1.11.0 sections at the end of `docs/DESIGN.md`)  
+**Updated:** 30 December 2026 (see the version 1.6.0, 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.11.0 and 1.12.0 sections at the end of `docs/DESIGN.md`)  
 **Purpose:** Carry the finished game changes into a new artifact without losing the artwork, battle behavior, sound, or offline build.
 
 ## Read this first
@@ -25,7 +25,7 @@ The browser tab showing `game/shell.html` is showing the **source shell**, not t
 ## Artwork completed
 
 - Corrected the title painting's British flag to the 1740 Union flag, without the red St Patrick saltire. The Prussian eagle colour was kept.
-- Added six painted monarch portraits in `assets/realistic/portraits/`, a painted title scene, and a textured battlefield ground.
+- Added eight painted monarch portraits in `assets/realistic/portraits/`, a painted title scene, and a textured battlefield ground.
 - Reworked national figures to read clearly by coat colour at small size. `assets/realistic/unit-sources/` holds editable transparent PNG poses. `assets/realistic/units/` holds compact WebP sprites, including seven national variants for regular infantry, marching infantry, cavalry, galloping cavalry, artillery, limbered howitzers, drummers, and fallen infantry. Militia and hussars also have standing and moving poses. Keep **hussar mercenaries** and **militia** in the new artifact.
 - Battalions have officers, colour bearers and larger drummers with hip drums and reversed colours. Generals ride with two aides. Flags wave in period national designs; cavalry standards are smaller.
 - The map's army markers now have raised shaded national bases, cast shadows, troop counts, composition bars and painted miniature infantry, horse or gun figures. This is a **3D-style canvas treatment**, not rotatable 3D geometry. Preserve province names, building symbols and map zoom around the markers.
