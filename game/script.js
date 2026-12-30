@@ -1306,7 +1306,7 @@ function drawWallFire(c,v,f){const q=P(f.x,f.y),s=q[2],T=v.B.t,k=Math.min(1,f.l/
 // ---- Gun teams: horses, limbers and an ammunition wagon for every battery. They are scenery: the rules know only the guns.
 // Offsets are given in figure size (a man is 19 high); the ground is seen more from above than the figures are.
 const teamAt=(o,f,along,side)=>({x:o.x+(f[0]*along-f[1]*side)/1.2,y:o.y+(f[1]*along+f[0]*side)*.47});
-const HITCH=25,PAIR=26,REST=-68;
+const HITCH=25,PAIR=27,REST=-68,SPAN=8.5; // SPAN: from the pole to each horse
 function gunTeams(v){
   if(v.teams)return v.teams;v.teams=[];v.pieces=v.pieces||[];
   for(const r of v.B.regs){if(!isGun(r.type)||r.gar||r.side===1&&v.B.fortKind&&inside(v.B,r.x,r.y))continue;const f=[0,r.side?1:-1],road=r.type==='how'&&r.hs==='limber';
@@ -1314,7 +1314,7 @@ function gunTeams(v){
     for(const g of r.men)if(g.crew){g.hitch=road?1:0;make({g},teamAt(g,f,road?HITCH:REST,0),{on:road})}
     const w={wagon:true};make(w,wagonSpot(r,f,false))}
   return v.teams}
-function wagonSpot(r,f,moving){const guns=r.men.filter(g=>g.crew&&g.alive),x=guns.length?Math.max(...guns.map(g=>g.x)):r.x,y=guns.length?guns.reduce((n,g)=>n+g.y,0)/guns.length:r.y;return teamAt({x:Math.min(FW-14,x+(moving?10:19)),y},f,moving?-72:-58,0)}
+function wagonSpot(r,f,moving){const guns=r.men.filter(g=>g.crew&&g.alive),out=r.wagonSide||(r.wagonSide=r.x<199?-1:1),x=guns.length?Math.max(...guns.map(g=>g.x*out))*out:r.x,y=guns.length?guns.reduce((n,g)=>n+g.y,0)/guns.length:r.y;return teamAt({x:Math.max(14,Math.min(FW-14,x+(moving?16:24)*out)),y},f,moving?-72:-58,0)}
 function moveTeams(v,dt){
   if(typeof M3D==='undefined'||!M3D.start())return;const B=v.B;
   for(const t of gunTeams(v)){const r=t.r;if(t.gone)continue;const back=r.side?-1:1,front=[0,-back];
@@ -1339,8 +1339,8 @@ function moveTeams(v,dt){
 const piece3=(v,kind,x,y,N,o={})=>{v.pieces=v.pieces||[];v.pieces.push({kind,x,y,N,l:0,fx:0,fy:1,...o});if(v.pieces.length>90)v.pieces.shift()};
 function throwWheels(v,x,y,N,n){for(let i=0;i<n;i++){const s=(i%2?-1:1)*(Math.random()<.5?1:.8),a=s*(1.1+Math.random()*.7),sp=30+Math.random()*16;piece3(v,'wheel',x+s*5,y,N,{vx:Math.sin(a)*sp,vy:Math.abs(Math.cos(a))*sp*.7,fx:Math.sin(a),fy:Math.abs(Math.cos(a)),bend:(Math.random()-.5)*14,roll:1.5+Math.random()*.9,dist:0})}}
 // One horse of a struck team goes down, the other tears loose and bolts; the limber stays where it was.
-function breakTeam(v,t,N){if(!t||t.flee||t.gone)return;const f=[t.fx,t.fy],h=teamAt(t,f,PAIR,-7);piece3(v,'horse',h.x,h.y,N,{fx:t.fx,fy:t.fy,colour:t.colours[0],v:Math.random()<.5?1:0});bloodSplat(v,h.x,h.y,4);
-  if(!t.wagon)piece3(v,'limber',t.x,t.y,N,{fx:t.fx,fy:t.fy});const o=teamAt(t,f,PAIR,7);t.x=o.x;t.y=o.y;t.horses=[0,1];t.bare=true;t.flee=true;t.on=false;t.away=(Math.random()-.5)*1.6;SND.panic?.(...SND.at(t.x,t.y))}
+function breakTeam(v,t,N){if(!t||t.flee||t.gone)return;const f=[t.fx,t.fy],h=teamAt(t,f,PAIR,-SPAN);piece3(v,'horse',h.x,h.y,N,{fx:t.fx,fy:t.fy,colour:t.colours[0],v:Math.random()<.5?1:0});bloodSplat(v,h.x,h.y,4);
+  if(!t.wagon)piece3(v,'limber',t.x,t.y,N,{fx:t.fx,fy:t.fy});const o=teamAt(t,f,PAIR,SPAN);t.x=o.x;t.y=o.y;t.horses=[0,1];t.bare=true;t.flee=true;t.on=false;t.away=(Math.random()-.5)*1.6;SND.panic?.(...SND.at(t.x,t.y))}
 function gunWrecked(v,m){const N=NF(m.reg.side?v.o.df:v.o.af),how=m.reg.type==='how';if(typeof M3D==='undefined'||!M3D.start())return false;
   piece3(v,'wreck',m.x,m.y,N,{model:m.reg.type+'wreck',fx:Math.sin((m.dir3||0)*Math.PI/4),fy:Math.cos((m.dir3||0)*Math.PI/4)});throwWheels(v,m.x,m.y,N,1);blast(v,m.x,m.y,how?1.2:1);paintCrater(v.g,m.x,m.y,how?12:10,false,true);
   if(!m.reg.gar){const all=gunTeams(v);breakTeam(v,all.find(t=>t.g===m),N);if(!m.reg.men.some(g=>g.crew&&g.alive)&&Math.random()<.6)blowWagon(v,all.find(t=>t.wagon&&t.r===m.reg))}
@@ -1355,7 +1355,7 @@ function drawPiece(c,p,px,py,s){const k=p.kind;
   else if(k==='limber')M3D.piece(c,'limber','roll',p,0,p.N,px,py,s);
   else if(p.l<p.roll)M3D.piece(c,'loosewheel','spin',p,Math.floor(p.dist*2.2),p.N,px,py,s);else M3D.piece(c,'loosewheel','topple',p,Math.min(5,Math.floor((p.l-p.roll)/.6*6)),p.N,px,py,s)}
 function listTeams(v,list){const put=(x,y,o)=>{const q=P(x,y);list.push([q[1],null,o,null,null,q[0],q[2]])};
-  for(const t of v.teams||[]){if(t.gone)continue;const f=[t.fx,t.fy];if(!t.bare)put(t.x,t.y,{team:t,part:'cart'});for(let i=0;i<2;i++)if(t.horses[i]){const p=t.bare?t:teamAt(t,f,t.wagon?PAIR+7:PAIR,i?7:-7);put(p.x,p.y,{team:t,part:i})}}
+  for(const t of v.teams||[]){if(t.gone)continue;const f=[t.fx,t.fy];if(!t.bare)put(t.x,t.y,{team:t,part:'cart'});for(let i=0;i<2;i++)if(t.horses[i]){const p=t.bare?t:teamAt(t,f,t.wagon?PAIR+7:PAIR,i?SPAN:-SPAN);put(p.x,p.y,{team:t,part:i})}}
   for(const p of v.pieces||[])put(p.x,p.y,{piece:p})}
 function addShake(v,a){if(!v.calm)v.shake=Math.min(4.5,(v.shake||0)+a)}
 const SMOKE_VEIL=1.9;
