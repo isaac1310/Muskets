@@ -2200,11 +2200,11 @@ function finishBattle(v){
   const B=v.B,o=v.o;v.sel=[];
   const aL=battleLosses(B,o.att,0),dL=o.def?battleLosses(B,o.def,1):garLoss(B,o.gar);
   v.result={aw:B.loser===1,aL,dL,genDied:B.genDied,explanation:battleExplanation(B)};SND.ending(v.ps<0||(v.ps===0)===(B.loser===1));renderBattleUI(v);
-  const mine=v.ps>=0?(v.ps===0)===v.result.aw:null;
+  const mine=v.ps>=0?(v.ps===0)===v.result.aw:null,why=battleCauses(B,[fname(o.af),o.df===CITYF?'the free city':fname(o.df)]).slice(0,2);
   $('bres').innerHTML=`<h2>${mine==null?'':mine?'Victory at ':'Defeat at '}${o.place||placeName(o.p)}</h2>
    <p>${cap1(fname(o.af))} lost ${lossStr(aL)}.</p><p>The defenders lost ${lossStr(dL)}.</p>
    <p style="color:var(--muted);font-size:13px">${cap1(v.result.aw?fname(o.af):o.df===CITYF?'the free city':fname(o.df))} holds the field.${B.wallMax&&B.wallHp<B.wallMax?` The walls stand at ${Math.round(B.wallHp/B.wallMax*100)}%.`:''}${B.genDied.some(Boolean)?' A general has fallen.':''} The fallen lie where they fell.</p>
-   <h3>Why the battle ended</h3><p>${esc(v.result.explanation[0])}</p>${v.result.explanation[1]?`<p class="note">${esc(v.result.explanation[1])}</p>`:''}${v.result.explanation.length>1?`<details><summary>Recorded turning points</summary><ul>${v.result.explanation.slice(1).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p>Recorded events from this battle. Times use the battle clock.</p></details>`:''}
+   <h3>Why the battle ended</h3>${why.map((x,i)=>`<p${i?' class="note"':''}>${esc(x.text)}.</p>`).join('')}${v.result.explanation.length>1?`<details><summary>Recorded turning points</summary><ul>${v.result.explanation.slice(1).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p>Recorded events from this battle. Times use the battle clock.</p></details>`:''}
    <button class="btn brass" data-act="bdone">Return to the map</button>`;
   $('bres').hidden=false;syncOverlayFocus();$('bres').querySelector?.('button')?.focus?.();
 }

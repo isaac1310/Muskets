@@ -48,7 +48,7 @@ function makeBattle(o){
   const B={t:0,regs:[],balls:[],shells:[],done:false,routing:-1,routT:0,lastChk:0,terrain:o.terrain,fortKind:o.fortKind||'',
     cover:Wd?(o.fort||Wd.cover):0,wallHp:Wd?Wd.hp:0,wallMax:Wd?Wd.hp:0,river:o.river?300:0,player:-1,
     orders:[{foot:'advance',horse:'auto',guns:'fire'},{foot:'hold',horse:'auto',guns:'fire'}],start:[0,0],fx:null,nid:1,
-    general:[null,null],gen:o.gen||[null,null],genDied:[false,false],perk:o.perk||[null,null],breaches:[],events:[],insights:[],insightKeys:new Set(),endReason:''};
+    general:[null,null],gen:o.gen||[null,null],genDied:[false,false],perk:o.perk||[null,null],breaches:[],events:[],insights:[],insightKeys:new Set(),endReason:'',tally:[{all:0,flank:0},{all:0,flank:0}]};
   if(Wd){const n=o.fortKind==='capital'?24:12;B.segHp=o.fortKind==='palisade'?18:30;B.seg=Array(n).fill(B.segHp)}
   const g=o.gar||zeroU(),a=o.att,d=o.def||zeroU();
   B.k=Math.min(1,1200/Math.max(1,menOfU(a),menOfU(addU(d,g))));
@@ -202,10 +202,41 @@ function recordHit(B,m,source){
   if(!source)return;const r=m.reg,a=source.reg;
   if(a){a.hits=(a.hits||0)+1;if(source.flank>1){a.flankHits=(a.flankHits||0)+1;
     battleInsight(B,`flank-${a.id}-${r.id}`,`${formationName(a)} hit ${r.label} ${source.flank>2?'with a flanking charge':'from the '+(source.flank>=2?'rear':'flank')}: ×${source.flank} attack effect and morale shock from casualties.`,4)}}
+  if(a&&B.routing<0){const k=source.kind==='melee'?(isHorse(a.type)?'horse':'bayonet'):source.kind,t=B.tally[r.side];t.all++;t[k]=(t[k]||0)+1;if(source.flank>1)t.flank++;if(isGun(r.type)){t.guns=t.guns||{};t.guns[k]=(t.guns[k]||0)+1}}
   r.hitBy=r.hitBy||{};r.hitBy[source.kind]=(r.hitBy[source.kind]||0)+1;
 }
+// What decided this battle, strongest cause first. Every cause is measured, and compared with how common it is in any battle,
+// so ordinary musket fire is named only when nothing else stood out.
+function battleCauses(B,names=['the attackers','the defenders']){
+  if(B.loser==null)return[];
+  const l=B.loser,w=1-l,L=names[l],W=names[w],t=B.tally[l],n=Math.max(1,t.all),out=[],add=(key,score,text)=>{if(score>0)out.push({key,score,text:text[0].toUpperCase()+text.slice(1)})},share=k=>(t[k]||0)/n;
+  const own=B.regs.filter(r=>r.side===l&&r.type!=='gen'),at=B.end||{t:B.t,ran:own.filter(r=>r.broken).length},clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  if(/your retreat order/.test(B.endReason))return[{key:'order',score:9,text:'You gave the order to retreat, and the army left the field'}];
+  if(B.t>BT.limit)add('dusk',9,`night fell, and ${W} still held the field`);
+  if(B.fortKind&&l===0){
+    if(/lost their guns/.test(B.endReason)){const g=Object.entries(t.guns||{}).sort((x,y)=>y[1]-x[1])[0]?.[0];
+      add('guns-'+(g||'none'),8,g==='horse'?`the cavalry of ${W} rode down the siege guns, and the walls held`:g==='musket'?`muskets shot down the crews of the siege guns, and the walls held`:g==='bayonet'?`${W} came out and took the siege guns with the bayonet`:g?`the cannons of ${W} silenced the siege guns, and the walls held`:`${L} had no guns left to break the walls`)}
+    else if(!B.breaches.length)add('walls',4,`the walls held, and ${L} never got in`);
+    else add('breach',2.2,`${L} opened the wall, but could not get through the gap`);
+  }
+  if(B.fortKind&&l===1&&B.breaches.length)add('storm',1.5+2*Math.max(0,share('bayonet')-.45),`the wall broke at ${clock(B.breaches[0].t??0)}, and ${W} stormed in`);
+  if(B.genFell?.[l]!=null)add('general',3.4-Math.max(0,at.t-B.genFell[l])/20,`${L} lost heart when their general fell`);
+  const s0=B.start[l]||1,s1=B.start[w]||1;
+  if(s1>s0*1.7)add('numbers',1+Math.min(2,(s1/s0-1.7)),`${W} had far more troops`);
+  if(s0>s1*1.25)add('odds',1.2+Math.min(1.6,(s0/s1-1.25)*2),`${W} won with fewer troops`);
+  if(own.length>1)add('ran',at.ran/own.length>=.5?at.ran/own.length*1.75:0,`${at.ran} of the ${own.length} units of ${L} ran before they were beaten down`);
+  add('flank',t.flank/n>=.2?t.flank/n*4:0,`${W} struck from the side and from behind`);
+  add('horse',share('horse')>=.16?share('horse')*4.2:0,`the cavalry of ${W} rode ${L} down`);
+  add('canister',share('canister')>=.14?share('canister')*5:0,`${L} walked into cannon fire at close range`);
+  add('cannon',share('roundshot')>=.16?share('roundshot')*4.6:0,`the cannons of ${W} broke the ranks from afar`);
+  add('shell',share('shell')>=.14?share('shell')*4.8:0,`howitzer shells tore ${L} apart`);
+  add('bayonet',share('bayonet')>=.4?share('bayonet')*1.9:0,`${W} won the fight with the bayonet`);
+  add('musket',share('musket')*1.35,`${W} shot better, volley after volley`);
+  // The second reason must add something: not the same arm twice, and nothing weak.
+  out.sort((x,y)=>y.score-x.score);const [a,...rest]=out;return a?[a,...rest.filter(x=>x.score>=.9&&!a.key.endsWith('-'+x.key)&&!(a.key.startsWith('guns')&&x.key==='breach'))]:[];
+}
 function battleExplanation(B){
-  const lines=[B.endReason||'The battle is still in progress.'];
+  const lines=[battleCauses(B)[0]?.text||B.endReason||'The battle is still in progress.'];
   const relevance=x=>x.weight+(B.loser!=null&&x.text.startsWith(sideName(B.loser)+' ·')&&/^(general|break|officer|flag|fatigue|crew)-/.test(x.key)?3:0);
   const categories=new Set(),key=B.insights.slice().sort((a,b)=>relevance(b)-relevance(a)||a.t-b.t).filter(x=>{const k=x.key.split('-')[0];if(categories.has(k))return false;categories.add(k);return true}).slice(0,4);
   for(const x of key)lines.push(`${Math.floor(x.t/60)}:${String(Math.floor(x.t%60)).padStart(2,'0')} · ${x.text}`);
@@ -296,7 +327,7 @@ function inAura(B,r){const G=genInfo(B,r.side);return G.m&&G.m.alive&&Math.hypot
 function eff(B,r){const G=inAura(B,r);return(r.officer?(r.officer.alive?1.1:.86):1)*(r.mor<30?.6:1)*(1-r.fat*.004)*(G&&G.lvl?1+.04*G.lvl:1)}
 function kill(B,m,shock,source){if(!m.alive)return;m.hitT=B.t;const sx=source?.x??source?.reg?.x??m.x,sy=source?.y??source?.reg?.y??(m.y+(m.reg.side?-10:10)),hd=Math.hypot(m.x-sx,m.y-sy)||1;m.hitDX=(m.x-sx)/hd;m.hitDY=(m.y-sy)/hd;recordHit(B,m,source);if(m.role==='crew'){m.alive=false;if(!m.gun.crew.some(c=>c.alive))battleInsight(B,`crew-${m.reg.id}`,`${formationName(m.reg)} lost a gun's last crew member: that gun can no longer fire.`,3);if(B.fx?.crewDeath)B.fx.crewDeath(m,source);return}m.hp--;if(m.hp>0){if(B.fx&&isGun(m.reg.type))B.fx.spark(m.x,m.y);return}m.alive=false;const r=m.reg;r.n--;if(B.fx){B.fx.death(m,source)}if(m.crew)for(const c of m.crew)if(c.alive)kill(B,c,shock,{...source,kind:'shell',x:m.x,y:m.y});
   if(r.type==='gen'&&m.role!=='general')return;
-  if(r.type==='gen'){const gi=B.gen[r.side];for(const o of B.regs)if(o.side===r.side)o.mor-=gi?25:12;if(gi)B.genDied[r.side]=true;battleInsight(B,`general-${r.side}`,`${formationName(r)} fell: every friendly formation lost ${gi?25:12} morale and its commander support.`,5);return}
+  if(r.type==='gen'){const gi=B.gen[r.side];for(const o of B.regs)if(o.side===r.side)o.mor-=gi?25:12;if(B.routing<0)(B.genFell=B.genFell||[null,null])[r.side]=B.t;if(gi)B.genDied[r.side]=true;battleInsight(B,`general-${r.side}`,`${formationName(r)} fell: every friendly formation lost ${gi?25:12} morale and its commander support.`,5);return}
   r.mor-=(isFoot(r.type)?perk(B,r,'firm',.84):1)*108/Math.max(1,r.n0)*(r.flagman&&r.flagman.alive?.85:1)*(r.gar?.6:1)*(r.type==='mil'?1.5:1)*(r.dug?.8:1)*(shock||1);
   if(m.role==='flag'){r.mor-=15;battleInsight(B,`flag-${r.id}`,`${formationName(r)} lost its colours: −15 morale and flag recovery stopped.`,3)}
   else if(m.role==='officer'){r.mor-=12;battleInsight(B,`officer-${r.id}`,`${formationName(r)} lost its officer: −12 morale and about 22% less effective fighting.`,3)}
@@ -552,7 +583,7 @@ function segPoint(B,i){
 function damageWall(B,x,y,dmg){
   if(!B.seg)return;const i=segOf(B,x,y);if(B.seg[i]<=0)return;B.seg[i]=Math.max(0,B.seg[i]-dmg);
   B.wallHp=B.seg.reduce((a,b)=>a+b,0)/(B.seg.length*B.segHp)*B.wallMax;
-  if(B.seg[i]<=0){const p=segPoint(B,i);B.breaches.push({i,x:p.x,y:p.y});battleInsight(B,`breach-${i}`,'A wall breach opened: troops can cross this gap; wall cover also weakens as walls take damage.',4);if(B.fx){B.fx.breach(p.x,p.y,true);if(B.fx.breachOpen)B.fx.breachOpen(p.x,p.y,B.fortKind);B.fx.banner('The wall is breached!')}}
+  if(B.seg[i]<=0){const p=segPoint(B,i);B.breaches.push({i,x:p.x,y:p.y,t:B.t});battleInsight(B,`breach-${i}`,'A wall breach opened: troops can cross this gap; wall cover also weakens as walls take damage.',4);if(B.fx){B.fx.breach(p.x,p.y,true);if(B.fx.breachOpen)B.fx.breachOpen(p.x,p.y,B.fortKind);B.fx.banner('The wall is breached!')}}
 }
 const nearBreach=(B,x,y,rad)=>B.breaches.some(b=>Math.hypot(b.x-x,b.y-y)<rad);
 function nearestBreach(B,x,y){let best=null,bd=1e9;for(const b of B.breaches){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}return best}
@@ -585,7 +616,7 @@ function separateRanks(B,dt){
     const key=`${r.side}:${Math.floor(m.x/cell)}:${Math.floor(m.y/cell)}`;if(!grid.has(key))grid.set(key,[]);grid.get(key).push({m,radius});
   }
 }
-function rout(B,s,reason){if(B.routing<0){B.routing=s;B.loser=s;for(const r of B.regs)if(r.side===s)r.routing=true;B.endReason=reason||`${sideName(s)} withdrew from the field.`;if(B.fx)B.fx.rout(s)}}
+function rout(B,s,reason){if(B.routing<0){B.end={t:B.t,ran:B.regs.filter(r=>r.side===s&&r.type!=='gen'&&r.broken).length};B.routing=s;B.loser=s;for(const r of B.regs)if(r.side===s)r.routing=true;B.endReason=reason||`${sideName(s)} withdrew from the field.`;if(B.fx)B.fx.rout(s)}}
 function stepBattle(B,dt){
   B.t+=dt;B.pairs=new Set();
   for(const r of B.regs)for(const m of r.men){m.px=m.x;m.py=m.y}

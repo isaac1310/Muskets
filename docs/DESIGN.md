@@ -567,3 +567,7 @@ On the Train card and in the Lands tab the troop buttons come first and never mo
 - **Howitzers** reach 270 instead of 240.
 
 Check: `node tools/defender_orders_check.js`.
+
+### Version 1.13.3
+
+**Why the battle ended** names what decided that battle (`battleCauses`): cavalry, cannons, howitzers, the bayonet, musketry, numbers, units that ran, a fallen general, a broken wall, lost siege guns and so on. Each cause is measured from hits, losses and events before the rout (`B.tally`, `B.end`), and the strongest comes first. A second reason shows only when it adds something. Musketry is named only when nothing else stood out.
