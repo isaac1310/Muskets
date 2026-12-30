@@ -694,7 +694,8 @@ function tickRecruitment(){
 }
 function recruitmentHtml(p=null){
  const queue=(S.recruitment||[]).filter(q=>q.f===0&&(p==null||q.p===p));if(!queue.length)return '';
- return `<div class="sec"><div class="lbl">In training</div>${queue.map(q=>progressHtml(q,UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
+ const groups=new Map();for(const q of queue){const k=[q.p,q.type,q.started,q.ready].join();groups.has(k)?groups.get(k).n++:groups.set(k,{q,n:1})}
+ return `<div class="sec"><div class="lbl">In training</div>${[...groups.values()].map(({q,n})=>progressHtml(q,(n>1?n+' × ':'')+UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
 }
 // On the open map one line is enough; it unfolds into the full list.
 function underWayHtml(){const n=(S.recruitment||[]).filter(q=>q.f===0).length,m=(S.construction||[]).filter(q=>q.f===0).length;
@@ -2550,8 +2551,10 @@ const seasonsText=n=>`${n} season${n===1?'':'s'}`;
 function trainHtml(p,a){
   const P=S.fac[0],sites=UT.filter(k=>recruitHere(0,p,k));if(!sites.length)return recruitmentHtml(p);
   const enemy=a&&a.f!==0,why=enemy?'Enemy troops are here':P.pop<=2?'Too few people':'';
-  return recruitmentHtml(p)+`<div class="sec">${why?`<div class="fine neg">${why}${enemy?'':'. Build houses'}.</div>`:''}<div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),miss=P.gold<cost?`Need ${cost-P.gold} more gold`:P.popl<(U.popularity||0)?'Popularity too low':'';
-      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span></button>`}).join('')+`</div>${lockedTroopsHtml(p)}</div>`;
+  // The troop tiles stay first and in place, so one tile can be tapped many times; whatever changes is listed below them.
+  const count=k=>(S.recruitment||[]).filter(q=>q.f===0&&q.p===p&&q.type===k).length;
+  return `<div class="sec"><div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),n=count(k),miss=P.gold<cost?`Need ${cost-P.gold} more`:P.popl<(U.popularity||0)?'Popularity too low':'';
+      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span>${n?`<i class="tally" aria-label="${n} in training">+${n}</i>`:''}</button>`}).join('')+`</div>${why?`<div class="fine neg">${why}${enemy?'':'. Build houses'}.</div>`:''}${recruitmentHtml(p)}${lockedTroopsHtml(p)}</div>`;
 }
 function buildHtml(p){
   const P=S.fac[0],t=T(p),L=bldsOf(t),busy=projectAt(p),room=LAND_ROOM-L.length;let h=constructionHtml(p);

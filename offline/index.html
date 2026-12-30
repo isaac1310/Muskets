@@ -95,7 +95,7 @@ canvas{display:block;touch-action:manipulation}
 .tiles{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}.opt.tile{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:7px;row-gap:1px;align-content:center;align-items:center;min-height:60px;padding:6px 8px;border-radius:7px}.tile .pic{grid-row:1/span 3}.tile b{font-size:13px;line-height:1.2}.tile em{font-size:11.5px;white-space:nowrap}.tile .pic{width:36px;height:36px}.tile span:not(.pic){font-size:11px;line-height:1.25}
 .pic{width:42px;height:42px;border-radius:7px;background:#cdbf96;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain}
 .own{display:flex;gap:9px;align-items:center;padding:5px 0}.own>div{flex:1;min-width:0}.own b{font-family:var(--f-body);font-size:13.5px}.own .btn{flex:none;border-radius:7px}
-.troops{display:flex;gap:6px;flex-wrap:wrap}.troop{display:flex;flex-direction:column;align-items:center;width:58px;position:relative;font-size:11px}.troop .pic{width:46px;height:46px}.troop b{position:absolute;right:2px;top:-3px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:19px;text-align:center;font-size:12px;padding:1px 4px;box-sizing:border-box}.troop small{color:var(--muted);margin-top:2px}
+.opt.tile{position:relative;touch-action:manipulation}.tally{position:absolute;right:-4px;top:-7px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:24px;text-align:center;font:bold 12px/1.5 var(--f-ui);padding:0 5px;box-sizing:border-box}.troops{display:flex;gap:6px;flex-wrap:wrap}.troop{display:flex;flex-direction:column;align-items:center;width:58px;position:relative;font-size:11px}.troop .pic{width:46px;height:46px}.troop b{position:absolute;right:2px;top:-3px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:19px;text-align:center;font-size:12px;padding:1px 4px;box-sizing:border-box}.troop small{color:var(--muted);margin-top:2px}
 .picks{display:flex;flex-direction:column;gap:4px}.pick{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 46px;align-items:center;gap:6px}.pick>button:first-child{display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--ink);padding:0;text-align:left;font:inherit;min-height:46px}.pick>button:first-child[aria-pressed=false]{opacity:.45}.pick .pic{width:40px;height:40px}.pick small{font-size:13.5px}.pick>b{text-align:center;font-variant-numeric:tabular-nums}.pick .btn{min-height:44px;font-size:20px;padding:0}
 .landfilter .btn{flex:1}.landrow{border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.landrow.open{border-color:var(--brass)}.landhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;min-height:54px;background:rgba(255,255,255,.03);border:0;color:var(--ink);text-align:left;font:inherit}.landhead>span:first-child{min-width:0}.landhead b{display:block;font-size:15px}.landhead small{color:var(--muted);font-size:12px}.landpics{display:flex;gap:4px;flex:none}.landpics .pic{width:32px;height:32px}.landpics i{width:30px;height:30px;border:1px dashed var(--line);border-radius:7px}.landbody{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px}
 .locks{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted)}
@@ -382,7 +382,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.13.0 \u00b7 e6e77cd \u00b7 2026-12-30";
+const GAME_VERSION="1.13.1 \u00b7 1d093ea \u00b7 2026-12-30";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -1653,7 +1653,8 @@ function tickRecruitment(){
 }
 function recruitmentHtml(p=null){
  const queue=(S.recruitment||[]).filter(q=>q.f===0&&(p==null||q.p===p));if(!queue.length)return '';
- return `<div class="sec"><div class="lbl">In training</div>${queue.map(q=>progressHtml(q,UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
+ const groups=new Map();for(const q of queue){const k=[q.p,q.type,q.started,q.ready].join();groups.has(k)?groups.get(k).n++:groups.set(k,{q,n:1})}
+ return `<div class="sec"><div class="lbl">In training</div>${[...groups.values()].map(({q,n})=>progressHtml(q,(n>1?n+' × ':'')+UNIT[q.type].n+(p==null?' · '+placeName(q.p):''))).join('')}</div>`;
 }
 // On the open map one line is enough; it unfolds into the full list.
 function underWayHtml(){const n=(S.recruitment||[]).filter(q=>q.f===0).length,m=(S.construction||[]).filter(q=>q.f===0).length;
@@ -4799,8 +4800,10 @@ const seasonsText=n=>`${n} season${n===1?'':'s'}`;
 function trainHtml(p,a){
   const P=S.fac[0],sites=UT.filter(k=>recruitHere(0,p,k));if(!sites.length)return recruitmentHtml(p);
   const enemy=a&&a.f!==0,why=enemy?'Enemy troops are here':P.pop<=2?'Too few people':'';
-  return recruitmentHtml(p)+`<div class="sec">${why?`<div class="fine neg">${why}${enemy?'':'. Build houses'}.</div>`:''}<div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),miss=P.gold<cost?`Need ${cost-P.gold} more gold`:P.popl<(U.popularity||0)?'Popularity too low':'';
-      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span></button>`}).join('')+`</div>${lockedTroopsHtml(p)}</div>`;
+  // The troop tiles stay first and in place, so one tile can be tapped many times; whatever changes is listed below them.
+  const count=k=>(S.recruitment||[]).filter(q=>q.f===0&&q.p===p&&q.type===k).length;
+  return `<div class="sec"><div class="grid tiles">`+sites.map(k=>{const U=UNIT[k],cost=unitCost(0,k),n=count(k),miss=P.gold<cost?`Need ${cost-P.gold} more`:P.popl<(U.popularity||0)?'Popularity too low':'';
+      return`<button class="opt tile" data-act="recruit" data-u="${k}" ${miss||why?'disabled':''}>${unitPic(k)}<b>${U.n}</b><em>${miss||`${cost} gold`}</em><span>${seasonsText(TRAINING[k])}${U.popularity?` · −${U.popularity} popularity`:''}</span>${n?`<i class="tally" aria-label="${n} in training">+${n}</i>`:''}</button>`}).join('')+`</div>${why?`<div class="fine neg">${why}${enemy?'':'. Build houses'}.</div>`:''}${recruitmentHtml(p)}${lockedTroopsHtml(p)}</div>`;
 }
 function buildHtml(p){
   const P=S.fac[0],t=T(p),L=bldsOf(t),busy=projectAt(p),room=LAND_ROOM-L.length;let h=constructionHtml(p);

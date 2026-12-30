@@ -554,3 +554,7 @@ A fort is one of the three buildings in every land: also beside a village or a t
 - **Armies** (`drawArmy`): yours show their number, with a bright edge while they can march. Rivals are plain flags without a question mark: bigger beside your lands, red-edged at war.
 - **Lines**: trade roads show on the Realm and Diplomacy tabs only; a raided road of yours always shows. Lands an army can reach light up, red means battle.
 - **Around the map**: a shorter date line, training and building folded into one line (`underWayHtml`), fewer facts on the land card.
+
+### Version 1.13.1
+
+On the Train card and in the Lands tab the troop buttons come first and never move (`trainHtml`), so one can be tapped many times. A small number on the button counts what is in training there; the list below groups equal troops (`recruitmentHtml`).
