@@ -44,7 +44,7 @@ function settleCapital(f){
   const F=S.fac[f],rc=F.recovery;if(!rc)return;
   const free=i=>T(i).o===f&&T(i).b!=='city',p=free(rc.refuge)?rc.refuge:S.prov.findIndex((t,i)=>free(i));
   const at=p>=0?p:S.prov.findIndex(t=>t.o===f);if(at<0)return;
-  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&!isWall(t.b))(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
+  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&t.b!=='palisade')(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
   log(`${F.name} moves its court to ${placeName(at)}, its new capital.`,true);
 }
 function makeVassal(v,l){

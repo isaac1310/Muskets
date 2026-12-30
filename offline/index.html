@@ -382,7 +382,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.12.0 \u00b7 2e717de \u00b7 2026-12-30";
+const GAME_VERSION="1.12.1 \u00b7 efd2bf1 \u00b7 2026-12-30";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -450,7 +450,7 @@ function addB(t,b,level=1){
 function dropB(t,b){if(t.b===b){const n=t.x?.shift();t.b=n?n.b:null;if(n)t.level=n.level;else delete t.level}else if(t.x)t.x=t.x.filter(x=>x.b!==b)}
 function canBuild(p,b){const t=T(p),B=BLD[b];if(!t||!B||!B.on.includes(t.t))return false;const L=bldsOf(t);
   if(b==='fort'&&t.b==='palisade')return true; // stone replaces the wooden fort
-  return L.length<LAND_ROOM&&!L.some(x=>x.b===b||isWall(b)&&isWall(x.b))&&!(isWall(b)&&t.b&&!BLD[t.b])}
+  return L.length<LAND_ROOM&&!L.some(x=>x.b===b||isWall(b)&&isWall(x.b))}
 function saving(f,b){let n=0;for(const t of S.prov)if(t.o===f&&t.b)n+=lvlB(t,b);return Math.min(.3,n*.1)}
 function buildCost(f,p,b,cut=saving(f,'sawmill')){const t=T(p);return Math.ceil((b==='fort'&&t.b==='palisade'?40:BLD[b].cost*(1+bldsOf(t).length))*(1-cut))}
 function unitCost(f,k){if(k==='mil'||k==='hus')return UNIT[k].cost;const p=perkOf(f);return Math.round(UNIT[k].cost*(1-saving(f,'mine'))*(p==='guns'&&(k==='art'||k==='how')||p==='levy'&&k==='inf'?.82:1))}
@@ -476,18 +476,21 @@ const GENERIC={mil:1,inf:1,cav:1,hus:1,art:1,how:1};
 function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))}
 function armyPower(f){return S.armies.filter(a=>a.f===f).reduce((s,a)=>s+armyStr(a),0)}
 function facPower(f){return armyPower(f)+land(f)*.3}
-function garrisonOf(t){
+// A fort may stand beside a village, a town or the capital; its guns join whatever guard the place has.
+const fortIn=t=>lvlB(t,'fort')>0;
+function garrisonOf(t){const g=baseGuard(t);return fortIn(t)?{...(g||zeroU()),art:(g?.art||0)+2}:g}
+function baseGuard(t){
   const z=zeroU();
-  if(t.b==='fort')return{...z,art:2};if(t.b==='palisade')return{...z,art:1};
+  if(t.b==='palisade')return{...z,art:1};
   if(t.b==='capital')return{...z,mil:3,art:1};
   if(t.b==='city'){if(t.o!=null)return{...z,mil:2,art:1};const c=S.cities.find(c=>S.prov[c.p]===t);return c?.g?{...c.g}:{...z,inf:3,mil:3,art:1}}
   if(t.b==='town'&&t.o!=null)return{...z,mil:2};
   return null;
 }
-function wallsOf(t){return t.b==='fort'?'fort':t.b==='palisade'?'palisade':t.b==='capital'||t.b==='city'?'capital':''}
+function wallsOf(t){return t.b==='capital'||t.b==='city'?'capital':fortIn(t)?'fort':t.b==='palisade'?'palisade':''}
 function defMult(p,attU){
   const t=T(p);let m=TER[t.t].def;
-  const wall=t.b==='fort'?1.6:t.b==='palisade'?1.3:(t.b==='capital'||t.b==='city')?1.4:t.b==='town'?1.1:1;
+  const wall=fortIn(t)?1.6:t.b==='palisade'?1.3:(t.b==='capital'||t.b==='city')?1.4:t.b==='town'?1.1:1;
   const cut=attU?Math.min(.6,(attU.how||0)*.15):0;
   m*=1+(wall-1)*(1-cut);if(t.r)m*=1.25;return m;
 }
@@ -1715,7 +1718,7 @@ function settleCapital(f){
   const F=S.fac[f],rc=F.recovery;if(!rc)return;
   const free=i=>T(i).o===f&&T(i).b!=='city',p=free(rc.refuge)?rc.refuge:S.prov.findIndex((t,i)=>free(i));
   const at=p>=0?p:S.prov.findIndex(t=>t.o===f);if(at<0)return;
-  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&!isWall(t.b))(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
+  S.construction=(S.construction||[]).filter(q=>q.p!==at||q.kind==='road');{const t=T(at);if(BLD[t.b]&&t.b!=='palisade')(t.x=t.x||[]).push({b:t.b,level:t.level||1});t.b='capital';t.level=1}delete T(at).fallenCapital;F.recovery=null;
   log(`${F.name} moves its court to ${placeName(at)}, its new capital.`,true);
 }
 function makeVassal(v,l){
@@ -2132,7 +2135,7 @@ function aiSite(f,b){
   const rivals=S.fac.filter(F=>F.alive&&F.id!==f).map(F=>capitalOf(F.id)).filter(c=>c>=0);
   const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&!projectAt(i)&&canBuild(i,b));
   if(!c.length)return null;
-  if(b==='fort'||b==='palisade'){const near=c.filter(i=>hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
+  if(b==='fort'||b==='palisade'){const near=c.filter(i=>i!==cap&&hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
   if(b==='farm'){const rv=c.filter(i=>T(i).r);if(rv.length)return rv[0]}
   const crowd=Object.fromEntries(c.map(i=>[i,bldsOf(T(i)).length*1.6]));c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap)+crowd[a]-crowd[b]);return c[0];
 }
@@ -4594,7 +4597,7 @@ function draw(){
   for(let p=0;p<G.n;p++)if(T(p).road){const x=G.c[p][0]*ts,y=G.c[p][1]*ts;ctx.beginPath();ctx.moveTo(x-ts*.13,y);ctx.lineTo(x+ts*.13,y);ctx.stroke();for(const q of nbrs(p))if(q>p&&T(q).road){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(G.c[q][0]*ts,G.c[q][1]*ts);ctx.stroke()}}
   for(const rt of routes()){ctx.setLineDash([ts*.12,ts*.14]);ctx.lineWidth=Math.max(1.5,ts/18);ctx.strokeStyle=rt.blocked?'#c0392b':'#f3d58a';ctx.beginPath();
     rt.path.forEach((i,k)=>{const px=G.c[i][0]*ts,py=(G.c[i][1]+.45)*ts;k?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();ctx.setLineDash([])}
-  for(let p=0;p<G.n;p++){const t=T(p);if(!t.b)continue;const x=G.c[p][0]*ts,y=(G.c[p][1]-.32)*ts,xs=t.x||[],n=xs.length;for(let k=0;k<n;k++)drawBuilding(xs[k].b,x+(k?-.36:.36)*ts,y-ts*.12,t.o,.74);const big=t.b==='capital'||t.b==='city';drawBuilding(t.b,x,y+(n?ts*.07:0),t.o,(n?1.08:1.25)*(big?1.18:1))}
+  for(let p=0;p<G.n;p++){const t=T(p);if(!t.b)continue;const x=G.c[p][0]*ts,y=(G.c[p][1]-.32)*ts,xs=t.x||[],n=xs.length;for(let k=0;k<Math.min(2,n);k++)drawBuilding(xs[k].b,x+(k?-.36:.36)*ts,y-ts*.12,t.o,.74);const big=t.b==='capital'||t.b==='city';drawBuilding(t.b,x,y+(n?ts*.07:0),t.o,(n?1.08:1.25)*(big?1.18:1));if(n>2)drawBuilding(xs[2].b,x+.38*ts,y+ts*.24,t.o,.66)}
   for(const q of S.construction||[]){const t=T(q.p);if(!t)continue;const x=G.c[q.p][0]*ts,y=(G.c[q.p][1]-.32)*ts,done=Math.min(1,(S.turn-q.started)/Math.max(1,q.ready-q.started));if(!t.b)drawScaffold(x,y,done);else{ctx.save();ctx.translate(x-ts*.36,y);ctx.scale(.55,.55);drawScaffold(0,0,done);ctx.restore()}}
   S.cities.forEach(c=>{if(T(c.p).o!=null)return;const x=G.c[c.p][0]*ts,y=(G.c[c.p][1]-.74)*ts;
     if(c.patron!=null){ctx.fillStyle=NF(c.patron).col;ctx.beginPath();ctx.arc(x,y,ts*.08,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
@@ -4784,10 +4787,11 @@ function trainHtml(p,a){
 function buildHtml(p){
   const P=S.fac[0],t=T(p),L=bldsOf(t),busy=projectAt(p),room=LAND_ROOM-L.length;let h=constructionHtml(p);
   const need=c=>P.gold<c?`Need ${c-P.gold} more gold`:'';
-  const have=[...(t.b==='village'?[{b:'village',n:'Village'}]:[]),...L.map(x=>({...x,n:BLD[x.b].n}))];
-  if(have.length)h+=`<div class="sec"><div class="lbl">Buildings ${L.length} of ${LAND_ROOM}</div>${have.map(x=>`<div class="own">${thumb(x.b)}<div><b>${x.n}${x.level>1?' · double':''}</b><div class="fine">${x.b==='village'?`Gold, people and militia. A town in ${seasonsText(Math.max(1,TOWN_AFTER-(t.grow||0)))}`:BLD[x.b].d}</div></div></div>`).join('')}</div>`;
+  const own=x=>`<div class="own">${thumb(x.b)}<div><b>${x.n}${x.level>1?' · double':''}</b><div class="fine">${x.d}</div></div></div>`,fortText=wallsOf(t)==='capital'?'2 more guns on the walls':BLD.fort.d;
+  if(t.b==='village')h+=own({b:'village',n:'Village',d:`Gold, people and militia. A town in ${seasonsText(Math.max(1,TOWN_AFTER-(t.grow||0)))}`});
+  if(L.length)h+=`<div class="sec"><div class="lbl">Buildings ${L.length} of ${LAND_ROOM}</div>${L.map(x=>own({...x,n:BLD[x.b].n,d:x.b==='fort'?fortText:BLD[x.b].d})).join('')}</div>`;
   if(!busy){
-    const tiles=Object.keys(BLD).filter(b=>canBuild(p,b)).map(b=>({b,n:BLD[b].n,d:BLD[b].d,cost:buildCost(0,p,b),time:BUILD_TIME[b],act:`data-act="build" data-b="${b}"`}));
+    const tiles=Object.keys(BLD).filter(b=>canBuild(p,b)).map(b=>({b,n:BLD[b].n,d:b==='fort'?fortText:BLD[b].d,cost:buildCost(0,p,b),time:BUILD_TIME[b],act:`data-act="build" data-b="${b}"`}));
     if(!t.road)tiles.push({b:'road',n:'Road',d:'Faster marching',cost:20,time:1,act:'data-act="road"'});
     tiles.sort((a,b)=>!!need(a.cost)-!!need(b.cost));
     if(tiles.length)h+=`<div class="sec"><div class="lbl">${room>0?`Build · room for ${room} more`:'Build'}</div><div class="grid tiles">${tiles.map(x=>{const miss=need(x.cost);return`<button class="opt tile" ${x.act} ${miss?'disabled':''}>${thumb(x.b)}<b>${x.n}</b><em>${miss||`${x.cost} gold · ${x.time} season${x.time===1?'':'s'}`}</em><span>${x.d}</span></button>`}).join('')}</div></div>`;

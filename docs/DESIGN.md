@@ -542,3 +542,7 @@ Code: `game/cities.part.js`. Check: `node tools/city_state_check.js`.
 - **Music**: the harpsichord leads, with running figures (`cembalo`), a walking bass (`walkBass`) and trills (`ornament`). War on the map brings variations on the folia, a dance tune of the 1600s.
 
 Checks: `node tools/city_fight_check.js` is new; `campaign_expansion_check.js` covers sizes, old saves, houses, towns and the fort.
+
+### Version 1.12.1
+
+A fort is one of the three buildings in every land: also beside a village or a town, and in the capital (`canBuild`, `fortIn`). Beside a village or town it gives the star fort and 2 guns; in the capital the city walls stay and get 2 more guns. A fort still takes one of the three places. Rivals do not build one in their capital.
