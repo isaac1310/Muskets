@@ -1282,12 +1282,12 @@ function fxOf(v){
   const cap=(a,n)=>{if(a.length>n)a.splice(0,a.length-n)};
   return{
     crewDeath(m,source){body(v,m,source)},
-    shot(m,side){const dy=side?4:-4,wait=Math.random()*.32,x=m.x+(Math.random()-.5)*2;m.shotT+=wait;v.flash.push({x:m.x+(side?-1.5:1.5),y:m.y+dy*2.1,l:.1,r:2.2,wait,z:12.5});
-      if(!v.low||Math.random()<.45)v.smoke.push({x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:5.5+Math.random()*3.5,vy:dy*5.5,vx:(Math.random()-.5)*6});
-      if(!v.low&&Math.random()<.6)v.smoke.push({x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
-    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++)v.smoke.push({x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:r.y+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})},
+    shot(m,side){const up=rampart(v.B,m.reg,m),dy=side?4:-4,wait=Math.random()*.32,x=m.x+(Math.random()-.5)*2;m.shotT+=wait;v.flash.push({x:m.x+(side?-1.5:1.5),y:m.y+dy*2.1,l:.1,r:2.2,wait,z:12.5+up});
+      if(!v.low||Math.random()<.45)v.smoke.push({up,x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:5.5+Math.random()*3.5,vy:dy*5.5,vx:(Math.random()-.5)*6});
+      if(!v.low&&Math.random()<.6)v.smoke.push({up,x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
+    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++){const w=r.wallPost!=null?r.men[(Math.random()*r.men.length)|0]:null;v.smoke.push({up:w?rampart(v.B,r,w):0,x:w?w.x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:(w?w.y:r.y)+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})}},
     whistle(x=200){SND.shellWhistle(clamp((x-200)/200,-1,1))},
-    cannon(gun,side,can,tg){const dy=side?8:-8;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
+    cannon(gun,side,can,tg){const dy=side?8:-8,up=gun.reg?rampart(v.B,gun.reg,gun):0;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,z:up,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({up,x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
       if(can&&tg)for(let k=0;k<16;k++){const a=Math.atan2(tg.y-gun.y,tg.x-gun.x)+(Math.random()-.5)*.6,sp=180+Math.random()*80;v.spray.push({x:gun.x,y:gun.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.35})}},
     impact(m,dx,dy){impactFragments(v,m.x,m.y,isGun(m.reg.type)&&!m.role?'wood':'earth',v.low?5:10,dx,dy)},
     dust(x,y,big){if(big)impactFragments(v,x,y,'earth',v.low?7:16);v.dust.push({x,y,r:big?2:1,g:big?20:10,a:.6,l:0,max:big?.9:.5});if(big){v.boom.push({x,y,l:0,max:.22,r:12});paintCrater(v.g,x,y,9);v.terrainDirty=true}},
@@ -1295,7 +1295,7 @@ function fxOf(v){
       for(let i=0;i<(v.low?5:10);i++){const a=i*2.399,sp=25+Math.random()*45;v.dust.push({x,y,r:2,g:12,a:.65,l:0,max:.65+Math.random()*.45,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6})}cap(v.dust,180);cap(v.boom,60);{const [pan,near]=SND.at(x,y);SND.howitzerImpact(near,pan)}
       paintCrater(v.g,x,y,21);v.terrainDirty=true;for(const h of v.houses||[])if(!h.max&&!h.hit&&Math.hypot(x-h.x-h.w*.5,y-h.y-h.h*.3)<Math.max(h.w,h.h)*1.2){paintHouseDamage(v.g,h);impactFragments(v,h.x+h.w*.5,h.y,'wood',v.low?8:18)}},
     spark(x,y){v.spark.push({x:x+(Math.random()-.5)*4,y:y+(Math.random()-.5)*4,l:.12});SND.clash(...SND.at(x,y))},
-    breachOpen(x,y,kind){const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
+    breachOpen(x,y,kind){const seg=segOf(v.B,x,y);for(const d of v.dead)if(d.up&&(d.seg===seg||Math.hypot(d.x-x,d.y-y)<22)){d.up=0;d.y+=6}for(const f of v.falls)if(f.rests&&f.dead.seg===seg)f.dead.up=0;const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
       g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#6e6247';g.beginPath();g.ellipse(0,0,17,13,0,0,7);g.fill();
       g.fillStyle='rgba(30,26,20,.55)';g.fillRect(-17,-11,3,22);g.fillRect(14,-11,3,22);
       for(let k=0;k<34;k++){const xx=(Math.random()-.5)*36,yy=(Math.random()-.5)*30,w=1.5+Math.random()*4;g.fillStyle=kind==='palisade'?(k%2?'#5f4026':'#8a6a42'):(k%3?'#a39782':'#6a6252');g.fillRect(xx,yy,w,w*.6);g.fillStyle='rgba(240,228,200,.35)';g.fillRect(xx,yy,w,.4)}
@@ -1327,13 +1327,17 @@ function body(v,m,source){
   const angle=blast?Math.atan2(m.y-source.y,m.x-source.x):(m.ox+m.rank)%2?-.5:2.6;
   const a=Number.isFinite(angle)?angle:0,travel=blast?16+Math.random()*16:2+Math.random()*2;
   const d={x:m.x+Math.cos(a)*travel,y:m.y+Math.sin(a)*travel*.65,kind:isHorse(t)||t==='gen'?'horse':'foot',scale:m.reg.displayScale||1,idx,hus:t==='hus',flip:Math.cos(a)<0,rot:(Math.random()-.5)*.18,flag:m.role==='flag'?N:null,col:t==='mil'?'#6d5238':N.coat,blood:blast?1.35:1,age:0,m3:typeof M3D!=='undefined'?M3D.remember(m,m.reg,N):null};
+  // From the wall a man drops over the parapet, or back into the yard, or he stays lying on the walkway.
+  const up=isGun(t)?0:rampart(v.B,m.reg,m),n=m.post?[m.post.nx,m.post.ny]:[0,1],how=Math.random(),rests=up>4&&source?.kind!=='wall'&&how<.22,out=how<.74||source?.kind==='wall';
+  if(up>4&&!rests){const depth=m.post?Math.hypot(m.x-m.post.x,m.y-m.post.y):0,go=out?depth+13+Math.random()*9:-(15-depth*.5)-Math.random()*8;d.x=m.x+n[0]*go+(Math.random()-.5)*5;d.y=m.y+n[1]*go+Math.random()*3}
+  if(rests){d.x=m.x;d.y=m.y;d.up=up;d.seg=m.post?.i;v.dead.push(d)}else
   // Reserve a resting position now, but reveal the body only after the fall.
   placeFallen(v,d);const dead=v.dead.pop();
   const steel=source?.kind==='melee';
-  bloodBurst(v,m.x,m.y,blast?30:steel?18:13,Math.cos(a),Math.sin(a),blast?9:steel?8:6,blast?16:steel?9:7);
-  bloodMist(v,m.x,m.y,blast?1.5:.8);bloodSplat(v,m.x,m.y,blast?4.5:2.4);
+  bloodBurst(v,m.x,m.y,blast?30:steel?18:13,Math.cos(a),Math.sin(a),(blast?9:steel?8:6)+up,blast?16:steel?9:7);
+  if(!up)bloodMist(v,m.x,m.y,blast?1.5:.8);if(!rests)bloodSplat(v,up?d.x:m.x,up?d.y:m.y,blast?4.5:2.4);
   if(blast)tearApart(v,m,d.kind,N,Math.cos(a),Math.sin(a),source.kind==='shell'?1:.7);
-  v.falls.push({x:m.x,y:m.y,l:0,max:blast?1.15:.85,blast,trail:0,dead,N,dir:m.reg.side?1:-1,turn:Math.cos(a)<0?-1:1,
+  v.falls.push({x:m.x,y:m.y,l:0,up,rests,out,max:up&&!rests?1.25:blast?1.15:.85,blast,trail:0,dead,N,dir:m.reg.side?1:-1,turn:Math.cos(a)<0?-1:1,
     m:{...m,walk:0,shotT:null},r:{...m.reg,moving:false,melee:false,bayonet:false,broken:false,reload:0,fixUntil:0}});
   if(v.falls.length>100){const old=v.falls.shift();v.dead.push(old.dead)}
 }
@@ -1390,10 +1394,13 @@ function drawAllBlood(c,list){if(!list.length)return;const sets=new Map();
     for(const b of l){const q=P(b.x,b.y),y=q[1]-Math.max(0,b.z)*q[2];c.moveTo(q[0]-b.vx*.035*q[2],y+b.vz*.035*q[2]);c.lineTo(q[0]+.01,y)}c.stroke()}
   c.restore()}
 function drawMist(c,v){const st=goreStamps();if(!st)return;for(const m of v.mist||[]){const q=P(m.x,m.y),k=m.l/m.max,r=(m.r+m.g*Math.sqrt(k))*q[2];c.globalAlpha=m.a*Math.pow(1-k,1.2);c.drawImage(st.mist,q[0]-r,q[1]-m.z*q[2]-r,r*2,r*2)}c.globalAlpha=1}
-function fallPose(f){const p=clamp(f.l/f.max,0,1),slide=1-Math.pow(1-p,2);return{x:f.x+(f.dead.x-f.x)*slide,y:f.y+(f.dead.y-f.y)*slide,lift:f.blast?Math.sin(Math.PI*p)*(f.dead.kind==='horse'?16:26):0,p}}
+function fallPose(f){const p=clamp(f.l/f.max,0,1),slide=1-Math.pow(1-p,2);
+  if(f.up){if(f.rests)return{x:f.x,y:f.y,lift:f.up,p};
+    // He reels at the edge, tips over, and drops faster and faster.
+    const e=clamp(p/.3,0,1),t=clamp((p-.3)/.7,0,1),k=e*.22+t*.78;return{x:f.x+(f.dead.x-f.x)*k,y:f.y+(f.dead.y-f.y)*k,lift:f.up*(1-t*t)+Math.sin(Math.PI*Math.min(1,p/.45))*2.2,p:t>0?.42+t*.58:e*.42,spin:t<1?t*(f.out?1:-1)*.9:0}}return{x:f.x+(f.dead.x-f.x)*slide,y:f.y+(f.dead.y-f.y)*slide,lift:f.blast?Math.sin(Math.PI*p)*(f.dead.kind==='horse'?16:26):0,p}}
 function drawFall(c,f,px,py,s){
   const pose=fallPose(f),p=pose.p;
-  if(typeof M3D!=='undefined'&&M3D.drawFall(c,f,px,py,s*(f.r.displayScale||1),p,pose.lift))return;
+  if(typeof M3D!=='undefined'&&M3D.drawFall(c,f,px,py,s*(f.r.displayScale||1),p,pose.lift,pose.spin))return;
   const blend=clamp((p-.65)/.35,0,1),sc=figureScale(f.r,f.m)*s*(f.r.displayScale||1);
   c.save();c.translate(px,py);c.fillStyle='rgba(20,17,13,.2)';c.beginPath();c.ellipse(0,0,(3+p*5)*s,1.4*s,0,0,7);c.fill();c.restore();
   c.save();c.translate(px,py-pose.lift*s);c.rotate(f.turn*(p*p*1.45));c.scale(f.dir>0?-sc:sc,sc);c.translate(0,3*p);c.globalAlpha=1-blend;
@@ -1794,7 +1801,7 @@ function wallPlan(kind){
   if(kind==='fort')for(let k=0;k<=40;k++){const a=Math.PI/2+k/40*Math.PI*2,kk=k/4,f=kk-Math.floor(kk),rr=80+29*Math.abs(1-2*f);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}
   else if(kind==='palisade')for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;pts.push([cx+Math.cos(a)*96,cy+Math.sin(a)*96])}
   else for(const [a,b,n]of[[[40,30],[360,30],16],[[360,30],[360,210],9],[[360,210],[40,210],16],[[40,210],[40,30],9]])for(let j=0;j<n+(a[0]===40&&a[1]===210?1:0);j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
-  const inner=([x,y])=>kind==='capital'?[clamp(x,50,350),clamp(y,40,200)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.93,cy+(y-cy)*.93];
+  const inner=([x,y])=>kind==='capital'?[clamp(x,50,350),clamp(y,40,y>209?192:200)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.86,cy+(y-cy)*.86];
   for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=a[0]-b[0];const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
     segs.push({a,b,ia:inner(a),ib:inner(b),mx,my,nx,ny,front:ny>.05,len:L,k})}
   return cache[kind]=segs;
@@ -1868,7 +1875,9 @@ function drawGate(c,B,g){
   c.strokeStyle='#24170c';c.lineWidth=.5*s;c.beginPath();for(const u of[-.25,0,.25]){c.moveTo(x+w*u,y);c.lineTo(x+w*u,y-h*.9)}c.stroke();c.strokeStyle='#8f7a52';c.lineWidth=.7*s;c.beginPath();for(const z of[.25,.55]){c.moveTo(x-w*.5,y-h*z);c.lineTo(x+w*.5,y-h*z)}c.stroke();
 }
 // Garrison on the ramparts stands on the walkway, not behind the wall.
-function rampart(B,r,m){return B.fortKind&&(r.wallPost!=null&&!r.moving&&B.seg[r.wallPost]>0||r.gar&&isGun(r.type)&&B.fortKind!=='palisade'&&nearWall(B,m.x,m.y)&&B.seg[segOf(B,m.x,m.y)]>0)?WALL_H[B.fortKind]*(B.fortKind==='palisade'?.62:1):0}
+const deckH=B=>WALL_H[B.fortKind]*(B.fortKind==='palisade'?.62:1);
+function rampart(B,r,m){if(!B.fortKind)return 0;if(m.high>0)return deckH(B)*(m.high*m.high*(3-2*m.high));
+  return r.gar&&isGun(r.type)&&B.fortKind!=='palisade'&&nearWall(B,m.x,m.y)&&B.seg[segOf(B,m.x,m.y)]>0?deckH(B):0}
 // The meadow continues beyond the playable field: the bare ground repeats, mirrored, to both sides.
 function drawSkirt(c,v,left,right){
   if(!v.skirt)return;const kx=v.skirt.width/FW,ky=v.skirt.height/FH;
@@ -1917,8 +1926,8 @@ function drawBattle(v){
   if(B.fortKind&&B.seg)for(const w of wallParts(v))list.push(w);
   for(const t of v.trees||[]){const q=P(t.x,t.y);list.push([q[1],null,{tree:t},null,null,q[0],q[2]])}
   for(const h of v.houses||[]){const q=P(h.x+h.w*.5,h.y+h.h);list.push([q[1],null,{house:h},null,null,q[0],q[2]])}
-  for(const d of v.dead){const q=P(d.x,d.y);list.push([q[1]-1.5,null,{dead:d},null,null,q[0],q[2]])}
-  for(const f of v.falls){const pose=fallPose(f),q=P(pose.x,pose.y);list.push([q[1],null,{fall:f},null,null,q[0],q[2]])}
+  for(const d of v.dead){const q=P(d.x,d.y);list.push([q[1]-1.5,null,{dead:d},null,null,q[0],q[2],q[1]-1.5+(d.up?15*q[2]:0)])}
+  for(const f of v.falls){const pose=fallPose(f),q=P(pose.x,pose.y);list.push([q[1],null,{fall:f},null,null,q[0],q[2],q[1]+(f.up&&(pose.lift>2||f.rests)&&(f.out||f.rests)?17*q[2]:0)])}
   if(o.terrain==='hills')list.push([P(200,HILL_Y)[1],null,{hill:true}]);
   list.sort((a,b)=>(a[7]??a[0])-(b[7]??b[0]));
   c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
@@ -1980,7 +1989,7 @@ function drawBattle(v){
   // A shot gives a thick puff for a moment, then a light veil. Where many units fire, the veils share a limit, so the field stays visible.
   const veil=new Map(),cellOf=sm=>Math.floor(sm.x/36)*64+Math.floor(sm.y/36);
   for(const sm of v.smoke){if(sm.l<0)continue;const kk=sm.l/sm.max,R=sm.r+sm.g*Math.sqrt(kk);sm.veil=sm.a*.62*(1-kk);const id=cellOf(sm);veil.set(id,(veil.get(id)||0)+sm.veil*Math.min(1,R*R/500))}
-  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
+  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9+(sm.up||0)*(1-kk*.6))*q[2];
     c.globalAlpha=a;c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);
@@ -2952,7 +2961,7 @@ document.addEventListener('click',async e=>{
       const units=(selected?selOf(v):v.B.regs.filter(r=>r.side===v.ps&&r.n)).filter(r=>grp(r.type)===group);
       if(!selected)v.B.orders[v.ps][group]=d.v;
       v.moveMode=false;
-      for(const r of units){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
+      for(const r of units){if(d.v==='ready'&&r.wallPost!=null){r.ord=selected?'garrison':null;r.autoPost=!selected;r.forced=r.focusMan=null;r.target=null;r.retarget=0;continue}leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
       if(units.length)v.B.fx.banner(`${units.length} formation${units.length===1?'':'s'}: ${ORDN[d.v]}`);
       SND.command();if(d.v==='charge'){SND.bugle();SND.cheer(.42)}renderBattleUI(v)
     }    else if(act==='brally'){const g=v.B.general[v.ps];if(g?.alive&&v.B.t>=(v.rallyAt||0)){let n=0;for(const r of v.B.regs)if(r.side===v.ps&&r.type!=='gen'&&r.n&&Math.hypot(r.x-g.x,r.y-g.y)<150){r.mor=Math.min(100,r.mor+18);n++}v.rallyAt=v.B.t+25;battleInsight(v.B,`rally-${v.ps}-${Math.floor(v.B.t)}`,`${sideName(v.ps)} used Rally: ${n} nearby formations received up to 18 morale.`,2);v.B.fx.banner(`${n} nearby formations hear the rally`);SND.bugle()}else v.B.fx.banner(g?.alive?`Rally ready in ${Math.ceil(v.rallyAt-v.B.t)} seconds`:'A living commander is needed to rally troops');renderBattleUI(v)}

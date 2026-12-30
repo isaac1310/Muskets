@@ -13,8 +13,10 @@ S.fieldDrum(10,.2);assert(events.some(e=>e[0]==='tone'&&e[2]<150&&e[3]>=.3&&e[6]
 events.length=0;ctx.PREFS.musicVol=0;S.setLevels();S.musicStep(20,'battle',0,.26);assert(events.some(e=>e[7]==='drum'),'Battle sounds retain live drums when music is muted');assert.equal(S.bus('drum'),S.drumBus);assert.notEqual(S.bus('music'),S.drumBus);
 r.moving=false;r.forming=true;S.syncBattle(v);assert(S.battleState.marching,'Forming ranks must sound their drummer');r.forming=false;r.moving=true;
 // No independent animation-frame cadence: all march hits land on the score clock.
-const atStep=events.filter(e=>e[7]==='drum');assert(atStep.every(e=>e[1]===20));
-r.drumUntil=10;S.syncBattle(v);events.length=0;S.musicStep(21,'battle',7,.26);assert(events.some(e=>e[7]==='drum'&&Math.abs(e[1]-21.13)<1e-8),'Rally has an eighth-beat pickup');
+const atStep=events.filter(e=>e[7]==='drum');assert(atStep.length&&atStep.every(e=>e[1]>19.9&&e[1]<20.26));
+r.drumUntil=10;S.syncBattle(v);events.length=0;S.musicStep(21,'battle',4,.26);assert(events.some(e=>e[7]==='drum'&&e[1]>21.12&&e[1]<21.26),'The rally roll fills the step');
+S.strokes.length=0;S.hand=0;for(let i=0;i<32;i++)S.musicStep(40+i*.26,'battle',i,.26);assert(S.strokes.length>12&&S.strokes.every((x,i,a)=>!i||x.h!==a[i-1].h&&x.t>a[i-1].t),'Hands alternate');
+for(const x of S.strokes.slice(0,12)){audioNow=x.t+1e-6;const u=S.drumArms(),d=Math.abs(u-x.h);assert(Math.min(d,1-d)<.02,`The stick lands on the sound: ${u} ${x.h}`)}audioNow=1;
 drummer.alive=false;S.syncBattle(v);events.length=0;S.musicStep(22,'battle',0,.26);assert(!events.some(e=>e[7]==='drum'),'Lost drummers must stop');
 drummer.alive=true;v.paused=true;S.syncBattle(v);events.length=0;S.musicStep(23,'battle',0,.26);assert(!events.some(e=>e[7]==='drum'));assert(events.every(e=>e[0]==='tone'&&e[7]==='music'),'Pause keeps only the quiet harmony');
 v.paused=false;S.syncBattle(v);audioNow=30;S.heat=0;S.combatPulse(.8);assert.equal(S.combatHeat(30),.8);assert(S.combatHeat(40)<.12);S.combatPulse(.8);assert.equal(S.heat,1);

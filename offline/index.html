@@ -388,7 +388,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.15.0 \u00b7 ebcda70 \u00b7 2026-12-30";
+const GAME_VERSION="1.16.0 \u00b7 bd214cf \u00b7 2026-12-30";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -521,7 +521,7 @@ const lossStr=l=>cnt(l)?UT.filter(t=>l[t]).map(t=>`${l[t]} ${l[t]===1&&(t==='art
 // APPROACH is the extra ground between the armies: enough to manoeuvre, short enough that guns open fire at once.
 const FW=400,FH=900,DEPLOY_DEPTH=620,APPROACH=90;
 const BATTLE_PACE=1.05;
-const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,artRange:200,artReload:5.4,ballSpeed:260,bounce:90,canRange:85,canHit:.5,howRange:270,howReload:9.5,shellSpeed:150,shellR:17,melee:.25,limit:270,gunSpeed:7.5,howSpeed:9.2,breakAt:.2};
+const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,artRange:200,artReload:5.4,ballSpeed:260,bounce:90,canRange:85,canHit:.5,howRange:270,howReload:9.5,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,parapet:.5,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1},gunSpeed:7.5,howSpeed:9.2,breakAt:.2};
 const MELEE={mil:{mil:.8,inf:.7,cav:.9,hus:.9,art:1.2,how:1.2},inf:{mil:1.2,inf:1,cav:1.4,hus:1.4,art:1.5,how:1.5},cav:{mil:1.2,inf:.8,cav:1,hus:1.1,art:3,how:3},hus:{mil:1.3,inf:.75,cav:.95,hus:1,art:3.2,how:3.2},art:{mil:.35,inf:.3,cav:.3,hus:.3,art:.4,how:.4},how:{mil:.3,inf:.25,cav:.25,hus:.25,art:.4,how:.4}};
 const PREF={mil:{mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{mil:.9,inf:1,cav:.7,hus:.7,art:1.1,how:1},cav:{mil:1,inf:1.3,cav:.9,hus:.9,art:.35,how:.3},hus:{mil:.9,inf:1.4,cav:.9,hus:.9,art:.3,how:.28},art:{mil:.7,inf:.6,cav:1.4,hus:1.4,art:.9,how:.9},how:{mil:.7,inf:.6,cav:1.5,hus:1.5,art:.8,how:.8}};
 const MEN={mil:12,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,inf:1,cav:2,hus:2,art:.75,how:.75};
@@ -591,6 +591,7 @@ function makeBattle(o){
   if(city){const men=B.regs.filter(r=>r.side===1).flatMap(r=>r.men);
     B.town=townPlan(o.city).filter(h=>!h.opt||!men.some(m=>m.x>h.x-9&&m.x<h.x+h.w+9&&m.y>h.y-7&&m.y<h.y+h.h+12));for(const h of B.town)h.hp=h.max=TOWN_HP[h.kind]||16;
     for(const m of men){clearOfHouses(B,m);m.px=m.x;m.py=m.y}for(const r of B.regs)for(const c of r.crews){c.x=c.gun.x+c.ox;c.y=c.gun.y+c.oy}}
+  mountWalls(B);
   B.start=[sideStr(B,0),sideStr(B,1)];
   return B;
 }
@@ -639,7 +640,7 @@ function deploy(B,side,u,gar){
   if(u.hus)sq('hus',u.hus,walledIn||inCity?200:u.cav?200:70,walledIn?72:lineFront+(horseDepth+(u.cav?34:0))*back,'Hussars');
   if(u.art){const r=addReg(B,side,'art',false,200,walledIn?185:lineFront+gunDepth*back,'Battery');for(let i=0;i<u.art;i++)addGun(B,r,(i-(u.art-1)/2)*Math.min(26,(inCity?200:250)/u.art),0);addMan(B,r,0,12*back,9,1,'officer')}
   if(u.how){const r=addReg(B,side,'how',false,200,walledIn?front+80*back:lineFront+(gunDepth+(u.art?32:0))*back,'Howitzers');r.hs=side===0?'limber':'ready';for(let i=0;i<u.how;i++)addGun(B,r,(i-(u.how-1)/2)*Math.min(30,(inCity?200:250)/u.how),0);addMan(B,r,0,14*back,9,1,'officer')}
-  if(gar&&gar.art){const y=wk==='palisade'?212:196,r=addReg(B,side,'art',true,200,y,'Wall guns');for(let i=0;i<gar.art;i++)addGun(B,r,(i-(gar.art-1)/2)*44,0)}
+  if(gar&&gar.art){const y=wk==='palisade'?212:wk==='capital'?203:196,r=addReg(B,side,'art',true,200,y,'Wall guns');for(let i=0;i<gar.art;i++)addGun(B,r,(i-(gar.art-1)/2)*44,0)}
   if(B.regs.some(r=>r.side===side)){const gi=B.gen[side],gr=addReg(B,side,'gen',false,200,walledIn?front+(side?-1:1)*95:lineFront+(horseDepth-4)*back,gi?`General ${gi.name}`:'Colonel');B.general[side]=addMan(B,gr,0,0,9,gi?3:2,'general');addMan(B,gr,-9,4*(side?-1:1),9,1,'aide');addMan(B,gr,9,4*(side?-1:1),9,1,'aide')}
 }
 function deployFortSupport(B,attempt=0){
@@ -670,12 +671,45 @@ function deployFortSupport(B,attempt=0){
     for(const c of r.crews){c.x=c.gun.x+c.ox;c.y=c.gun.y+c.oy}
   }
 }
+// ---- men on the walls ----
+// Places along the walkway, in order round the wall, about a man's width apart. n points outward.
+const STATION=6.3;
+function wallStations(B){
+  if(B.stations)return B.stations;const S=B.stations=[],k=B.fortKind,put=(x,y,nx,ny)=>S.push({x,y,nx,ny,i:segOf(B,x+nx*5,y+ny*5),at:S.length}),towers=k==='capital'?[[182,210,12],[218,210,12],[40,30,16],[360,30,16],[40,210,16],[360,210,16]]:k==='fort'?[[200,44,10]]:[[180,220,8],[220,220,8],[200,30,8]],free=(x,y)=>!towers.some(([a,c,q])=>Math.hypot(x-a,y-c)<q);
+  if(k==='capital'){for(let x=58;x<=342;x+=STATION)if(free(x,206))put(x,205.5,0,1);for(let y=192;y>=46;y-=STATION)put(354.5,y,1,0);for(let x=342;x>=58;x-=STATION)put(x,34.5,0,-1);for(let y=46;y<=192;y+=STATION)put(45.5,y,-1,0)}
+  else{const cy=k==='palisade'?125:120,at=a=>{let q=91;if(k==='fort'){let t=(a-Math.PI/2)/(Math.PI*2)*10;t-=Math.floor(t);q=Math.min(95,(80+29*Math.abs(1-2*t))*.94)}return[200+Math.cos(a)*q,cy+Math.sin(a)*q]};
+    let last=null;for(let i=0;i<1440;i++){const a=i/1440*Math.PI*2-Math.PI,[x,y]=at(a);if(last&&Math.hypot(x-last[0],y-last[1])<STATION)continue;last=[x,y];if(free(x,y))put(x,y,Math.cos(a),Math.sin(a))}}
+  return S}
+const openStation=(B,r,s)=>B.seg[s.i]>0&&!B.regs.some(o=>o!==r&&o.n&&!o.broken&&(o.wallPost!=null&&o.wallAt?.includes(s.at)||o.gar&&isGun(o.type)&&o.men.some(m=>m.alive&&Math.hypot(m.x-s.x,m.y-s.y)<11)));
+// Give every man his place: front rank at the parapet, the next close behind it; who finds no room waits below as a reserve.
+function manStations(r,S,ranks,dest){
+  const live=r.men.filter(m=>m.alive),plain=live.filter(m=>!m.role),lead=live.filter(m=>m.role),files=S.length,mid=S[files>>1],tx=-mid.ny,ty=mid.nx,dir=files>1&&(S[files-1].x-S[0].x)*tx+(S[files-1].y-S[0].y)*ty<0?-1:1,along=m=>(m.x*tx+m.y*ty)*dir;
+  r.wallAt=S.map(s=>s.at);for(const m of r.men){m.wallOffset=[0,0];m.post=null}
+  // The officer, colours, drummer and sergeant stand in the second rank.
+  const order=[...plain.slice(0,files),...lead,...plain.slice(files)],seats=files*ranks;
+  for(let q=0;q<order.length;q+=files){const row=order.slice(q,q+files).sort((a,c)=>along(a)-along(c)),rank=q/files;
+    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],back=up?rank*5.6:21+(rank-ranks)*8;m.wallOffset=[s.x-s.nx*back-dest.x,s.y-s.ny*back-dest.y];m.post=up?s:null})}
+  for(const m of r.men){m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]}}
+// At the start of a siege the foot inside already stand on the walls that face the enemy.
+function mountWalls(B){
+  if(!B.seg)return;const own=B.regs.filter(r=>r.side===1&&isFoot(r.type)&&r.n).sort((a,c)=>Number(!!a.outwork)-Number(!!c.outwork)||(a.row||0)-(c.row||0)||Math.abs(a.x-200)-Math.abs(c.x-200)),ranks=B.fortKind==='capital'?3:2,
+    S=wallStations(B).filter(s=>s.ny>(B.fortKind==='capital'?.9:.12)&&openStation(B,null,s)).sort((a,c)=>a.x-c.x);
+  let room=S.length;const pick=[];for(const r of own){const need=Math.ceil(r.n/ranks);if(room<Math.min(need,6))break;const f=Math.min(need,room);pick.push([r,f]);room-=f}
+  if(!pick.length)return;pick.sort((a,c)=>a[0].x-c[0].x);const gap=Math.floor(room/(pick.length+1));let at=Math.floor((room-gap*(pick.length-1))/2);
+  for(const [r,f]of pick){const mine=S.slice(at,at+f),mid=mine[f>>1],dest={x:mid.x-mid.nx*6,y:mid.y-mid.ny*6};at+=f+gap;
+    r.wallPost=mid.i;r.wallDest=dest;r.wallEntry=null;r.autoPost=true;r.outwork=false;r.x=dest.x;r.y=dest.y;r.facing=Math.PI/2;r.form='line';r.forming=false;r.formT=9;manStations(r,mine,ranks,dest);
+    for(const m of r.men){m.x=m.px=r.x+m.ox;m.y=m.py=r.y+m.oy;m.high=m.post?1:0}}}
+// A man's height on the wall, from 0 on the ground to 1 on the walkway.
+function climb(B,r,m,dt){const s=m.post,up=s&&r.wallPost!=null&&B.seg[s.i]>0&&Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<7;m.high=clamp((m.high||0)+(up?1.3:-2.2)*dt,0,1)}
 function leaveWallPost(r){
-  if(r.wallPost==null)return;r.wallPost=null;r.wallEntry=null;r.wallDest=null;r.manualFace=false;
+  if(r.wallPost==null)return;
+  // Step back from the parapet, so that the new line has room in front of it.
+  if(r.wallDest&&Math.hypot(r.x-r.wallDest.x,r.y-r.wallDest.y)<3){r.x-=Math.cos(r.facing)*9;r.y-=Math.sin(r.facing)*9}
+  r.wallPost=null;r.wallEntry=null;r.wallDest=null;r.wallAt=null;r.autoPost=false;r.manualFace=false;
   if(r.ord==='garrison')r.ord='stand';r.forming=true;r.formT=0;
-  for(const m of r.men){delete m.wallOffset;const q=formationOffset(r,m.l);m.ox=q[0];m.oy=q[1]}
+  for(const m of r.men){delete m.wallOffset;m.post=null;const q=formationOffset(r,m.l);m.ox=q[0];m.oy=q[1]}
 }
-function wallSlots(B,r){return !B.done&&B.routing<0&&B.seg&&r.side===1&&isFoot(r.type)&&r.n&&!r.broken?B.seg.map((hp,i)=>hp>0&&!B.regs.some(o=>o!==r&&o.n&&!o.broken&&o.wallPost===i)?i:-1).filter(i=>i>=0):[]}
+function wallSlots(B,r){return !B.done&&B.routing<0&&B.seg&&r.side===1&&isFoot(r.type)&&r.n&&!r.broken?B.seg.map((hp,i)=>hp>0&&!B.regs.some(o=>o!==r&&o.n&&!o.broken&&o.wallPost===i)&&wallStations(B).some(s=>s.i===i&&openStation(B,r,s))?i:-1).filter(i=>i>=0):[]}
 function garrisonWalls(B,r){
   const slots=wallSlots(B,r);if(!slots.length)return false;
   const foes=B.regs.filter(e=>e.side===0&&e.n),enemy=foes.length?{x:foes.reduce((s,e)=>s+e.x,0)/foes.length,y:foes.reduce((s,e)=>s+e.y,0)/foes.length}:{x:200,y:600};
@@ -685,12 +719,19 @@ function garrisonWalls(B,r){
   r.wallPost=i;r.wallDest=dest;r.wallEntry=null;
   if(!inside(B,r.x,r.y)){const entry=B.seg.map((_,j)=>segPoint(B,j)).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];r.wallEntry={x:entry.x+(200-entry.x)*.12,y:entry.y+((B.fortKind==='palisade'?125:120)-entry.y)*.12}}
   r.ord='garrison';r.goal=null;r.forced=null;r.focusMan=null;r.manualFace=true;r.facing=Math.atan2(ny,nx);r.form=r.formOrder='line';r.forming=true;r.formT=0;r.dug=false;r.bayonet=false;
-  r.men.forEach((m,j)=>{const across=(j%4-1.5)*7,depth=Math.floor(j/4)*7;m.wallOffset=[-ny*across-nx*depth,nx*across-ny*depth];m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]});
+  // Spread out from the middle of that section, as far as the wall stands and nobody else is there.
+  const all=wallStations(B),N=all.length,ranks=B.fortKind==='capital'?3:2,want=Math.ceil(r.n/ranks),start=all.filter(s=>s.i===i&&openStation(B,r,s)).sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0],mine=[start];let lo=start.at,hi=start.at,L=true,H=true;
+  const next=(k,from)=>{const s=all[(k+N)%N];return !mine.includes(s)&&openStation(B,r,s)&&Math.hypot(s.x-all[(from+N)%N].x,s.y-all[(from+N)%N].y)<34?s:null};
+  while(mine.length<want&&(L||H)){if(H){const s=next(hi+1,hi);if(s){mine.push(s);hi++}else H=false}if(L&&mine.length<want){const s=next(lo-1,lo);if(s){mine.unshift(s);lo--}else L=false}}
+  manStations(r,mine,ranks,dest);r.autoPost=false;
   return true;
 }
 function marchToWall(B,r,dt){
   if(r.wallPost==null)return false;
   if(B.seg[r.wallPost]<=0||r.broken||B.routing===r.side){leaveWallPost(r);return false}
+  // Men on the walls stay there until a gap opens close by, the enemy is inside, or they get another order.
+  if(r.autoPost&&(r.goal||r.forced||r.ord&&!['ready','stand','hold','garrison'].includes(r.ord))){leaveWallPost(r);return false}
+  if(r.autoPost&&!['ready','stand'].includes(ordOf(B,r))&&B.breaches.length&&(B.breaches.some(q=>Math.hypot(q.x-r.x,q.y-r.y)<75&&B.regs.some(e=>e.side===0&&e.n&&!e.broken&&!isGun(e.type)&&Math.hypot(e.x-q.x,e.y-q.y)<62))||B.regs.some(e=>e.side===0&&e.n&&!e.broken&&inside(B,e.x,e.y)))){leaveWallPost(r);return false}
   const d=r.wallDest;if(Math.hypot(r.x-d.x,r.y-d.y)>1){moveToward(B,r,d.x,d.y,BT.infSpeed,dt,.5);return true}
   return false;
 }
@@ -861,6 +902,7 @@ function cover(B,r,shell){
   if(B.fortKind&&r.side===0&&isGun(r.type))c*=.6;
   if(r.type==='mil'&&(r.dug||terrainCover(B,r)===.8||B.fortKind&&inside(B,r.x,r.y)))c*=.8;
   if(!shell&&B.cover&&inside(B,r.x,r.y))c*=B.cover+(1-B.cover)*(1-B.wallHp/(B.wallMax||1));
+  if(r.wallPost!=null&&!r.moving)c*=BT.wallCover[B.fortKind];
   return c;
 }
 // attacks that land on a unit's side or rear hit harder and shake morale more
@@ -966,7 +1008,7 @@ function melee(B,r,tg,dt){
   const key=r.id<tg.id?r.id+'-'+tg.id:tg.id+'-'+r.id;if(B.pairs.has(key))return true;B.pairs.add(key);r.melee=tg.melee=true;
   if(isFoot(r.type))r.bayonet=true;if(isFoot(tg.type))tg.bayonet=true;r.dug=tg.dug=false;strike(B,r,tg,dt);strike(B,tg,r,dt);return true}
 function volley(B,r,tg,d,range,base,ranks,only){
-  const fm=flankMult(r,tg),p=eff(B,r)*base*(1.6-d/range)*cover(B,tg)*fm*(isHorse(tg.type)&&isFoot(r.type)?1.25:1)*(isGun(tg.type)?.3:1)*(r.type==='mil'?.38:1)*(personnelTarget(r)?.75:1)*(isFoot(r.type)?perk(B,r,'volley',1.09):1);
+  const fm=flankMult(r,tg),p=eff(B,r)*base*(1.6-d/range)*cover(B,tg)*fm*(isHorse(tg.type)&&isFoot(r.type)?1.25:1)*(isGun(tg.type)?.3:1)*(r.type==='mil'?.38:1)*(r.wallPost!=null?BT.wallFire[B.fortKind]:1)*(personnelTarget(r)?.75:1)*(isFoot(r.type)?perk(B,r,'volley',1.09):1);
   let k=0;for(const m of r.men){if(!m.alive||m.rank>ranks||(only!=null&&m.rank!==only))continue;m.shotT=B.t;if(B.fx)B.fx.shot(m,r.side,k++%2===0);if(Math.random()<p){const v=attackVictim(B,r,tg,range);if(v)kill(B,v,fm,{reg:r,kind:'musket',flank:fm})}}
   if(k&&B.fx&&B.fx.volley)B.fx.volley(r,k);
   r.fat=Math.min(100,r.fat+2);r.fired=true;if(isFoot(r.type))B.lastVolley=B.t;
@@ -998,7 +1040,7 @@ function foot(B,r,tg,d,dt){
     if(o!=='ready'&&o!=='hold'&&o!=='dig'&&o!=='stand'&&!isGun(tg.type)){const gun=B.regs.find(e=>e.side!==r.side&&e.n&&isGun(e.type)&&!silent(e)&&Math.hypot(e.x-r.x,e.y-r.y)<95);if(gun&&!fixedGuard(B,r)&&!r.forced){r.target=tg=gun;d=Math.hypot(gun.x-r.x,gun.y-r.y)}}
     cavNear=B.regs.some(e=>e.side!==r.side&&e.n&&isHorse(e.type)&&e.mode==='charge'&&Math.hypot(e.x-r.x,e.y-r.y)<70);
     const deploying=(r.forming||r.form==='line'&&r.formT<2.6)&&o!=='charge'&&!r.bayonet;
-    if(!fixedGuard(B,r)&&!cavNear&&o!=='stand'&&o!=='ready'&&!deploying){
+    if(r.wallPost==null&&!fixedGuard(B,r)&&!cavNear&&o!=='stand'&&o!=='ready'&&!deploying){
       if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
       else if(o==='advance'){const dy=Math.abs(tg.y-r.y);
         if(d<45||(B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
@@ -1089,7 +1131,7 @@ function howitzer(B,r,tg,d,dt){
 }
 function ballHits(B,b,rad,p){
   for(const r of B.regs){if(r.side===b.side||!r.n||Math.abs(r.x-b.x)>90||Math.abs(r.y-b.y)>40)continue;const c=cover(B,r);
-    for(const m of targets(r))if(m.alive&&!b.hit.has(m)&&Math.abs(m.x-b.x)<rad&&Math.abs(m.y-b.y)<rad){b.hit.add(m);if(Math.random()<p*c){B.fx?.impact?.(m,b.dx,b.dy);kill(B,m,1,{reg:b.reg,kind:'roundshot',flank:1,x:b.x-b.dx*10,y:b.y-b.dy*10})}}}
+    for(const m of targets(r))if(m.alive&&!b.hit.has(m)&&Math.abs(m.x-b.x)<rad&&Math.abs(m.y-b.y)<rad){b.hit.add(m);if(Math.random()<p*c*(m.high>.5?BT.parapet:1)){B.fx?.impact?.(m,b.dx,b.dy);kill(B,m,1,{reg:b.reg,kind:'roundshot',flank:1,x:b.x-b.dx*10,y:b.y-b.dy*10})}}}
 }
 function nearWall(B,x,y){
   if(B.fortKind==='fort'){const d=Math.hypot(x-200,y-120);return d>76&&d<126}
@@ -1108,7 +1150,9 @@ function segPoint(B,i){
 function damageWall(B,x,y,dmg){
   if(!B.seg)return;const i=segOf(B,x,y);if(B.seg[i]<=0)return;B.seg[i]=Math.max(0,B.seg[i]-dmg);
   B.wallHp=B.seg.reduce((a,b)=>a+b,0)/(B.seg.length*B.segHp)*B.wallMax;
-  if(B.seg[i]<=0){const p=segPoint(B,i);B.breaches.push({i,x:p.x,y:p.y,t:B.t});battleInsight(B,`breach-${i}`,'A wall breach opened: troops can cross this gap; wall cover also weakens as walls take damage.',4);if(B.fx){B.fx.breach(p.x,p.y,true);if(B.fx.breachOpen)B.fx.breachOpen(p.x,p.y,B.fortKind);B.fx.banner('The wall is breached!')}}
+  if(B.seg[i]<=0){const p=segPoint(B,i);
+    // The men on that stretch go down with it: some are killed, the others land inside.
+    for(const r of B.regs)if(r.side===1&&r.wallPost!=null)for(const m of r.men)if(m.alive&&m.post?.i===i&&m.high>.4){if(Math.random()<BT.wallFall)kill(B,m,.6,{kind:'wall',x:p.x+m.post.nx*9,y:p.y+m.post.ny*9});else{m.oy-=m.post.ny*16;m.ox-=m.post.nx*16;m.wallOffset=[m.ox,m.oy];m.post=null;m.hitT=B.t}}B.breaches.push({i,x:p.x,y:p.y,t:B.t});battleInsight(B,`breach-${i}`,'A wall breach opened: troops can cross this gap; wall cover also weakens as walls take damage.',4);if(B.fx){B.fx.breach(p.x,p.y,true);if(B.fx.breachOpen)B.fx.breachOpen(p.x,p.y,B.fortKind);B.fx.banner('The wall is breached!')}}
 }
 const nearBreach=(B,x,y,rad)=>B.breaches.some(b=>Math.hypot(b.x-x,b.y-y)<rad);
 function nearestBreach(B,x,y){let best=null,bd=1e9;for(const b of B.breaches){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}return best}
@@ -1117,13 +1161,20 @@ function aiCommand(B,side){
   if(!ms||!ts||B.routing>=0)return;
   if(B.t>45&&ms<B.start[side]*.3&&ms<ts*.4){rout(B,side,`${sideName(side)} ordered a retreat after falling below 30% of their starting steady strength and 40% of the enemy’s remaining strength.`);if(B.fx)B.fx.banner(`${side?'The defenders':'The attackers'} sound the retreat`);return}
   const siege=side===0&&B.fortKind;
-  if(siege){const open=B.breaches.length>0;
+  if(siege){
+    // Behind the first gap the whole garrison waits. The besiegers keep firing until the defence is worn down, or their patience ends.
+    const gap=B.breaches[0],men=s=>B.regs.reduce((n,r)=>n+(r.side===s&&isFoot(r.type)&&!r.broken&&!r.outwork?r.n:0),0),
+      open=!!gap&&(B.storm=B.storm||B.regs.every(r=>r.side===0||r.wallPost==null)||B.t-gap.t>BT.stormWait||men(1)<(B.garFoot=B.garFoot||men(1))*BT.stormAt);
     // No breach and no guns left to make one: the besiegers march away instead of standing about until dusk.
-    if(!open&&B.routing<0&&B.t>30&&!B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&r.men.some(m=>!m.role&&operational(m)))){B.noGuns=B.noGuns||B.t;if(B.t-B.noGuns>18){rout(B,0,'The attackers lost their guns before they could open a breach, and gave up the siege.');return}}O.guns=open?'fire':'walls';O.foot=open?'charge':(B.t>BT.limit*.85?'advance':'ready');
+    if(!gap&&B.routing<0&&B.t>30&&!B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&r.men.some(m=>!m.role&&operational(m)))){B.noGuns=B.noGuns||B.t;if(B.t-B.noGuns>18){rout(B,0,'The attackers lost their guns before they could open a breach, and gave up the siege.');return}}O.guns=open?'fire':gap?'counter':'walls';O.foot=open?'charge':(B.t>BT.limit*.85?'advance':'ready');
     // The front line walks up beside its guns instead of leaving them alone before the walls.
     const own=B.regs.filter(r=>r.side===0&&r.n&&!r.broken),bat=own.filter(r=>isGun(r.type)&&!silent(r)),gy=bat.length?Math.min(...bat.map(r=>r.y)):null,line=own.filter(r=>isFoot(r.type)),fy=line.length?Math.min(...line.map(r=>r.y)):0;
+    const posted=B.regs.filter(r=>r.side===1&&r.n&&!r.broken&&r.wallPost!=null),top=posted.length?Math.max(...posted.map(r=>r.y)):null;
     if(open){for(const r of line)if(r.escort){r.escort=false;r.goal=null}}
-    else if(gy!=null)for(const r of line)if(r.row===0&&!r.goal&&!r.melee&&r.y-gy>30){r.goal={x:r.x,y:gy+18};r.escort=true}O.horse=open?'auto':'wait';return}
+    else if(gy!=null)for(const r of line)if(r.row===0&&!r.goal&&!r.melee){
+        // Men on the walls draw fire: the front line comes on to musket range and shoots it out with them.
+        const y=top!=null?Math.min(gy+18,top+BT.infRange*.86):gy+18,x=top!=null?FW/2+(r.x-FW/2)*(B.fortKind==='capital'?.95:.64):r.x;
+        if(!r.siegeLine&&r.y-y>(top!=null?8:30)&&(top==null||gy-top<BT.artRange*1.15)){r.goal={x,y};r.escort=true;r.siegeLine=top!=null}}O.horse=open?'auto':'wait';return}
   const engaged=B.t-(B.lastVolley||-99)<4&&(B.fireT||0)>8;
   const foeHorseLoose=B.regs.some(r=>r.side===foe&&r.n&&isHorse(r.type)&&r.mode==='charge');
   if(engaged&&!foeHorseLoose&&O.horse!=='flank')O.horse='flank';
@@ -1135,7 +1186,7 @@ function aiCommand(B,side){
 // Spatial buckets keep this linear in normal formations, including large battles.
 function separateRanks(B,dt){
   const grid=new Map(),cell=16;
-  for(const r of B.regs)if(!isGun(r.type))for(const m of r.men)if(m.alive){
+  for(const r of B.regs)if(!isGun(r.type))for(const m of r.men)if(m.alive&&!m.post&&!(m.high>0)){
     const bx=Math.floor(m.x/cell),by=Math.floor(m.y/cell),radius=(isHorse(r.type)||r.type==='gen'?6.5:4.3)*(r.displayScale||1);
     for(let y=by-1;y<=by+1;y++)for(let x=bx-1;x<=bx+1;x++)for(const other of grid.get(`${r.side}:${x}:${y}`)||[]){
       const n=other.m,dx=m.x-n.x,dy=m.y-n.y,d=Math.hypot(dx,dy),gap=radius+other.radius;
@@ -1202,10 +1253,11 @@ function stepBattle(B,dt){
       if(flight)runAway(B,r,m,dt);
       else if(isFoot(r.type)&&r.form&&(r.forming||r.formT<4)&&!r.melee&&!r.broken){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(BT.infSpeed*1.7+(r.moving?BT.infSpeed:0)));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
       else{const k=1-Math.exp(-dt*(isHorse(r.type)?4:2.4));m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k}
+      if(r.wallPost!=null||m.high>0)climb(B,r,m,dt);
       if(B.town&&m.y<224&&m.x>30&&m.x<370&&!m.crew)clearOfHouses(B,m);
       const dist=Math.hypot(m.x-m.px,m.y-m.py);m.gait=(m.gait||0)+dist*(isHorse(r.type)?.4:.95);m.walk+=(Math.min(1,dist/dt*.5)-m.walk)*(1-Math.exp(-dt*8))}
     if(r.forming){const live=r.men.filter(m=>m.alive);r.formProgress=live.length?live.filter(m=>Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<4).length/live.length:1;
-      if(r.melee||r.broken||r.formT>=2.6&&r.formProgress>=.9)r.forming=false}
+      if(r.melee||r.broken||r.formT>=2.6&&r.formProgress>=.9||r.formT>5)r.forming=false}
     for(const c of r.crews)if(c.alive){c.x=c.gun.x+c.ox;c.y=c.gun.y+c.oy}
   }
   separateRanks(B,dt);
@@ -1222,7 +1274,7 @@ function stepBattle(B,dt){
     if(sh.pr>=1){sh.done=true;if(B.fx)B.fx.shell(sh.tx,sh.ty);
       if(B.town&&sh.side===0)for(const h of B.town)if(!h.gone&&Math.hypot(h.x+h.w/2-sh.tx,h.y+h.h/2-sh.ty)<BT.shellR+6)hitHouse(B,h,9,.35,sh.tx,sh.ty);
       for(const r of B.regs){if(r.side===sh.side||!r.n||Math.abs(r.x-sh.tx)>80||Math.abs(r.y-sh.ty)>50)continue;const c=cover(B,r,true);
-        for(const m of targets(r))if(m.alive&&Math.hypot(m.x-sh.tx,m.y-sh.ty)<BT.shellR&&Math.random()<.45*c*sh.e)kill(B,m,1.3,{reg:sh.reg,kind:'shell',flank:1,x:sh.tx,y:sh.ty})}
+        for(const m of targets(r))if(m.alive&&Math.hypot(m.x-sh.tx,m.y-sh.ty)<BT.shellR&&Math.random()<.45*c*sh.e*(m.high>.5?BT.parapet:1))kill(B,m,1.3,{reg:sh.reg,kind:'shell',flank:1,x:sh.tx,y:sh.ty})}
       if(B.wallHp>0&&sh.side===0&&nearWall(B,sh.tx,sh.ty)){damageWall(B,sh.tx,sh.ty,B.town?14:10);
         for(const r of B.regs)if(r.side===1&&r.gar&&isGun(r.type))for(const g of r.men)if(g.alive&&!g.role&&Math.hypot(g.x-sh.tx,g.y-sh.ty)<BT.shellR*1.5)for(let k=0;k<3;k++)kill(B,g,1.2,{reg:sh.reg,kind:'shell',flank:1,x:sh.tx,y:sh.ty});
         if(B.fx)B.fx.breach(sh.tx,sh.ty,true)}}}
@@ -2659,6 +2711,10 @@ function throat(d,voices,f0,vowels,rough){
     let y=0;for(let b=0;b<banks.length;b++){const g=vowels[b].at(t/dur);for(const q of banks[b]){const o=q.p(x);y+=o*q.g*g}}
     d[i]=y}
 }
+function drumVoice(d,hard){const f=(158+Math.random()*9)*(hard>.8?1:.97),modes=[[1,1,17],[1.59,.62,23],[2.14,.44,29],[2.3,.36,31],[2.92,.24,38],[3.6,.17,46]].map(([m,g,k])=>({m:m*(.99+Math.random()*.02),g:g*(.8+Math.random()*.4),k,ph:0})),wire=bandpass(2100+Math.random()*400,.55),wood=bandpass(520,2.2);let hp=0;
+  for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,n=white(),up=1+.22*hard*Math.exp(-t*60);let x=0;for(const q of modes){q.ph+=2*Math.PI*f*q.m*up/SOUND_RATE;x+=Math.sin(q.ph)*q.g*Math.exp(-t*q.k)}hp+=.42*(n-hp);
+    const rattle=(1-Math.exp(-t*420))*(Math.exp(-t*(hard>.8?19:27))+.12*Math.exp(-t*8))*(.62+.38*Math.sin(modes[0].ph*2));
+    d[i]=Math.tanh(1.2*(x*.62*hard*Math.min(1,t*1600)+(wire(n)*2.6+(n-hp)*.34)*rattle*(.55+.45*hard)+wood(n)*1.5*Math.exp(-t*60)+(n-hp)*.8*hard*Math.exp(-t*520)))}}
 const AH=[760,1180,2550],OO=[360,820,2300],AY=[520,1750,2500];
 const BANK={
   musket:[7,1.5,d=>musketVoice(d,0,1,1)],
@@ -2680,6 +2736,9 @@ const BANK={
   cry:[4,.55,d=>{const top=1.05+Math.random()*.3;throat(d,1,{lo:165,hi:250,spread:.01,env:u=>u<1?Math.min(1,u*16)*Math.pow(1-u,1.2):0,pitch:u=>top-.45*u},[{f:Math.random()<.5?AH:AY,at:()=>1}],.09)}],
   order:[4,.62,d=>throat(d,1,{lo:140,hi:185,spread:.01,env:u=>u<.3?Math.min(1,u*30)*(1-u*1.8):u<.38?.04:u<1?Math.min(1,(u-.38)*24)*Math.pow(1-u,.6)*1.3:0,pitch:u=>u<.34?1:1.42-.34*u},[{f:AY,at:u=>u<.35?1:0},{f:AH,at:u=>u<.35?0:1}],.08)],
   whinny:[2,1.35,d=>throat(d,1,{lo:560,hi:680,spread:.01,env:u=>u<1?Math.min(1,u*18)*Math.pow(1-u,.8)*(.72+.28*Math.sin(u*78)):0,pitch:u=>(u<.2?.9+u*2.4:1.38-.85*(u-.2))*(1+.09*Math.sin(u*78))},[{f:[1250,2350,3700],at:()=>1}],.05)],
+  // A rope-tension field drum: a tight calfskin over a deep wooden shell, gut snares rattling against the lower head.
+  stick:[5,.42,d=>drumVoice(d,1)],tap:[5,.26,d=>drumVoice(d,.55)],
+  bigDrum:[2,.95,d=>{const f=58+Math.random()*4,ph=[0,0,0,0];let a=0,c=0;for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,k=1+.55*Math.exp(-t*30);let x=0;[[1,1,5.2],[1.59,.55,9],[2.14,.34,13],[3.3,.2,19]].forEach(([m,g,q],j)=>{ph[j]+=2*Math.PI*f*m*k/SOUND_RATE;x+=Math.sin(ph[j])*g*Math.exp(-t*q)});const n=white();a+=onePole(700)*(n-a);c+=onePole(190)*(n-c);d[i]=Math.tanh(1.3*(x*Math.min(1,t*900)+a*2.6*Math.exp(-t*55)+c*2.2*Math.exp(-t*17)))}}],
   // loops
   gallop:[1,1.6,d=>{for(let h=0;h<9;h++){const off=Math.random()*.4,g=.35+Math.random()*.65;for(let c=0;c<4;c++)for(const b of[0,.1,.19]){const f=70+Math.random()*30;let a=0;const at=off+c*.4+b+(Math.random()-.5)*.03;hit(d,at,.13,t=>{const n=white();a+=onePole(900)*(n-a);return g*(a*2.4*Math.exp(-t*52)+Math.sin(2*Math.PI*f*t)*.4*Math.exp(-t*42)+(n-a)*.22*Math.exp(-t*80))})}}},true],
   tramp:[1,2.08,d=>{for(let s=0;s<4;s++){const left=s%2?1:.86;
@@ -2690,16 +2749,28 @@ const BANK={
   wind:[1,7,d=>{let a=0,b=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n*Math.PI*2,k=onePole(620+330*Math.sin(u)+180*Math.sin(u*3+1));a+=k*(white()-a);b+=k*(a-b);d[i]=b*(.62+.25*Math.sin(u*2)+.13*Math.sin(u*5))}const x=Math.floor(SOUND_RATE*.3);for(let i=0;i<x;i++){const m=i/x;d[i]=d[i]*m+d[n-x+i]*(1-m)}},true],
 };
 function renderVoice([,dur,fn,loop]){const d=new Float32Array(Math.round(dur*SOUND_RATE));fn(d);let peak=0,mean=0;for(const x of d)mean+=x;mean/=d.length;for(let i=0;i<d.length;i++){d[i]-=mean;peak=Math.max(peak,Math.abs(d[i]))}const g=.92/(peak||1),fade=loop?0:Math.min(d.length,Math.round(SOUND_RATE*.06));for(let i=0;i<d.length;i++)d[i]*=g*(i>d.length-fade?(d.length-i)/fade:1);return d}
+// Sustained instruments are levelled by their average, so that no note of a scale sticks out.
+const LEVEL={strings:.3,oboe:.4,bassoon:.4,trumpet:.4,flute:.4,horn:.28};
+function evenLoud(d,k){if(!LEVEL[k])return;let q=0;const a=Math.round(SOUND_RATE*.1),n=Math.round(SOUND_RATE*.9);for(let i=a;i<a+n;i++)q+=d[i]*d[i];const g=LEVEL[k]/Math.sqrt(q/n||1);for(let i=0;i<d.length;i++)d[i]*=g}
 /* ============ the orchestra: instruments computed on the device ============ */
 // One period of a tone from its harmonics, read at any speed: cheap enough for a phone.
 function waveTable(f,amp){const n=2048,t=new Float32Array(n+1),top=Math.min(40,Math.floor(SOUND_RATE*.42/f));for(let h=1;h<=top;h++){const a=amp(h,h*f);if(a<.0005)continue;const ph=h*h*.7;for(let i=0;i<n;i++)t[i]+=a*Math.sin(2*Math.PI*h*i/n+ph)}t[n]=t[0];return t}
 const readWave=(t,ph)=>{const x=(ph-Math.floor(ph))*2048,i=x|0;return t[i]+(t[i+1]-t[i])*(x-i)};
 const bump=(f,c,w,g)=>g*Math.exp(-Math.pow(Math.log2(f/c)/w,2));
 const ORCHESTRA={
-  // four players on each line, each with a slightly different pitch and vibrato
-  strings:{roots:[38,43,48,53,58,63,68,73,78,83],dur:3,fn(d,f){const t=waveTable(f,(h,x)=>Math.pow(h,-1.15)*(.45+bump(x,290,.5,.7)+bump(x,520,.45,.5)+bump(x,1200,.5,.55)+bump(x,2700,.45,.7))/(1+Math.pow(x/4200,4)));
-    for(let v=0;v<4;v++){let ph=Math.random();const off=1+(v-1.5)*.0021,rate=4.9+Math.random()*.9,p0=Math.random()*6.3,late=.12+Math.random()*.2;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;ph+=f*off*(1+.0036*Math.min(1,Math.max(0,(s-late)*3))*Math.sin(2*Math.PI*rate*s+p0))/SOUND_RATE;d[i]+=readWave(t,ph)*(.9+.1*Math.sin(s*2.3+p0))}}
-    let a=0;for(let i=0;i<d.length;i++){a+=.18*(white()-a);d[i]+=a*.12*Math.exp(-i/SOUND_RATE*9)}}},
+  // six players on each line, each with his own pitch, vibrato and moment of entry; the bow bites, then the tone opens
+  strings:{roots:[38,43,48,53,58,63,68,73,78,83],dur:3,fn(d,f){const body=x=>.42+bump(x,285,.4,.75)+bump(x,480,.35,.55)+bump(x,1050,.5,.5)+bump(x,2600,.45,.75),dark=waveTable(f,(h,x)=>Math.pow(h,-1.5)*body(x)/(1+Math.pow(x/2600,4))),open=waveTable(f,(h,x)=>Math.pow(h,-1.08)*body(x)/(1+Math.pow(x/4600,4)));
+    for(let v=0;v<6;v++){let ph=Math.random();const off=1+(v-2.5)*.0014+(Math.random()-.5)*.0008,rate=5+Math.random()*1.1,p0=Math.random()*6.3,late=.1+Math.random()*.22,on=v?Math.random()*.022:0,wide=.0032+Math.random()*.0014;
+      for(let i=0;i<d.length;i++){const s=i/SOUND_RATE-on;if(s<0)continue;const vib=Math.sin(2*Math.PI*rate*s+p0);ph+=f*off*(1+wide*Math.min(1,Math.max(0,(s-late)*3))*vib)/SOUND_RATE;const o=.5+.28*Math.exp(-s*7)+.07*vib;d[i]+=(readWave(dark,ph)*(1-o)+readWave(open,ph)*o)*Math.min(1,s*70)*(.92+.08*Math.sin(s*2.1+p0))}}
+    const hiss=bandpass(2300,.8);let g=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;g+=.3*(white()-g);d[i]+=g*.5*Math.exp(-s*24)+hiss(white())*.05}}},
+  // the same strings plucked with a finger
+  pizz:{roots:[38,45,52,59,66,73],dur:1.1,fn(d,f){for(const[m,g]of[[1,1],[1.0024,.8],[.9979,.7]]){const len=SOUND_RATE/(f*m),n=Math.floor(len-.5),fr=len-.5-n,b=new Float32Array(n+1);let lp=0;for(let i=0;i<=n;i++){lp+=.3*(white()-lp);b[i]=lp}let i0=0,last=0,ap=0,x1=0;const c=(1-fr)/(1+fr),k=Math.pow(.001,1/(f*(.55+60/f)));
+    for(let i=0;i<d.length;i++){const x=b[i0],y=k*(.5*x+.5*last);last=x;const o=c*y+x1-c*ap;x1=y;ap=o;b[i0]=o;i0=(i0+1)%Math.max(1,n);d[i]+=x*g}}
+    let a=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;a+=.05*(white()-a);d[i]=d[i]*Math.min(1,s*500)+Math.sin(2*Math.PI*f*s)*.22*Math.exp(-s*7)+a*1.1*Math.exp(-s*70)}}},
+  oboe:{roots:[60,66,72,78,84],dur:2.6,fn(d,f){const t=waveTable(f,(h,x)=>Math.pow(h,-.75)*(.16+bump(x,1050,.42,1)+bump(x,2850,.32,.55))/(1+Math.pow(x/5200,4)));let ph=0;const p0=Math.random()*6;
+    for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,v=Math.min(1,Math.max(0,(s-.2)*2.6)),w=Math.sin(2*Math.PI*5.4*s+p0);ph+=f*(1+.0034*v*w-.006*Math.exp(-s*45))/SOUND_RATE;d[i]=readWave(t,ph)*(1+.09*v*w)+white()*.012}}},
+  bassoon:{roots:[38,45,52,59],dur:2.4,fn(d,f){const t=waveTable(f,(h,x)=>Math.pow(h,-.8)*(.12+bump(x,470,.4,1)+bump(x,1150,.35,.35))/(1+Math.pow(x/2600,4)));let ph=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;ph+=f*(1+.002*Math.sin(s*31)-.008*Math.exp(-s*40))/SOUND_RATE;d[i]=readWave(t,ph)+white()*.008}}},
+  trumpet:{roots:[59,65,71,77,83],dur:2.2,fn(d,f){const soft=waveTable(f,(h,x)=>Math.pow(h,-1.3)*(1+bump(x,1200,.6,.8))),loud=waveTable(f,(h,x)=>Math.pow(h,-.62)*(1+bump(x,1300,.6,.9))/(1+Math.pow(x/4300,4)));let ph=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,b=Math.min(1,s*16)*(.4+.6*Math.exp(-s*3));ph+=f*(1-.015*Math.exp(-s*40)+.0014*Math.sin(s*32))/SOUND_RATE;d[i]=readWave(soft,ph)*(1-b)+readWave(loud,ph)*b*.75}}},
   flute:{roots:[62,67,72,77,82,87],dur:2.8,fn(d,f){const t=waveTable(f,h=>[0,1,.36,.15,.05,.025,.01][h]||0),bp=bandpass(Math.min(f*2,5000),2.2);let ph=0;const p0=Math.random()*6;
     for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,v=Math.min(1,Math.max(0,(s-.22)*2.4)),w=Math.sin(2*Math.PI*5.1*s+p0);ph+=f*(1+.0042*v*w-.012*Math.exp(-s*38))/SOUND_RATE;d[i]=readWave(t,ph)*(1+.1*v*w)+bp(white())*(.1+.5*Math.exp(-s*26))}}},
   // a plucked string that rings: two strings a hair apart and a third an octave up
@@ -2709,39 +2780,68 @@ const ORCHESTRA={
     for(let i=0;i<d.length;i++){const s=i/SOUND_RATE,b=Math.min(1,s*9)*(.45+.55*Math.exp(-s*2.2));ph+=f*(1-.02*Math.exp(-s*30)+.0016*Math.sin(s*29))/SOUND_RATE;q+=f*1.0016/SOUND_RATE;d[i]=(readWave(soft,ph)*(1-b)+readWave(loud,ph)*b*.8)+.5*readWave(soft,q)}}},
   timpani:{roots:[41,48],dur:1.9,fn(d,f){const m=[[1,1,2.1],[1.504,.55,3],[1.742,.2,5],[2,.3,3.8],[2.245,.14,6],[2.98,.1,8]];let a=0;for(let i=0;i<d.length;i++){const s=i/SOUND_RATE;let x=0;for(const[r,g,k]of m)x+=g*Math.sin(2*Math.PI*f*r*s*(1+.012*Math.exp(-s*22)))*Math.exp(-s*k);a+=.12*(white()-a);d[i]=x+a*2.2*Math.exp(-s*38)}}},
 };
-/* Baroque manners: the harpsichord leads and fills every bar with running figures over a walking bass, long notes are
-   trilled from above, and solo passes answer full ones. The folia is a dance tune of the 1600s that everybody varied.
-   Scores. A note is name+octave, then /steps when longer than one; r rests. Chords fill a bar, or /steps.
-   The minuet is Christian Petzold's, about 1725. The others were written for this game. */
+/* The music. Themes by Beethoven, Mozart, Vivaldi and Petzold (all long free to use) and a few written for this game, set for
+   this small orchestra: strings carry the tune, woodwinds answer, horns, trumpets and timpani join when it grows loud.
+   The harpsichord only fills in quietly behind the baroque pieces.
+   A note is name+octave, then /units when longer than one; r rests. sub: units in one step. A chord lasts a bar, or /steps;
+   "!" after a chord: everybody plays the tune together. Each entry of passes is one time through, with its own players:
+   v [instrument, shift, loudness, side], fig the inner parts, bass the lower ones. */
+const TURCA_A='c5/2 r/2 d5 c5 b4 c5 e5/2 r/2 f5 e5 d#5 e5 b5 a5 g#5 a5 b5 a5 g#5 a5 c6/4 a5/2 c6/2 b5/2 a5/2 g5/2 a5/2 b5/2 a5/2 g5/2 a5/2 b5/2 a5/2 g5/2 f#5/2 e5/4',TURCA_AC='Am Am Am Am Em Em Em/2 B7/2 Em';
+const JOY_A='f#5/2 f#5/2 g5/2 a5/2 a5/2 g5/2 f#5/2 e5/2 d5/2 d5/2 e5/2 f#5/2',JOY_AC='D A7/4 D/2 A7/2 Bm/4 A7/2 D/2';
 const SCORES={
-  crown:{spb:.25,bar:8,style:'overture',lead:'strings',
-    chords:'D A Bm F#m G D Em/4 A/4 D A D G D Bm E A A',
-    tune:'d5/3 e5 f#5/2 a5/2 e5/3 d5 c#5/2 e5/2 d5/3 e5 f#5/2 b5/2 a5/3 f#5 c#5/4 b4/2 d5 e5 g5/2 f#5 e5 f#5/3 e5 d5/2 a4/2 g5 f#5 e5/2 a5 g5 f#5 e5 d5/6 a4/2 c#5/2 e5/2 a5/3 g5 f#5/3 g5 a5/4 b5/2 a5 g5 d5/2 g5/2 f#5/2 e5 d5 a5/4 b5/2 f#5/2 d5/2 b4 c#5 e5/3 f#5 g#5/2 b5/2 a5/2 g5 f#5 e5/2 c#5/2 e5/4 a4/2 b4 c#5'},
-  minuet:{loud:1.75,spb:.235,bar:6,style:'minuet',lead:'flute',
+  joy:{by:'Beethoven, Ninth Symphony',loud:1,spb:.25,bar:8,
+    chords:`${JOY_AC} D/4 A/4 ${JOY_AC} A7/4 D/4 A/4 D/4 A/4 D/4 A7/4 B7/2 Em/2 E7/4 A7/2 D/2 ${JOY_AC} A7/4 D/4`,
+    tune:`${JOY_A} f#5/3 e5 e5/4 ${JOY_A} e5/3 d5 d5/4 e5/2 e5/2 f#5/2 d5/2 e5/2 f#5 g5 f#5/2 d5/2 e5/2 f#5 g5 f#5/2 e5/2 d5/2 e5/2 a4/2 f#5/4 f#5/2 g5/2 a5/2 a5/2 g5/2 f#5/2 e5/2 d5/2 d5/2 e5/2 f#5/2 e5/3 d5 d5/4`,
+    passes:[{v:[['strings',-12,.24,-.2],['bassoon',-24,.1,.1]],fig:'none',bass:'hold'},{v:[['strings',0,.24,.15],['oboe',0,.07,.05]],fig:'murmur',bass:'walk',winds:1},{v:[['strings',0,.27,.2],['strings',12,.1,.3],['trumpet',0,.13,-.1],['oboe',0,.08,0]],fig:'pulse',bass:'walk',winds:1,horns:1,timp:1}]},
+  sonata:{by:'Mozart, Piano Sonata in A',loud:1.15,spb:.19,bar:12,pulse:6,
+    chords:'A E F#m/6 E/6 A/6 E/6 A E F#m/4 E/2 A/4 D/2 A/4 E7/2 A/6 A E A E F#m/4 E/2 A/4 D/2 A/4 E7/2 A/6 A/8 D/4 A/4 E7/2 A/6',
+    tune:'c#5/3 d5 c#5/2 e5/4 e5/2 b4/3 c#5 b4/2 d5/4 d5/2 a4/4 a4/2 b4/4 b4/2 c#5/4 e5/2 d5/2 c#5/2 b4/2 c#5/3 d5 c#5/2 e5/4 e5/2 b4/3 c#5 b4/2 d5/4 d5/2 a4/4 b4/2 c#5/4 d5/2 c#5/4 b4/2 a4/6 e5/3 f#5 e5/2 e5/2 d5/2 c#5/2 d5/3 e5 d5/2 d5/2 c#5/2 b4/2 c#5/3 d5 c#5/2 e5/4 e5/2 b4/3 c#5 b4/2 d5/4 d5/2 a4/4 b4/2 c#5/4 d5/2 c#5/4 b4/2 a4/6 c#5/3 d5 c#5/2 e5/4 a5/2 c#5/4 b4/2 a4/6',
+    bass:'a3/3 b3 a3/2 c#4/4 c#4/2 g#3/3 a3 g#3/2 b3/4 b3/2 f#3/4 f#3/2 g#3/4 g#3/2 a3/6 e3/6 a3/3 b3 a3/2 c#4/4 c#4/2 g#3/3 a3 g#3/2 b3/4 b3/2 f#3/4 g#3/2 a3/4 d3/2 e3/4 e3/2 a2/6 a3/6 a3/6 g#3/6 e3/6 a3/3 b3 a3/2 c#4/4 c#4/2 g#3/3 a3 g#3/2 b3/4 b3/2 f#3/4 g#3/2 a3/4 d3/2 e3/4 e3/2 a2/6 a3/6 a3/2 d3/4 e3/4 e3/2 a2/6',
+    passes:[{v:[['strings',0,.24,.15]],fig:'hold',soft:.8},{v:[['oboe',0,.12,.1],['flute',12,.05,-.15]],fig:'murmur',soft:.8,horns:.6},{v:[['strings',0,.24,.2],['strings',12,.08,.3],['oboe',0,.06,-.1]],fig:'murmur',winds:1,horns:1}]},
+  spring:{by:'Vivaldi, The Four Seasons',loud:1.4,spb:.27,bar:8,sub:2,continuo:1,
+    chords:'E E E/4 B/4 E E E/4 B/2 E/2 E/4 A/2 E/2 E/4 A/2 E/2 A/2 E/2 B7/2 E/2 E/4 A/2 E/2 E/4 A/2 E/2 A/2 E/2 B7/2 E/2',
+    tune:Array(2).fill('g#5/2 g#5/2 g#5/2 f#5 e5 b5/6 b5 a5 g#5/2 g#5/2 g#5/2 f#5 e5 b5/6 b5 a5 g#5/2 a5 b5 a5/2 g#5/2 f#5/2 d#5/2 b4/2 e5/2').join(' ')+' '+Array(2).fill('b5/2 a5 g#5 a5/2 b5/2 c#6/2 b5/4 e5/2 b5/2 a5 g#5 a5/2 b5/2 c#6/2 b5/4 e5/2 c#6/2 b5/2 a5/2 g#5/2 f#5/3 e5 e5/4').join(' '),
+    passes:[{v:[['strings',0,.24,.2],['strings',-12,.08,-.2]],fig:'pulse',bass:'eighth'},{v:[['strings',0,.15,.25],['flute',0,.09,-.2]],fig:'pizz',bass:'pizz',soft:.75},{v:[['strings',0,.24,.2],['oboe',0,.07,0],['strings',-12,.08,-.2]],fig:'pulse',bass:'eighth',horns:.6}]},
+  minuet:{by:'Petzold, Minuet in G',loud:1.2,spb:.235,bar:6,continuo:1,
     chords:'G G C G Am G D D G G C G Am G D G G D Em A A G D D G C G D D C G G',
     tune:'d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 f#4/2 g4 a4 b4 g4 a4/6 d5/2 g4 a4 b4 c5 d5/2 g4/2 g4/2 e5/2 c5 d5 e5 f#5 g5/2 g4/2 g4/2 c5/2 d5 c5 b4 a4 b4/2 c5 b4 a4 g4 a4/2 b4 a4 g4 f#4 g4/6 b5/2 g5 a5 b5 g5 a5/2 d5 e5 f#5 d5 g5/2 e5 f#5 g5 d5 c#5/2 b4 c#5 a4/2 a4 b4 c#5 d5 e5 f#5 g5/2 f#5/2 e5/2 f#5/2 a4/2 c#5/2 d5/6 d5/2 g4 f#4 g4/2 e5/2 g4 f#4 g4/2 d5/2 c5/2 b4/2 a4 g4 f#4 g4 a4/2 d4 e4 f#4 g4 a4 b4 c5/2 b4/2 a4/2 b4 d5 g4/2 f#4/2 g4/6',
-    bass:'g3/4 a3/2 b3/6 c4/6 b3/6 a3/6 g3/6 d4/2 b3/2 g3/2 d4/2 d3 c4 b3 a3 b3/4 a3/2 g3/2 b3/2 g3/2 c4/6 b3/2 c4 b3 a3 g3 a3/4 f#3/2 g3/4 b3/2 c4/2 d4/2 d3/2 g3/4 g2/2 g3/6 f#3/6 e3/2 g3/2 e3/2 a3/4 a2/2 a3/6 b3/2 d4/2 c#4/2 d4/2 f#3/2 a3/2 d4/2 d3/2 c4/2 b3/6 c4/6 b3/2 a3/2 g3/2 d4/4 r/2 d3/4 f#3/2 e3/2 g3/2 f#3/2 g3/2 b2/2 d3/2 g3/2 d3/2 g2/2'},
-  pastoral:{loud:.9,spb:.27,bar:6,style:'pastoral',lead:'flute',
+    bass:'g3/4 a3/2 b3/6 c4/6 b3/6 a3/6 g3/6 d4/2 b3/2 g3/2 d4/2 d3 c4 b3 a3 b3/4 a3/2 g3/2 b3/2 g3/2 c4/6 b3/2 c4 b3 a3 g3 a3/4 f#3/2 g3/4 b3/2 c4/2 d4/2 d3/2 g3/4 g2/2 g3/6 f#3/6 e3/2 g3/2 e3/2 a3/4 a2/2 a3/6 b3/2 d4/2 c#4/2 d4/2 f#3/2 a3/2 d4/2 d3/2 c4/2 b3/6 c4/6 b3/2 a3/2 g3/2 d4/4 r/2 d3/4 f#3/2 e3/2 g3/2 f#3/2 g3/2 b2/2 d3/2 g3/2 d3/2 g2/2',
+    passes:[{v:[['strings',0,.23,.15]],fig:'hold',soft:.8},{v:[['oboe',0,.12,.1],['flute',12,.05,-.15]],fig:'pizz',soft:.8,winds:1}]},
+  pastoral:{loud:1,spb:.27,bar:6,continuo:1,
     chords:'Em Am D G C Am B B Em C G D Am Em B Em',
-    tune:'e5/3 g5/2 f#5 e5/3 c5/2 d5 f#5/3 a5/2 g5 d5/3 b4/3 e5/2 g5 c6/2 b5 a5/3 e5/2 c5 b4/2 d#5 f#5/2 a5 f#5/3 d#5/3 g5/3 b5/2 a5 g5/3 e5/2 c5 d5/2 g5 b5/2 a5 f#5/3 d5/3 c5/2 e5 a5/2 g5 g5/2 f#5 e5/2 b4 d#5/2 f#5 b5/2 a5 e5/6'},
-  winter:{spb:.29,bar:8,style:'march',lead:'strings',
+    tune:'e5/3 g5/2 f#5 e5/3 c5/2 d5 f#5/3 a5/2 g5 d5/3 b4/3 e5/2 g5 c6/2 b5 a5/3 e5/2 c5 b4/2 d#5 f#5/2 a5 f#5/3 d#5/3 g5/3 b5/2 a5 g5/3 e5/2 c5 d5/2 g5 b5/2 a5 f#5/3 d5/3 c5/2 e5 a5/2 g5 g5/2 f#5 e5/2 b4 d#5/2 f#5 b5/2 a5 e5/6',
+    passes:[{v:[['flute',0,.15,-.1]],fig:'pizz',bass:'pizz',soft:.85},{v:[['strings',0,.22,.2],['oboe',0,.07,-.1]],fig:'murmur',bass:'walk',winds:1},{v:[['flute',0,.12,-.1],['strings',-12,.15,.25]],fig:'murmur',bass:'walk',horns:.7}]},
+  forty:{by:'Mozart, Symphony No. 40',loud:1,spb:.155,bar:8,
+    chords:'Gm Gm Gm Gm Cm D7 D7 D7 Gm D7 Gm D7 Gm Cm/4 A7/4 D Gm/4 D/4 D!',
+    tune:'r/6 eb5 d5 d5/2 eb5 d5 d5/2 eb5 d5 d5/2 bb5/2 r/2 bb5 a5 g5/2 g5 f5 eb5/2 eb5 d5 c5/2 c5/2 r/2 d5 c5 c5/2 d5 c5 c5/2 d5 c5 c5/2 a5/2 r/2 a5 g5 f#5/2 f#5 eb5 d5/2 d5 c5 bb4/2 bb4/2 r/2 bb5 a5 a5/2 c6/2 f#5/2 a5/2 g5/2 d5/2 r/2 bb5 a5 a5/2 c6/2 f#5/2 a5/2 g5/2 g5 a5 bb5/2 g5/2 eb5/4 c#5/4 d5/2 d5 d5 d5/2 d5/2 bb5/4 a5/4 d5/2 d5 d5 d5/4',
+    passes:[{v:[['strings',0,.2,.2],['strings',-12,.12,.05]],fig:'pulse',bass:'root'},{v:[['strings',0,.23,.2],['strings',-12,.12,.05],['oboe',0,.07,-.1]],fig:'pulse',bass:'root',winds:1},{v:[['strings',0,.25,.2],['strings',-12,.12,.05],['flute',0,.08,-.1]],fig:'tremolo',bass:'eighth',winds:1,horns:1}]},
+  winter:{loud:.95,spb:.29,bar:8,
     chords:'Am F C G Dm Am E E Am G F C Dm Am E Am',
-    tune:'a4/2 e5/4 d5 c5 c5/3 b4 a4/2 f4/2 g4/2 c5/2 e5/3 d5 d5/4 b4/4 f5/3 e5 d5/2 a4/2 e5/3 d5 c5/4 b4/2 c5 d5 e5/2 g#4/2 b4/8 a5/3 g5 e5/2 c5/2 g5/3 f5 d5/2 b4/2 f5/3 e5 c5/2 a4/2 e5/4 g5/4 f5/2 e5 d5 a5/4 e5/3 d5 c5/2 a4/2 b4/2 g#4/2 e5/2 d5 b4 a4/8'},
-  folia:{spb:.27,bar:6,style:'sarabande',lead:'strings',
+    tune:'a4/2 e5/4 d5 c5 c5/3 b4 a4/2 f4/2 g4/2 c5/2 e5/3 d5 d5/4 b4/4 f5/3 e5 d5/2 a4/2 e5/3 d5 c5/4 b4/2 c5 d5 e5/2 g#4/2 b4/8 a5/3 g5 e5/2 c5/2 g5/3 f5 d5/2 b4/2 f5/3 e5 c5/2 a4/2 e5/4 g5/4 f5/2 e5 d5 a5/4 e5/3 d5 c5/2 a4/2 b4/2 g#4/2 e5/2 d5 b4 a4/8',
+    passes:[{v:[['strings',0,.24,.2],['strings',-12,.09,-.1]],fig:'murmur',bass:'walk',timp:.6},{v:[['oboe',0,.12,.1],['strings',-12,.14,.25]],fig:'pulse',bass:'walk',winds:1,horns:1,timp:1}]},
+  folia:{by:'La Folia, a dance of the 1600s',loud:1.1,spb:.27,bar:6,continuo:1,
     chords:'Dm A Dm C F C Dm A Dm A Dm C F C Dm/2 A/4 Dm',
-    tune:'d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 c#5/3 d5 d5/6'},
-  steel:{spb:.26,bar:8,style:'battle',lead:'fife',
+    tune:'d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 c#5/4 a4/2 d5/2 d5/3 e5 e5/4 c5/2 f5/2 f5/3 g5 e5/4 c5/2 d5/2 c#5/3 d5 d5/6',
+    passes:[{v:[['strings',0,.24,.15],['strings',-9,.06,-.1]],fig:'hold',bass:'walk',soft:.85},{v:[['oboe',0,.12,.1],['bassoon',-24,.08,-.1]],fig:'murmur',bass:'pizz'},{v:[['strings',0,.26,.2],['strings',12,.09,.3],['strings',-12,.09,-.1]],fig:'run',bass:'eighth',winds:1,horns:1,timp:1}]},
+  // Battle pieces keep the drummers' pace: .26 a step, two steps to a footfall.
+  fate:{by:'Beethoven, Fifth Symphony',loud:.95,spb:.26,bar:8,sub:2,
+    chords:'Cm! G! Cm Cm/4 G/4 Cm Cm/4 G/4 Cm/4 G/4 Fm! G/4 G7/4 Cm/4 G/4 Cm/4 Fm/4 Cm Cm/2 G/2 Cm/4 Bb! Eb/4 Bb7/4 Eb/4 Bb7/4 Eb/4 Bb7/4 Eb/4 Cm/4 Fm/4 Cm/4 G! G',
+    tune:'r g4 g4 g4 eb4/12 r f4 f4 f4 d4/12 r g4 g4 g4 r ab4 ab4 ab4 r eb5 eb5 eb5 c5/4 r g4 g4 g4 r ab4 ab4 ab4 r f5 f5 f5 d5/4 r g5 g5 f5 eb5/4 r g5 g5 f5 eb5/4 r g5 g5 f5 eb5/4 r g5 g5 f5 d5/4 r g5 g5 f5 eb5/4 d5/4 g5/4 r ab5 ab5 ab5 f5/12 r d5 d5 d5 b4/4 r g4 g4 g4 f5/4 r c5 c5 c5 eb5/4 r d5 d5 d5 f5/4 r eb5 eb5 eb5 g5/4 r f5 f5 f5 ab5/4 c6/2 g5/2 eb5/2 c5/2 g5/2 eb5/2 c5/2 g4/2 c6/4 b5/4 c6/4 r/4 r bb4 bb4 bb4 eb5/4 f5/4 bb4/4 bb4/2 eb5/2 d5/2 eb5/2 f5/2 c5/2 c5/2 bb4/2 bb4/2 eb5/2 d5/2 eb5/2 f5/2 c5/2 c5/2 bb4/2 g5/2 c6/2 b5/2 c6/2 d6/2 bb5/2 ab5/2 f5/2 eb5/2 g5/2 f5/2 eb5/2 c5/2 eb5/2 d5/2 c5/2 ab5/4 f5/4 eb5/4 c5/4 r g5 g5 g5 r g5 g5 g5 g5/8 r g4 a4 b4 c5 d5 eb5 f5 g5/8',
+    passes:[{v:[['strings',0,.26,.2],['strings',-12,.12,-.1]],fig:'drive',bass:'root'},{v:[['strings',0,.26,.2],['strings',-12,.12,-.1],['oboe',0,.08,.05]],fig:'drive',bass:'eighth',winds:1,horns:1}]},
+  turca:{by:'Mozart, Turkish March',loud:.95,spb:.26,bar:4,sub:2,
+    chords:`Am ${TURCA_AC} ${TURCA_AC} C G C G Am E Am E Am Am Am Am/2 F/2 Am/2 E/2 Am/2 Dm/2 Am/2 E/2 Am/2 A/2 A A/2 E/2 D E A A/2 E/2 Bm/2 E7/2 A A`,
+    tune:`r/4 b4 a4 g#4 a4 ${TURCA_A} b4 a4 g#4 a4 ${TURCA_A} e5/2 f5/2 g5/2 g5/2 a5 g5 f5 e5 d5/4 e5/2 f5/2 g5/2 g5/2 a5 g5 f5 e5 d5/4 c5/2 d5/2 e5/2 e5/2 f5 e5 d5 c5 b4/4 c5/2 d5/2 e5/2 e5/2 f5 e5 d5 c5 b4/4 b4 a4 g#4 a4 c5/2 r/2 d5 c5 b4 c5 e5/2 r/2 f5 e5 d#5 e5 b5 a5 g#5 a5 b5 a5 g#5 a5 c6/4 a5/2 b5/2 c6/2 b5/2 a5/2 g#5/2 a5/2 e5/2 f5/2 d5/2 c5/4 b4/3 a4 a4/4 a5/2 b5/2 c#6/4 a5/2 b5/2 c#6/2 b5/2 a5/2 g#5/2 f#5/2 g#5/2 a5/2 b5/2 g#5/2 e5/2 a5/2 b5/2 c#6/4 a5/2 b5/2 c#6/2 b5/2 a5/2 g#5/2 f#5/2 b5/2 g#5/2 e5/2 a5/4 r/4 a5/2 e5/2 a4/4`,
+    passes:[{v:[['strings',0,.23,.2],['flute',0,.08,-.1]],fig:'offbeat',bass:'root',band:1},{v:[['strings',0,.24,.2],['oboe',0,.08,0],['flute',12,.05,-.2]],fig:'offbeat',bass:'root',horns:1,band:1}]},
+  steel:{loud:.95,spb:.26,bar:8,
     chords:'Dm Dm C Dm Bb F Gm/4 A/4 Dm F C Dm Am Bb Gm A A',
-    tune:'d5/2 a4 d5 f5/2 e5 d5 a5/3 g5 f5/2 d5/2 e5/2 c5 e5 g5/2 f5 e5 f5/3 e5 d5/4 d5/2 bb4 d5 f5/2 g5 f5 a5/3 g5 f5/2 c5/2 bb5 a5 g5/2 a5 g5 e5 c#5 d5/6 a4/2 c6/2 a5 f5 a5/2 g5 f5 g5/3 a5 g5/2 e5/2 f5/2 d5 f5 a5/2 g5 f5 e5/3 d5 e5/4 d5 e5 f5 g5 f5/2 d5/2 bb5/2 a5 g5 d5/2 g5/2 a5/2 g5 f5 e5/2 f5 g5 a5/4 a4/2 c#5/2'},
-  colours:{spb:.26,bar:8,style:'battle',lead:'fife',
-    chords:'G D Em C G D C/4 D/4 G Em Bm C G Am Em D D',
-    tune:'g4/2 b4/2 d5/2 b4 d5 f#5/3 e5 d5/4 e5/2 g5 f#5 e5/2 b4/2 c5/2 e5/2 g5/4 d5/2 g5 a5 b5/2 a5 g5 a5/3 f#5 d5/4 e5 f#5 g5/2 f#5 e5 d5 c5 g5/6 r/2 b5/2 g5 b5 e5/2 f#5 g5 f#5/3 g5 f#5/2 d5/2 e5/2 c5 e5 g5/2 f#5 e5 d5/3 e5 d5/2 b4/2 c5/2 a4 c5 e5/2 f#5 e5 g5/3 f#5 e5/4 f#5 g5 a5 f#5 d5/2 e5 f#5 a5/4 d5/2 c5/2'},
+    tune:'d5/2 a4 d5 f5/2 e5 d5 a5/3 g5 f5/2 d5/2 e5/2 c5 e5 g5/2 f5 e5 f5/3 e5 d5/4 d5/2 bb4 d5 f5/2 g5 f5 a5/3 g5 f5/2 c5/2 bb5 a5 g5/2 a5 g5 e5 c#5 d5/6 a4/2 c6/2 a5 f5 a5/2 g5 f5 g5/3 a5 g5/2 e5/2 f5/2 d5 f5 a5/2 g5 f5 e5/3 d5 e5/4 d5 e5 f5 g5 f5/2 d5/2 bb5/2 a5 g5 d5/2 g5/2 a5/2 g5 f5 e5/2 f5 g5 a5/4 a4/2 c#5/2',
+    passes:[{v:[['strings',0,.24,.2],['strings',-12,.1,-.1]],fig:'drive',bass:'walk'},{v:[['strings',0,.24,.2],['oboe',0,.08,0],['fife',12,.05,-.15]],fig:'drive',bass:'eighth',winds:1,horns:1}]},
 };
-const PITCH={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+const PITCH={c:0,d:2,e:4,f:5,g:7,a:9,b:11},CHORD={'':[0,4,7],m:[0,3,7],7:[0,4,7,10]};
 function readScore(k){const p=SCORES[k];if(p.len)return p;
-  const line=txt=>{const out={};let at=0;for(const w of txt.split(' ')){const[n,l]=w.split('/'),d=+(l||1);if(n!=='r'){const m=n.match(/^([a-g])([#b]?)(\d)$/);out[at]=[12*(+m[3]+1)+PITCH[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d]}at+=d}return[out,at]};
-  [p.notes,p.len]=line(p.tune);if(p.bass)p.low=line(p.bass)[0];let at=0;p.harmony=[];
-  for(const w of p.chords.split(' ')){const[n,l]=w.split('/'),d=+(l||p.bar),m=n.match(/^([A-G])([#b]?)(m?)$/),root=(PITCH[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,c=[root,(root+(m[3]?3:4))%12,(root+7)%12];for(let i=0;i<d;i++)p.harmony[at++]={c,start:i===0,i,d}}
+  const sub=p.sub=p.sub||1,line=txt=>{const out={};let at=0;for(const w of txt.split(' ')){const[n,l]=w.split('/'),d=+(l||1);if(n!=='r'){const m=n.match(/^([a-g])([#b]?)(\d)$/);out[at]=[12*(+m[3]+1)+PITCH[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d]}at+=d}return[out,at/sub]};
+  [p.notes,p.len]=line(p.tune);if(p.bass)[p.low,p.lowLen]=line(p.bass);let at=0;p.harmony=[];
+  for(const w of p.chords.split(' ')){const[n,l]=w.split('/'),d=+(l||p.bar),m=n.match(/^([A-G])([#b]?)(m|7)?(!?)$/),root=(PITCH[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,c=CHORD[m[3]||''].map(x=>(root+x)%12);for(let i=0;i<d;i++)p.harmony[at++]={c,start:i===0,i,d,all:!!m[4]}}
   p.scale=new Set(p.harmony.flatMap(h=>h.c));return p}
 // The next note of the piece's own scale above (1) or below (-1).
 const neighbour=(p,n,dir)=>p.scale.has((n+dir+120)%12)?n+dir:n+dir*2;
@@ -2776,14 +2876,14 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,band=Object.entries(ORCHESTRA).flatMap(([k,v])=>v.roots.map(root=>[k,v,root])),jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
     this.tuning=true;
     const tune=()=>{const j=band.shift();if(this.ctx!==c)return;if(!j){this.tuning=false;setTimeout(next,12);return}const[k,v,root]=j;
-      try{const d=renderVoice([1,v.dur,x=>v.fn(x,440*Math.pow(2,(root-69)/12))]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.tuned[k]=this.tuned[k]||[]).push([root,b])}catch(e){this.tuning=false;return}setTimeout(tune,8)};
+      try{const d=renderVoice([1,v.dur,x=>v.fn(x,440*Math.pow(2,(root-69)/12))]);evenLoud(d,k);const b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.tuned[k]=this.tuned[k]||[]).push([root,b])}catch(e){this.tuning=false;return}setTimeout(tune,8)};
     const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(tune,30)},
   // One note of an instrument, through the hall. Until the orchestra has tuned, a plain tone stands in.
   note(inst,t,n,dur,g=.2,pan=0){
     const src=inst==='fife'?'flute':inst,set=this.tuned[src];
-    if(!set?.length){const f=440*Math.pow(2,(n-69)/12);if(inst==='timpani')this.tone(t,f,.5,'sine',g*.6,f*.7,'music',.004);else this.tone(t,f,dur,inst==='strings'||inst==='horn'?'sawtooth':'triangle',g*(inst==='strings'?.22:inst==='horn'?.25:.45),0,'music',.03);return}
-    const c=this.ctx,[root,b]=set.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a),s=c.createBufferSource(),e=c.createGain(),sus=inst!=='harpsichord'&&inst!=='timpani',at=inst==='strings'?.07:sus?.03:.003,rel=inst==='strings'?.22:sus?.11:.3,hold=sus?dur:Math.min(2,dur+.5);
-    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*(inst==='harpsichord'?1.75:inst==='strings'?.78:1)*this.loud*(.93+Math.random()*.14); // the harpsichord sits in front of the strings
+    if(!set?.length){const f=440*Math.pow(2,(n-69)/12);if(inst==='timpani')this.tone(t,f,.5,'sine',g*.6,f*.7,'music',.004);else this.tone(t,f,dur,inst==='strings'||inst==='horn'||inst==='trumpet'?'sawtooth':'triangle',g*(inst==='strings'?.22:inst==='horn'?.25:.45),0,'music',.03);return}
+    const c=this.ctx,[root,b]=set.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a),s=c.createBufferSource(),e=c.createGain(),plucked=inst==='pizz',sus=inst!=='harpsichord'&&inst!=='timpani'&&!plucked,at=inst==='strings'?Math.min(.06,.012+dur*.12):sus?.022:.003,rel=inst==='strings'?Math.min(.24,.07+dur*.3):sus?.1:.3,hold=sus?dur:Math.min(2,dur+.5);
+    s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*(inst==='strings'?.95:plucked?1.5:1)*this.loud*(.94+Math.random()*.12);
     e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+at);e.gain.setValueAtTime(v*(sus?.92:1),t+Math.max(at,hold-.02));e.gain.linearRampToValueAtTime(0,t+hold+rel);
     s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
@@ -2812,8 +2912,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   combatPulse(amount){if(!this.ctx||this.mode!=='battle')return;const t=this.ctx.currentTime;this.heat=Math.min(1,this.combatHeat(t)+amount);this.heatAt=t},
   syncBattle(v){
     const paused=!v||v.closed||v.paused||v.resolving||v.B.done;
-    const state={paused,marching:false,rally:false};
-    if(!paused)for(const r of v.B.regs){if(!r.n||r.broken)continue;if(drumming(v.B,r))state.rally=true;if((r.moving||r.forming)&&r.men.some(m=>m.alive&&m.role==='drum'))state.marching=true}
+    const state={paused,marching:false,rally:false,charge:false};
+    if(!paused)for(const r of v.B.regs){if(!r.n||r.broken)continue;if(drumming(v.B,r))state.rally=true;if((r.moving||r.forming)&&r.men.some(m=>m.alive&&m.role==='drum'))state[r.bayonet&&r.moving?'charge':'marching']=true}
     if(this.ctx&&this.battleState.paused!==paused)this.drumBus.gain.setTargetAtTime(paused?0:1,this.ctx.currentTime,.025);
     this.battleState=state;
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
@@ -2908,97 +3008,94 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   bugle(){if(!this.ok('bugle',1400))return;this.call([[392,.13],[523,.13],[659,.13],[784,.3],[659,.13],[784,.5]],.085)},
   retreatCall(){if(!this.ok('bugle',1400))return;this.call([[659,.26],[523,.26],[392,.3],[523,.22],[392,.55]],.07)},
   ending(won){if(!this.ctx||!PREFS.sound)return;if(won){this.cheer(.62);this.call([[0,.5],[523,.16],[523,.16],[523,.16],[659,.42],[523,.2],[659,.2],[784,.9]],.08)}else{this.dismay(.45);this.call([[0,.4],[440,.4],[392,.4],[349,.5],[294,1]],.055)}},
-  // A rope-tension field drum: low membrane resonance, wooden body and a soft snare rattle.
+  // A rope-tension field drum. Every stroke is recorded with its hand, so that the drummers on the field beat along.
+  strokes:[],hand:0,
+  hit(name,t,g,rate=1,bus='drum'){const set=this.bank[name];if(!set?.length)return false;const c=this.ctx,s=c.createBufferSource(),e=c.createGain();s.buffer=set[(Math.random()*set.length)|0];s.playbackRate.value=rate*(.985+Math.random()*.03);e.gain.value=g*(.92+Math.random()*.16);s.connect(e);e.connect(this.bus(bus));if(bus==='drum'){const w=this.ctx.createGain();w.gain.value=.22;e.connect(w);w.connect(this.verbSend)}s.start(Math.max(t,c.currentTime));return true},
   fieldDrum(t,g,bus='drum'){
+    if(this.hit(g>.1?'stick':'tap',t,g*(g>.1?1.05:1.6),1,bus))return;
     this.tone(t,138,.34,'sine',g,62,bus,.003);
     this.tone(t,205,.17,'triangle',g*.32,112,bus,.004);
     this.noise(t,.19,'bandpass',760,g*.3,.65,bus);
     this.noise(t,.065,'highpass',1800,g*.13,.7,bus);
   },
   rallyDrum(){if(!this.ctx||!PREFS.sound)return;this.syncBattle(BV)},
-  // Deep-shelled march drums: a big low skin under the lighter field drum.
-  marchDrum(t,g=.16){this.tone(t,92,.46,'sine',g*1.35,47,'drum',.003);this.tone(t,138,.2,'triangle',g*.5,74,'drum',.004);this.noise(t,.16,'bandpass',310,g*.42,.7,'drum');this.fieldDrum(t,g*.32)},
+  stroke(t,g){const s=this.strokes;if(s.length>40)s.splice(0,20);s.push({t,h:this.hand});this.hand=this.hand?0:.5;this.fieldDrum(t,g)},
+  // One sign of a cadence: X accent with a grace note, x stroke, o tap, d drag, r part of a roll.
+  drumSign(ch,t,len,g=1){
+    if(ch==='X'){this.fieldDrum(t-.026,.045*g);this.stroke(t,.2*g)}else if(ch==='x')this.stroke(t,.14*g);else if(ch==='o')this.stroke(t,.06*g);
+    else if(ch==='d'){this.fieldDrum(t-.075,.05*g);this.fieldDrum(t-.04,.055*g);this.stroke(t,.17*g)}
+    else if(ch==='r'){this.stroke(t,.1*g);this.fieldDrum(t+len/3,.062*g);this.fieldDrum(t+len*2/3,.07*g)}},
+  // The deep company drum under the march: a low skin that gives the step.
+  marchDrum(t,g=.16){if(this.hit('bigDrum',t,g*1.2))return;this.tone(t,92,.46,'sine',g*1.35,47,'drum',.003);this.tone(t,138,.2,'triangle',g*.5,74,'drum',.004);this.noise(t,.16,'bandpass',310,g*.42,.7,'drum')},
+  // Where the drummers' hands are now, from 0 to 1: the right stick lands at 0, the left at .5. Null when no drum sounds.
+  drumArms(){const s=this.strokes,c=this.ctx;if(!c||!s.length||!PREFS.sound||c.state!=='running')return null;const now=c.currentTime-(c.outputLatency||0);
+    while(s.length>1&&s[1].t<=now)s.shift();const[a,b]=s,u=now-a.t,early=.16;if(u<0)return u>-.26?(a.h+1+early*u/.26)%1:null;
+    if(!b)return u>.7?null:(a.h+early*Math.min(1,u/.1))%1;
+    const gap=b.t-a.t,go=(b.h-a.h+1)%1||1;if(gap<.3)return(a.h+go*u/gap)%1;
+    return(a.h+(u<.1?early*u/.1:u<gap-.26?early:early+(go-early)*(1-(gap-u)/.26)))%1},
   snare(t,g){this.fieldDrum(t,g,'music')},
-  bassDrum(t,g){this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
-  // Peace and war sound different on the map; the menu has its own overture; battles take turns.
-  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['crown']:mode==='battle'?['steel','colours']:war?['folia','winter']:['minuet','pastoral'];return L[this.played++%L.length]},
-  // The harpsichord's right hand: running sixteenths through the chord. The left hand walks below.
-  cembalo(t,p,i,spb,g=.13,{run=true,lo=62,bass=.2}={}){
-    const h=p.harmony[i],{c}=h,a=above(c[0],lo),tones=[a,above(c[1],lo),above(c[2],lo)].sort((x,y)=>x-y);tones.push(tones[0]+12);
-    if(run){const f=[[0,2],[1,2],[3,2],[1,2]][h.i%4];f.forEach((k,x)=>this.note('harpsichord',t+spb*.5*x,tones[k],spb*1.1,g*(x?.72:h.i%2?.86:1),.22))}
-    else if(h.start)tones.slice(0,3).forEach((n,k)=>this.note('harpsichord',t+k*.028,n,spb*Math.min(4,h.d),g*1.05,.22)); // a rolled chord
-    if(bass&&h.i%2===0)this.note('harpsichord',t,walkBass(p,i),spb*1.9,bass,-.22);
+  bassDrum(t,g){if(this.hit('bigDrum',t,g*1.5,1,'music'))return;this.tone(t,92,.38,'sine',g,43,'music',.004);this.tone(t,165,.16,'triangle',g*.23,92,'music',.004);this.noise(t,.08,'lowpass',260,g*.2,.7,'music')},
+  // Peace and war sound different on the map; the menu has its own piece; battles take turns.
+  choose(mode){const war=mode==='campaign'&&typeof S!=='undefined'&&S?.fac&&typeof anyWar==='function'&&anyWar(0),L=mode==='home'?['joy']:mode==='battle'?['fate','turca','steel']:war?['forty','folia','winter']:['spring','sonata','minuet','pastoral'];return L[this.played++%L.length]},
+  // The tune, for every player who has it this time through. Short notes are bowed short; each phrase swells and falls.
+  tune1(t,p,i,k,pass,spb,g=1){
+    const n=p.notes[i*p.sub+k];if(!n)return;const h=p.harmony[i],P=p.passes[pass%p.passes.length],d=n[1]*spb/p.sub,len=d*(d<.2?.78:d<.45?.9:.97),four=p.bar*4,swell=.88+.2*Math.sin(Math.PI*(i%four)/four),beat=i%p.bar===0&&k===0?1.12:k?.92:1,v=g*swell*beat*(P.soft||1);
+    for(const[inst,shift,loud,pan]of P.v)this.note(inst,t,n[0]+shift,len,loud*v,pan);
+    // Together: the low strings, horns and drums strike the same notes.
+    if(h.all){this.note('strings',t,n[0]-24<36?n[0]-12:n[0]-24,len,.2*v,-.35);this.note('bassoon',t,n[0]-12,len,.09*v,-.1);if(pass%2){this.note('horn',t,n[0]>64?n[0]-12:n[0],len,.13*v,-.2)}if(d>.4)this.note('timpani',t,this.kettle(h.c[0]),1,.2*v)}
   },
-  // A trill from the note above, or a quick turn on shorter notes.
-  ornament(t,p,n,d,spb,g,pan){
-    const up=neighbour(p,n,1),low=neighbour(p,n,-1),q=spb*.26,play=(x,m,len,k=1)=>this.note('harpsichord',t+x,m,len,g*k,pan);
-    if(d>=4){for(let k=0;k<6;k++)play(q*k,k%2?n:up,q*1.3,.82);play(q*6,n,spb*d-q*6,1)}
-    else{play(0,n,q*1.2,.9);play(q*.8,low,q*1.2,.75);play(q*1.6,n,spb*d-q*1.6,1)}
-  },
-  phrase(t,p,i,pass,spb,o={}){
-    const h=p.harmony[i],n=p.notes[i],{c}=h,bar=Math.floor(i/p.bar),beat=i%p.bar,end=p.len-i<=p.bar,full=pass%2===1,st=p.style;
-    const pad=(g,len=h.d)=>[above(c[0],55),above(c[1],57),above(c[2],60)].forEach((m,k)=>this.note('strings',t,m,spb*len*.98,g,[-.35,.1,.4][k]));
-    const cello=g=>{if(h.i%2===0)this.note('strings',t,walkBass(p,i),spb*1.7,g,-.3)};
-    if(n)this.lead(t,p,n,spb,pass,{...o,beat,end});
-    if(st==='minuet'){
-      const low=p.low[i];if(low){this.note('harpsichord',t,low[0],spb*low[1],.3,-.15);if(full)this.note('strings',t,low[0]-(low[0]>50?12:0),spb*low[1]*.95,.13,-.3)}
-      if(h.start&&full)pad(.05);if(beat&&!low&&(full||beat%2===0))this.note('harpsichord',t,above(c[beat%3],full?64:60),spb*1.4,.11,.25);
-    }else if(st==='sarabande'){
-      this.cembalo(t,p,i,spb,full?.15:.17,{run:full,bass:.24});if(!full&&beat===2)this.cembalo(t,{...p,harmony:p.harmony.map(x=>({...x,start:true}))},i,spb,.12,{run:false,bass:0});
-      cello(full?.17:.11);if(h.start)pad(full?.085:.055);if(full&&beat===0&&bar%4===0)this.note('timpani',t,above(c[0],38),1,.16);
-    }else if(st==='pastoral'){
-      this.cembalo(t,p,i,spb,full?.13:.1,{bass:.2});if(h.start)pad(full?.07:.04);if(full)cello(.13);
-    }else if(st==='march'){
-      this.cembalo(t,p,i,spb,full?.14:.11,{bass:.22});cello(.15);if(h.start)pad(.06);
-      if(beat===0||beat===4)this.note('timpani',t,above(c[0],38)>48?41:above(c[0],38),1,beat===0?.12:.06);
-      if(full&&(beat===0||beat===4))this.note('horn',t,above(c[beat?2:0],52),spb*3.4,.06,.3);
-    }else{
-      // French overture: rolled chords and dotted basses first, then everything runs.
-      this.cembalo(t,p,i,spb,.15,{run:full||bar%4===3,bass:.24});cello(.17);
-      if(h.start){pad(.08);if(bar%4===0||bar%8===7)this.note('timpani',t,above(c[0],38),1,.26)}
-      if(full&&(beat===0||beat===4))for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.07,.35);
-      if(end&&beat===6)this.note('timpani',t,45,1,.18);
-    }
-  },
-  lead(t,p,[n,d],spb,pass,{soft=1,beat=0,end=false}={}){
-    const len=spb*d*.96,full=pass%2===1,g=(p.style==='minuet'?.27:p.style==='sarabande'?.29:.24)*soft,grace=d>=4||d>=3&&(full||end)||d===2&&full&&beat===0&&p.style==='minuet';
-    if(grace)this.ornament(t,p,n,d,spb,g,.12);else this.note('harpsichord',t,n,len,g,.12);
-    if(p.style==='minuet'){if(full)this.note('flute',t,n,len,.12*soft,.05)}
-    else if(p.lead==='flute'){this.note('flute',t,n,len,.12*soft,-.1);if(full)this.note('strings',t,n-12,len,.08*soft,.3)}
-    else{if(full||p.style!=='sarabande')this.note('strings',t,n,len,(full?.15:.1)*soft,.3);if(full)this.note('strings',t,n-(n>72?9:12),len,.05*soft,-.15)}
+  kettle(pc){const n=above(pc,38);return n>49?n-12:n},
+  // The players under the tune: inner strings, bass, then winds, horns, trumpets and timpani when the piece grows.
+  backing(t,p,i,pass,spb,g=1){
+    const h=p.harmony[i];if(h.all)return;const{c}=h,P=p.passes[pass%p.passes.length],beat=i%p.bar,soft=g*(P.soft||1),mid=[0,1,2].map(k=>above(c[k],55)).sort((a,b)=>a-b),st=(n,x,len,v,pan)=>this.note('strings',t+x,n,len,v*soft,pan),bass=above(c[0],38),fig=P.fig;
+    if(fig==='hold'){if(h.start)mid.forEach((n,k)=>st(n,0,spb*h.d*.98,.06,[-.3,.05,.35][k]))}
+    else if(fig==='murmur'){st(mid[[0,2,1,2][h.i%4]],0,spb*1.15,.085,-.05);if(h.start)st(mid[0]-12<50?mid[0]:mid[0]-12,0,spb*h.d*.98,.05,.3)}
+    else if(fig==='run'){st(mid[[0,2,1,2][h.i%4]],0,spb*.5,.08,-.1);st(mid[[2,1,2,0][h.i%4]]+(h.i%4===3?12:0),spb*.5,spb*.5,.075,-.1)}
+    else if(fig==='pulse'){st(mid[h.i%2?1:0],0,spb*.62,.075,-.1);st(mid[2],0,spb*.62,.06,.3)}
+    else if(fig==='tremolo'||fig==='drive'){const q=fig==='drive'?[0,.5]:[0,.25,.5,.75];for(const x of q)st(mid[x*4%2?2:(h.i>>1)%2],spb*x,spb*.4/(q.length/2),.075,x?.25:-.15);if(h.start)st(mid[1],0,spb*h.d*.96,.045,.05)}
+    else if(fig==='offbeat'){for(const k of[0,1,2])st(mid[k],spb*(i%2?0:.5),spb*.36,i%2?.05:.035,[-.2,.05,.3][k])}
+    else if(fig==='pizz'&&(p.bar===6?beat%3!==0:beat%2===1))mid.forEach((n,k)=>this.note('pizz',t+k*.006,n,.4,.07*soft,[-.2,.1,.35][k]));
+    const cello=(n,len,v)=>{this.note('strings',t,n,len,v*soft,-.35);if(!P.soft)this.note('strings',t,n-12,len,v*.55*soft,-.25);if(pass%2)this.note('bassoon',t,n,len,v*.3*soft,-.1)};
+    if(p.low){const n=p.low[i];if(n)cello(n[0],spb*n[1]*.94,.16)}
+    else if(P.bass==='walk'){if(h.i%2===0)cello(walkBass(p,i),spb*1.8,.17)}
+    else if(P.bass==='hold'){if(h.start)cello(bass,spb*h.d*.96,.1)}
+    else if(P.bass==='pizz'){if(p.bar===6?beat%3===0:beat%2===0)this.note('pizz',t,beat&&beat%4?bass+7:bass,.6,.17*soft,-.3)}
+    else if(P.bass==='eighth')cello(h.i%4===3?bass+7:bass,spb*.6,.15);
+    else if(i%2===0)cello(p.bar===4&&beat?above(c[2],36):bass,spb*(p.bar===4?.9:1.5),.16);
+    if(p.continuo&&h.start)[bass,...mid].forEach((n,k)=>this.note('harpsichord',t+k*.022,n,spb*Math.min(5,h.d),.15*g,.4));
+    if(P.winds&&h.start){this.note('oboe',t,above(c[1],64),spb*h.d*.95,.03*soft,.1);this.note('bassoon',t,above(c[2],50),spb*h.d*.95,.045*soft,-.1)}
+    if(P.horns&&h.start)for(const k of[0,2])this.note('horn',t,above(c[k],53),spb*Math.min(4,h.d)*.95,.065*P.horns*soft,-.3);
+    if(P.timp&&(beat===0||h.start&&h.d<p.bar))this.note('timpani',t,this.kettle(c[0]),1,(beat?.1:.17)*P.timp*soft);
+    // The Turkish band: big drum and cymbals.
+    if(P.band){if(i%2===0)this.bassDrum(t,(beat?.05:.09)*g);if(p.harmony[i].c[1]===1||pass%2)this.noise(t,.3,'highpass',6200,(beat?.012:.024)*g,.7,'music')}
   },
   battleMusicStep(t,step,spb){
     if(!this.battleTune)this.battleTune=this.choose('battle');
-    const p=readScore(this.battleTune),i=step%p.len,pass=Math.floor(step/p.len)%4,beat=i%8,h=p.harmony[i],c=h.c,state=this.battleState;
-    const heat=state.paused?0:this.combatHeat(t);
-    this.loud=.74; // the guns stay on top
+    const p=readScore(this.battleTune),i=step%p.len,pass=Math.floor(step/p.len)%4,beat=step%8,h=p.harmony[i],c=h.c,state=this.battleState;
+    const heat=state.paused?0:this.combatHeat(t),up=.9+heat*.3;
+    this.loud=.8*p.loud; // the guns stay on top
     // Space for orders when paused; sustain only a quiet harmonic bed.
     if(state.paused){if(beat===0){this.note('strings',t,above(c[0],45),spb*7.4,.09,-.2);this.note('strings',t,above(c[2],55),spb*7.4,.06,.2)}return}
-    // Field drummers and accompaniment share this clock, even with Music set to zero.
-    if(state.rally){const strength=[1,.38,.7,.42,1,.4,.75,.55][beat];this.fieldDrum(t,.18*strength);if(beat===7)this.fieldDrum(t+spb*.5,.075)}
-    else if(state.marching){if(beat%2===0)this.marchDrum(t,beat===0?.18:.13);else if(beat===3||beat===7)this.fieldDrum(t,.05)}
-    const liveDrums=state.rally||state.marching;
-    if(beat===0||beat===4)this.bassDrum(t,(beat===0?.13:.085)*(1+heat*.3));
-    if(!liveDrums&&(beat===2||beat===6))this.snare(t,.04+heat*.025);
-    if(!liveDrums&&heat>.55&&beat===7)this.snare(t,.03);
-    // Low strings drive the march; the harder the fighting, the faster the bows.
-    if(h.start)for(const[k,lo,pan]of[[0,55,-.3],[1,57,.1],[2,60,.35]])this.note('strings',t,above(c[k],lo),spb*h.d*.96,.055+heat*.02,pan);
-    const low=walkBass(p,i);if(beat%2===0){this.note('strings',t,low,spb*1.5,.17+heat*.05,-.35);this.note('harpsichord',t,low,spb*1.6,.17,-.2)}else this.note('harpsichord',t,low>50?low-12:low+12,spb*.9,.1,-.2);
-    this.cembalo(t,p,i,spb,.15,{bass:0,lo:pass%2?67:62});
-    if(heat>.25){for(const x of heat>.6?[0,.5]:[0])this.note('strings',t+spb*x,above(c[(i+(x?1:0))%3],62),spb*.42,.055+heat*.06,.3)}
-    const n=p.notes[i];
-    if(n){const len=spb*n[1]*.95;if(n[1]>=3&&pass!==1)this.ornament(t,p,n[0],n[1],spb,.2,.12);else this.note('harpsichord',t,n[0],len,.19,.12);if(pass%2===1)this.note('fife',t,n[0]+(pass===1?0:12)-(n[0]>81?12:0),len,.15-heat*.04,.1);this.note('strings',t,n[0],len,(pass?.12:.09)+heat*.03,.3);if(pass===2)this.note('horn',t,n[0]-12,len,.13,-.1)}
-    if(h.start&&(Math.floor(i/8)%4===0||heat>.65)){for(const k of[0,2])this.note('horn',t,above(c[k],54),spb*3,.1+heat*.06,.35);this.note('timpani',t,above(c[0],38),1,.2+heat*.12)}
+    // Field drummers and orchestra share this clock, even with Music set to zero.
+    const cadence=state.rally?'rrrrrrX.rrrrrrX.rrX.rrX.rrrrrrX.':state.charge?'X.xxX.xxX.xxX.xxX.xxX.xxX.xxXrrr':state.marching?'X...x..oX.oox.d.X...x..oX.oorrrr':'';
+    if(cadence){for(const k of[0,1])this.drumSign(cadence[(step*2+k)%32],t+spb*.5*k,spb*.5,state.marching&&!state.rally&&!state.charge?.85:1);if(!state.rally&&beat%4===0)this.marchDrum(t,beat?.1:.14)}
+    else{if(beat===0||beat===4)this.bassDrum(t,(beat===0?.1:.06)*(1+heat*.4));if(heat>.3&&beat%2===0)this.snare(t,.03+heat*.03)}
+    for(let k=0;k<p.sub;k++)this.tune1(t+k*spb/p.sub,p,i,k,pass,spb,up);
+    this.backing(t,p,i,pass,spb,up);
+    // The harder the fighting, the faster the bows, and the brass joins in.
+    if(heat>.25)for(const x of heat>.6?[0,.25,.5,.75]:[0,.5])this.note('strings',t+spb*x,above(c[(i+(x?1:0))%3],62),spb*(heat>.6?.24:.42),.03+heat*.035,.3);
+    if(h.start&&(heat>.5||i%32===0)){for(const k of[0,2])this.note('trumpet',t,above(c[k],62),spb*Math.min(3,h.d)*.9,.045+heat*.05,.2);this.note('timpani',t,this.kettle(c[0]),1,.14+heat*.12)}
   },
   // Returns the length of this step, so every piece keeps its own pace.
   musicStep(next,mode,step,spb){
     if(mode==='battle'){this.battleMusicStep(next,step,spb);return spb}
-    let q=this.tune;if(!q||q.mode!==mode||step>=q.end){const k=this.choose(mode),p=readScore(k);q=this.tune={mode,k,from:step,end:step+p.len*(p.len>150?1:2)+(mode==='home'?0:p.bar*3)}}
-    const p=SCORES[q.k];this.loud=p.loud||1;const i=step-q.from,pass=Math.floor(i/p.len)+(mode==='home'?1:p.len>150&&this.played%2?1:0);
-    if(i<p.len*(p.len>150?1:2))this.phrase(next,p,i%p.len,pass,p.spb);else if(i%p.bar===0&&i===p.len*(p.len>150?1:2))for(const[k,lo]of[[0,43],[2,50],[1,57]])this.note('strings',next,above(p.harmony[0].c[k],lo),p.spb*p.bar*1.6,.09);
+    let q=this.tune;if(!q||q.mode!==mode||step>=q.end){const k=this.choose(mode),p=readScore(k);q=this.tune={mode,k,from:step,all:p.len*(p.len*p.spb>40?2:p.passes.length),end:0};q.end=step+q.all+p.bar*3}
+    const p=readScore(q.k),i=step-q.from,pass=Math.floor(i/p.len);this.loud=p.loud;
+    if(i<q.all){for(let k=0;k<p.sub;k++)this.tune1(next+k*p.spb/p.sub,p,i%p.len,k,pass,p.spb);this.backing(next,p,i%p.len,pass,p.spb)}
+    else if(i===q.all)for(const[k,lo]of[[0,43],[2,50],[1,57]])this.note('strings',next,above(p.harmony[0].c[k],lo),p.spb*p.bar*1.6,.08);
     return p.spb},
   music(on,fast){const mode=fast?'battle':document.getElementById('home')?.hidden?'campaign':'home';if(on&&this.musicT&&mode===this.mode)return;
-    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.tune=null;this.battleTune=null;this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!fast)for(const k in this.loops)this.loop(k,0);clearInterval(this.musicT);this.musicT=null;this.mode=mode;this.step=0;this.tune=null;this.battleTune=null;this.strokes=[];this.heat=0;this.heatAt=this.ctx?.currentTime||0;if(!on||!this.ctx||!PREFS.sound)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     const now=this.ctx.currentTime,target=Math.max(0,Math.min(100,PREFS.musicVol))/100*.52;
     this.musicBus.gain.cancelScheduledValues(now);this.musicBus.gain.setValueAtTime(this.musicBus.gain.value,now);
     this.musicBus.gain.linearRampToValueAtTime(.005,now+.12);this.musicBus.gain.linearRampToValueAtTime(target,now+.45);
@@ -3009,7 +3106,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
       while(next<this.ctx.currentTime+.3)next+=this.musicStep(next,mode,this.step++,spb)},75)},
   signal(kind){if(!this.ok('signal-'+kind,2400))return;const t=this.ctx.currentTime,notes=kind==='morale'?[392,330,262]:kind==='breach'?[262,392,523]:[392,523];notes.forEach((f,i)=>this.tone(t+i*.16,f,.18,'triangle',.07,0,'fx',.02))},
   preview(){this.init();if(!this.ok('preview',900))return;const t=this.ctx.currentTime+.03;
-    this.fieldDrum(t,.22,'fx');this.fieldDrum(t+.26,.12,'fx');this.fieldDrum(t+.52,.2,'fx');
+    this.fieldDrum(t,.2,'fx');this.fieldDrum(t+.26,.09,'fx');this.fieldDrum(t+.39,.09,'fx');this.fieldDrum(t+.52,.2,'fx');
     this.noise(t+.85,.055,'highpass',1150,.45);this.noise(t+.87,.7,'lowpass',290,.7,.6);this.tone(t+.85,100,.55,'sine',.5,36)},
 };
 document.addEventListener('pointerdown',()=>{if(!SND.ctx&&PREFS.sound){SND.init();SND.music(true,!!BV)}},{passive:true});
@@ -3250,12 +3347,12 @@ function fxOf(v){
   const cap=(a,n)=>{if(a.length>n)a.splice(0,a.length-n)};
   return{
     crewDeath(m,source){body(v,m,source)},
-    shot(m,side){const dy=side?4:-4,wait=Math.random()*.32,x=m.x+(Math.random()-.5)*2;m.shotT+=wait;v.flash.push({x:m.x+(side?-1.5:1.5),y:m.y+dy*2.1,l:.1,r:2.2,wait,z:12.5});
-      if(!v.low||Math.random()<.45)v.smoke.push({x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:5.5+Math.random()*3.5,vy:dy*5.5,vx:(Math.random()-.5)*6});
-      if(!v.low&&Math.random()<.6)v.smoke.push({x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
-    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++)v.smoke.push({x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:r.y+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})},
+    shot(m,side){const up=rampart(v.B,m.reg,m),dy=side?4:-4,wait=Math.random()*.32,x=m.x+(Math.random()-.5)*2;m.shotT+=wait;v.flash.push({x:m.x+(side?-1.5:1.5),y:m.y+dy*2.1,l:.1,r:2.2,wait,z:12.5+up});
+      if(!v.low||Math.random()<.45)v.smoke.push({up,x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:5.5+Math.random()*3.5,vy:dy*5.5,vx:(Math.random()-.5)*6});
+      if(!v.low&&Math.random()<.6)v.smoke.push({up,x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
+    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++){const w=r.wallPost!=null?r.men[(Math.random()*r.men.length)|0]:null;v.smoke.push({up:w?rampart(v.B,r,w):0,x:w?w.x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:(w?w.y:r.y)+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})}},
     whistle(x=200){SND.shellWhistle(clamp((x-200)/200,-1,1))},
-    cannon(gun,side,can,tg){const dy=side?8:-8;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
+    cannon(gun,side,can,tg){const dy=side?8:-8,up=gun.reg?rampart(v.B,gun.reg,gun):0;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,z:up,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({up,x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
       if(can&&tg)for(let k=0;k<16;k++){const a=Math.atan2(tg.y-gun.y,tg.x-gun.x)+(Math.random()-.5)*.6,sp=180+Math.random()*80;v.spray.push({x:gun.x,y:gun.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.35})}},
     impact(m,dx,dy){impactFragments(v,m.x,m.y,isGun(m.reg.type)&&!m.role?'wood':'earth',v.low?5:10,dx,dy)},
     dust(x,y,big){if(big)impactFragments(v,x,y,'earth',v.low?7:16);v.dust.push({x,y,r:big?2:1,g:big?20:10,a:.6,l:0,max:big?.9:.5});if(big){v.boom.push({x,y,l:0,max:.22,r:12});paintCrater(v.g,x,y,9);v.terrainDirty=true}},
@@ -3263,7 +3360,7 @@ function fxOf(v){
       for(let i=0;i<(v.low?5:10);i++){const a=i*2.399,sp=25+Math.random()*45;v.dust.push({x,y,r:2,g:12,a:.65,l:0,max:.65+Math.random()*.45,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6})}cap(v.dust,180);cap(v.boom,60);{const [pan,near]=SND.at(x,y);SND.howitzerImpact(near,pan)}
       paintCrater(v.g,x,y,21);v.terrainDirty=true;for(const h of v.houses||[])if(!h.max&&!h.hit&&Math.hypot(x-h.x-h.w*.5,y-h.y-h.h*.3)<Math.max(h.w,h.h)*1.2){paintHouseDamage(v.g,h);impactFragments(v,h.x+h.w*.5,h.y,'wood',v.low?8:18)}},
     spark(x,y){v.spark.push({x:x+(Math.random()-.5)*4,y:y+(Math.random()-.5)*4,l:.12});SND.clash(...SND.at(x,y))},
-    breachOpen(x,y,kind){const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
+    breachOpen(x,y,kind){const seg=segOf(v.B,x,y);for(const d of v.dead)if(d.up&&(d.seg===seg||Math.hypot(d.x-x,d.y-y)<22)){d.up=0;d.y+=6}for(const f of v.falls)if(f.rests&&f.dead.seg===seg)f.dead.up=0;const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
       g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#6e6247';g.beginPath();g.ellipse(0,0,17,13,0,0,7);g.fill();
       g.fillStyle='rgba(30,26,20,.55)';g.fillRect(-17,-11,3,22);g.fillRect(14,-11,3,22);
       for(let k=0;k<34;k++){const xx=(Math.random()-.5)*36,yy=(Math.random()-.5)*30,w=1.5+Math.random()*4;g.fillStyle=kind==='palisade'?(k%2?'#5f4026':'#8a6a42'):(k%3?'#a39782':'#6a6252');g.fillRect(xx,yy,w,w*.6);g.fillStyle='rgba(240,228,200,.35)';g.fillRect(xx,yy,w,.4)}
@@ -3295,13 +3392,17 @@ function body(v,m,source){
   const angle=blast?Math.atan2(m.y-source.y,m.x-source.x):(m.ox+m.rank)%2?-.5:2.6;
   const a=Number.isFinite(angle)?angle:0,travel=blast?16+Math.random()*16:2+Math.random()*2;
   const d={x:m.x+Math.cos(a)*travel,y:m.y+Math.sin(a)*travel*.65,kind:isHorse(t)||t==='gen'?'horse':'foot',scale:m.reg.displayScale||1,idx,hus:t==='hus',flip:Math.cos(a)<0,rot:(Math.random()-.5)*.18,flag:m.role==='flag'?N:null,col:t==='mil'?'#6d5238':N.coat,blood:blast?1.35:1,age:0,m3:typeof M3D!=='undefined'?M3D.remember(m,m.reg,N):null};
+  // From the wall a man drops over the parapet, or back into the yard, or he stays lying on the walkway.
+  const up=isGun(t)?0:rampart(v.B,m.reg,m),n=m.post?[m.post.nx,m.post.ny]:[0,1],how=Math.random(),rests=up>4&&source?.kind!=='wall'&&how<.22,out=how<.74||source?.kind==='wall';
+  if(up>4&&!rests){const depth=m.post?Math.hypot(m.x-m.post.x,m.y-m.post.y):0,go=out?depth+13+Math.random()*9:-(15-depth*.5)-Math.random()*8;d.x=m.x+n[0]*go+(Math.random()-.5)*5;d.y=m.y+n[1]*go+Math.random()*3}
+  if(rests){d.x=m.x;d.y=m.y;d.up=up;d.seg=m.post?.i;v.dead.push(d)}else
   // Reserve a resting position now, but reveal the body only after the fall.
   placeFallen(v,d);const dead=v.dead.pop();
   const steel=source?.kind==='melee';
-  bloodBurst(v,m.x,m.y,blast?30:steel?18:13,Math.cos(a),Math.sin(a),blast?9:steel?8:6,blast?16:steel?9:7);
-  bloodMist(v,m.x,m.y,blast?1.5:.8);bloodSplat(v,m.x,m.y,blast?4.5:2.4);
+  bloodBurst(v,m.x,m.y,blast?30:steel?18:13,Math.cos(a),Math.sin(a),(blast?9:steel?8:6)+up,blast?16:steel?9:7);
+  if(!up)bloodMist(v,m.x,m.y,blast?1.5:.8);if(!rests)bloodSplat(v,up?d.x:m.x,up?d.y:m.y,blast?4.5:2.4);
   if(blast)tearApart(v,m,d.kind,N,Math.cos(a),Math.sin(a),source.kind==='shell'?1:.7);
-  v.falls.push({x:m.x,y:m.y,l:0,max:blast?1.15:.85,blast,trail:0,dead,N,dir:m.reg.side?1:-1,turn:Math.cos(a)<0?-1:1,
+  v.falls.push({x:m.x,y:m.y,l:0,up,rests,out,max:up&&!rests?1.25:blast?1.15:.85,blast,trail:0,dead,N,dir:m.reg.side?1:-1,turn:Math.cos(a)<0?-1:1,
     m:{...m,walk:0,shotT:null},r:{...m.reg,moving:false,melee:false,bayonet:false,broken:false,reload:0,fixUntil:0}});
   if(v.falls.length>100){const old=v.falls.shift();v.dead.push(old.dead)}
 }
@@ -3358,10 +3459,13 @@ function drawAllBlood(c,list){if(!list.length)return;const sets=new Map();
     for(const b of l){const q=P(b.x,b.y),y=q[1]-Math.max(0,b.z)*q[2];c.moveTo(q[0]-b.vx*.035*q[2],y+b.vz*.035*q[2]);c.lineTo(q[0]+.01,y)}c.stroke()}
   c.restore()}
 function drawMist(c,v){const st=goreStamps();if(!st)return;for(const m of v.mist||[]){const q=P(m.x,m.y),k=m.l/m.max,r=(m.r+m.g*Math.sqrt(k))*q[2];c.globalAlpha=m.a*Math.pow(1-k,1.2);c.drawImage(st.mist,q[0]-r,q[1]-m.z*q[2]-r,r*2,r*2)}c.globalAlpha=1}
-function fallPose(f){const p=clamp(f.l/f.max,0,1),slide=1-Math.pow(1-p,2);return{x:f.x+(f.dead.x-f.x)*slide,y:f.y+(f.dead.y-f.y)*slide,lift:f.blast?Math.sin(Math.PI*p)*(f.dead.kind==='horse'?16:26):0,p}}
+function fallPose(f){const p=clamp(f.l/f.max,0,1),slide=1-Math.pow(1-p,2);
+  if(f.up){if(f.rests)return{x:f.x,y:f.y,lift:f.up,p};
+    // He reels at the edge, tips over, and drops faster and faster.
+    const e=clamp(p/.3,0,1),t=clamp((p-.3)/.7,0,1),k=e*.22+t*.78;return{x:f.x+(f.dead.x-f.x)*k,y:f.y+(f.dead.y-f.y)*k,lift:f.up*(1-t*t)+Math.sin(Math.PI*Math.min(1,p/.45))*2.2,p:t>0?.42+t*.58:e*.42,spin:t<1?t*(f.out?1:-1)*.9:0}}return{x:f.x+(f.dead.x-f.x)*slide,y:f.y+(f.dead.y-f.y)*slide,lift:f.blast?Math.sin(Math.PI*p)*(f.dead.kind==='horse'?16:26):0,p}}
 function drawFall(c,f,px,py,s){
   const pose=fallPose(f),p=pose.p;
-  if(typeof M3D!=='undefined'&&M3D.drawFall(c,f,px,py,s*(f.r.displayScale||1),p,pose.lift))return;
+  if(typeof M3D!=='undefined'&&M3D.drawFall(c,f,px,py,s*(f.r.displayScale||1),p,pose.lift,pose.spin))return;
   const blend=clamp((p-.65)/.35,0,1),sc=figureScale(f.r,f.m)*s*(f.r.displayScale||1);
   c.save();c.translate(px,py);c.fillStyle='rgba(20,17,13,.2)';c.beginPath();c.ellipse(0,0,(3+p*5)*s,1.4*s,0,0,7);c.fill();c.restore();
   c.save();c.translate(px,py-pose.lift*s);c.rotate(f.turn*(p*p*1.45));c.scale(f.dir>0?-sc:sc,sc);c.translate(0,3*p);c.globalAlpha=1-blend;
@@ -3476,14 +3580,14 @@ function joint(a,b,l1,l2,pole){const d=sub(b,a),L=Math.min(l1+l2-.004,Math.max(.
 // ---- colours ----
 const SKIN=rgb('#d9a583'),STEEL=rgb('#c9ced2',.9),IRON=rgb('#5d6064',.5),BRONZE=rgb('#b98a3a',.9),GOLD=rgb('#e0b64c',.8),WOOD=rgb('#7a4a27',.12),DARKWOOD=rgb('#4b2f1b',.1),BLACK=rgb('#26221f',.25),LEATHER=rgb('#4a3020',.2),WHITE=rgb('#efe9da'),BUFF=rgb('#d8c08c');
 const KIT={
-  Prussia:{coat:'#2a4688',lapel:'#c23b36',vest:'#f0e4c4',breeches:'#f0e6cf',gaiter:'#25211e',belt:'#fbf6e8',trim:'#f1ead8',hair:'#e6dfd0',paint:'#5f86a8',grenadier:1},
-  Britain:{coat:'#c4322a',lapel:'#27468c',vest:'#c4322a',breeches:'#c0362d',gaiter:'#eee6d4',belt:'#ead7a4',trim:'#f1ead8',hair:'#8a5a34',paint:'#7c8388'},
-  France:{coat:'#c9d8e8',lapel:'#3f6fb5',vest:'#c33a36',breeches:'#eee9dc',gaiter:'#f3eee0',belt:'#f5eedc',trim:'#f0cf62',hair:'#6b4a2e',paint:'#a8443a'},
-  Austria:{coat:'#eeebe1',lapel:'#b92c32',vest:'#eeebe1',breeches:'#f1eee5',gaiter:'#25211e',belt:'#fbf7ea',trim:'#e9c65a',hair:'#5a3c26',paint:'#d3a53a'},
-  Russia:{coat:'#2f6a3d',lapel:'#c9372e',vest:'#c9372e',breeches:'#c9372e',gaiter:'#25211e',belt:'#f0e2bd',trim:'#efe9d8',hair:'#7a5230',paint:'#a23b2e',grenadier:1},
-  Sweden:{coat:'#2f63b0',lapel:'#f0c93c',vest:'#f0c93c',breeches:'#f0c93c',gaiter:'#eee6d4',belt:'#e7cf92',trim:'#f4efe0',hair:'#d8b878',paint:'#6d8b6a'},
-  Spain:{coat:'#efeadb',lapel:'#7b4a9c',vest:'#b8323a',breeches:'#efeadb',gaiter:'#f3eee0',belt:'#f3ead2',trim:'#e6c65c',hair:'#3a2a20',paint:'#8c3a30'},
-  Poland:{coat:'#b2345f',lapel:'#f1ebdc',vest:'#f1ebdc',breeches:'#f1ebdc',gaiter:'#25211e',belt:'#fbf6e8',trim:'#f1ebdc',hair:'#a07a48',paint:'#7a8a94',grenadier:1},
+  Prussia:{coat:'#2a4688',lapel:'#c23b36',vest:'#f0e4c4',breeches:'#f0e6cf',gaiter:'#25211e',belt:'#fbf6e8',trim:'#f1ead8',hair:'#e6dfd0',paint:'#5f86a8',cockade:'#f4f1e6',cap:'mitre',waist:'#e9e6da'},
+  Britain:{coat:'#c4322a',lapel:'#27468c',vest:'#c4322a',breeches:'#c0362d',gaiter:'#eee6d4',belt:'#ead7a4',trim:'#f1ead8',hair:'#8a5a34',paint:'#7c8388',cockade:'#1c1a18',cap:'bear',bag:'#c4322a',waist:'#a01e34',wings:1},
+  France:{coat:'#c9d8e8',lapel:'#3f6fb5',vest:'#c33a36',breeches:'#eee9dc',gaiter:'#f3eee0',belt:'#f5eedc',trim:'#f0cf62',hair:'#6b4a2e',paint:'#a8443a',cockade:'#ffffff',cap:'bear',bag:'#3f6fb5',waist:'#efe9d8'},
+  Austria:{coat:'#eeebe1',lapel:'#b92c32',vest:'#eeebe1',breeches:'#f1eee5',gaiter:'#25211e',belt:'#fbf7ea',trim:'#e9c65a',hair:'#5a3c26',paint:'#d3a53a',cockade:'#5f8a3a',cap:'bear',bag:'#b92c32',waist:'#e0b03a'},
+  Russia:{coat:'#2f6a3d',lapel:'#c9372e',vest:'#c9372e',breeches:'#c9372e',gaiter:'#25211e',belt:'#f0e2bd',trim:'#efe9d8',hair:'#7a5230',paint:'#a23b2e',cockade:'#f0ead8',cap:'mitre',waist:'#e8a83a'},
+  Sweden:{coat:'#2f63b0',lapel:'#f0c93c',vest:'#f0c93c',breeches:'#f0c93c',gaiter:'#eee6d4',belt:'#e7cf92',trim:'#f4efe0',hair:'#d8b878',paint:'#6d8b6a',cockade:'#f0c93c',cap:'mitre',waist:'#f0d060'},
+  Spain:{coat:'#efeadb',lapel:'#7b4a9c',vest:'#b8323a',breeches:'#efeadb',gaiter:'#f3eee0',belt:'#f3ead2',trim:'#e6c65c',hair:'#3a2a20',paint:'#8c3a30',cockade:'#d8332e',cap:'bear',bag:'#7b4a9c',waist:'#c23b36'},
+  Poland:{coat:'#b2345f',lapel:'#f1ebdc',vest:'#f1ebdc',breeches:'#f1ebdc',gaiter:'#25211e',belt:'#fbf6e8',trim:'#f1ebdc',hair:'#a07a48',paint:'#7a8a94',cockade:'#ffffff',cap:'bear',bag:'#b2345f',waist:'#dfe6ee'},
   'Free City':{coat:'#7d5836',lapel:'#e8dcc0',vest:'#a5865a',breeches:'#d8caa8',gaiter:'#4a3b2c',belt:'#d9c69a',trim:'#d9c69a',hair:'#5a3c26',paint:'#7a6a4c'}
 };
 const HORSES=[['#74421f','#1f1814'],['#9a5528','#8a4a22'],['#3a2f29','#1a1614'],['#c9c5bb','#8d8a84']];
@@ -3500,21 +3604,25 @@ function person(g,p){
   const ring=(y,rx,rz,z=0)=>({c:at(0,y,z),u:mul(right,rx),v:mul(fwd,rz)});
   loft([ring(-.09,.135,.1),ring(-.05,.185,.14),ring(.08,.168,.122),ring(.26,.2,.14),ring(.41,.205,.128),ring(.5,.13,.085),ring(.54,.06,.05)],coat,10);
   loft([ring(-.07,.075,.05,.09),ring(.0,.088,.07,.088),ring(.2,.095,.075,.09),ring(.4,.075,.05,.085)],vest,6);
-  if(!g.mil){for(const s of[1,-1])path([at(s*.075,.45,.105),at(s*.115,.27,.135),at(s*.105,.05,.118)],[.036,.044,.03],lap,6);limb(at(-.075,.505,.0),at(.075,.505,.0),.062,.062,lap,6)}
+  if(!g.mil){for(const s of[1,-1])path([at(s*.075,.45,.105),at(s*.115,.27,.135),at(s*.105,.05,.118)],[.036,.044,.03],lap,6);limb(at(-.075,.505,.0),at(.075,.505,.0),.062,.062,lap,6);const lc=rgb(g.lace||K.trim,g.lace?.8:.05);for(const s of[1,-1])path([at(s*.112,.45,.1),at(s*.158,.27,.115),at(s*.14,.05,.105)],g.lace?.017:.012,lc,4)}
+  if(g.wings)for(const s of[1,-1]){const c=at(s*.215,.475,0);loft([{c:add(c,mul(t,.035)),u:mul(right,.05),v:mul(fwd,.06)},{c:add(c,add(mul(t,-.05),mul(right,s*.03))),u:mul(right,.075),v:mul(fwd,.105)}],rgb(K.lapel),7);limb(add(c,add(mul(t,-.055),add(mul(right,s*.05),mul(fwd,-.1)))),add(c,add(mul(t,-.055),add(mul(right,s*.05),mul(fwd,.1)))),.016,.016,rgb(K.trim),5)}
+  if(g.waist){loft([ring(-.02,.192,.147),ring(.055,.182,.136)],rgb(g.waist),10);path([at(.16,.02,.08),at(.2,-.14,.09),at(.2,-.3,.07)],[.03,.034,.045],rgb(g.waist),5)}
+  if(g.gorget){limb(at(-.045,.44,.142),at(0,.415,.155),.012,.024,GOLD,5);limb(at(0,.415,.155),at(.045,.44,.142),.024,.012,GOLD,5)}
+  if(g.band){limb(at(-.05,.52,.05),at(.05,.52,.05),.05,.05,rgb(g.band),6);path([at(0,.5,.09),at(.03,.4,.14)],[.035,.02],rgb(g.band),5)}
   // skirts swing with the stride
   const sw=p.swing||0,fl=p.flare||0;for(const s of[1,-1]){
     loft([{c:at(s*.1,.0,-.06),u:mul(right,.1),v:mul(fwd,.075)},{c:add(at(s*.13,-.2,-.1-fl*.5),[0,0,s*sw*.35]),u:mul(right,.125),v:mul(fwd,.065)},{c:add(at(s*.145,-.42+fl*.25,-.12-fl),[0,0,s*sw]),u:mul(right,.12),v:mul(fwd,.05)}],coat,7);
-    if(!g.mil)limb(add(at(s*.145,-.4+fl*.25,-.06-fl),[0,0,s*sw]),at(s*.16,-.12,.02),.03,.04,lap,5);
+    if(!g.mil){const q=rgb(g.back||K.lapel);limb(add(at(s*.145,-.41+fl*.25,-.06-fl),[0,0,s*sw]),at(s*.165,-.1,.03),.042,.05,q,5);limb(add(at(s*.1,-.4+fl*.25,-.165-fl),[0,0,s*sw]),at(s*.12,-.12,-.14),.034,.022,q,5)}
     loft([{c:at(s*.14,.0,.03),u:mul(right,.055),v:mul(fwd,.09)},{c:add(at(s*.175,-.34+fl*.12,.02-fl*.6),[0,0,-s*sw*.5]),u:mul(right,.05),v:mul(fwd,.1)}],coat,7)}
   if(FINE)trimmings(g,p,{at,right,t,fwd,coat,lap,br,leg,belt,hip});
   // equipment
   if(g.belts!==false){const b=s=>{path([at(s*.12,.5,.02),at(s*.085,.42,.13),at(-s*.02,.22,.17),at(-s*.13,.05,.12),at(-s*.18,-.03,.0)],.024,belt,5);path([at(s*.12,.5,.0),at(s*.06,.36,-.135),at(-s*.08,.14,-.14),at(-s*.17,-.02,-.06)],.024,belt,5)};b(1);if(!g.mil)b(-1);
-    withXf((q,w)=>q,()=>{const c=at(-.17,-.09,-.1);limb(add(c,mul(right,-.02)),add(c,mul(right,.09)),.085,.085,BLACK,6,.8)});const h=at(.2,-.07,-.05);ell(h,[.05,.1,.1],rgb('#cdbb92'));if(p.pack)loft([ring(.12,.13,.075,-.19),ring(.38,.13,.075,-.19)],rgb('#6b4a2c'),8)}
+    withXf((q,w)=>q,()=>{const c=at(-.17,-.09,-.1);limb(add(c,mul(right,-.02)),add(c,mul(right,.09)),.085,.085,BLACK,6,.8)});const h=at(.2,-.07,-.05);ell(h,[.05,.1,.1],rgb('#cdbb92'));if(p.pack){loft([ring(.08,.02,.02,-.17),ring(.085,.125,.06,-.175),ring(.3,.13,.065,-.18),ring(.305,.02,.02,-.18)],rgb('#7a5434'),8);limb(at(-.15,.345,-.18),at(.15,.345,-.18),.05,.05,rgb('#b9b19c'),7);for(const s of[1,-1])path([at(s*.075,.4,-.18),at(s*.075,.2,-.247),at(s*.075,.08,-.2)],.014,belt,4)}}
   if(g.sash)path([at(.13,.47,.06),at(0,.2,.165),at(-.17,-.02,.06),at(-.19,-.2,.0)],.036,rgb(g.sash),6);
   if(g.pelisse){loft([ring(.5,.12,.09,-.04),{c:at(.17,.36,-.12),u:mul(right,.15),v:mul(fwd,.09)},{c:at(.21,.02,-.2-fl*.6),u:mul(right,.14),v:mul(fwd,.07)}],rgb(g.pelisse),8);path([at(.08,.52,.05),at(.27,.36,-.06),at(.33,.02,-.2-fl*.6)],.04,rgb('#4a3322'),5)}
   // arms
   for(const s of[1,-1]){const hand=s>0?p.hl:p.hr,sh=at(s*.205,.43,0),[e,h]=joint(sh,hand,.3,.29,p.elbow?.[s>0?0:1]||[s*.55,-.8,-.35]);
-    ell(sh,[.085,.08,.085],coat,7);limb(sh,e,.086,.072,coat);limb(e,mix(e,h,.62),.072,.064,coat);limb(mix(e,h,.52),mix(e,h,.82),.084,.082,g.mil?coat:lap);ell(h,[.06,.06,.064],SKIN,6)}
+    ell(sh,[.085,.08,.085],coat,7);limb(sh,e,.086,.072,coat);limb(e,mix(e,h,.62),.072,.064,coat);limb(mix(e,h,.52),mix(e,h,.82),.084,.082,g.mil?coat:lap);if(g.lace)limb(mix(e,h,.49),mix(e,h,.55),.087,.087,rgb(g.lace,.8),7);if(g.chevrons)for(const q of[.3,.52,.74])limb(mix(sh,e,q),mix(sh,e,q+.09),.088-.01*q,.087-.01*q,rgb(g.chevrons),7);if(g.band&&s>0)limb(mix(sh,e,.42),mix(sh,e,.66),.086,.083,rgb(g.band),7);ell(h,[.06,.06,.064],SKIN,6)}
   // head
   const hy=(p.headYaw||0)+tw,hp=(p.headPitch||0)+L*.35,hd=at(0,.745,.02+Math.sin(L)*.02);limb(at(0,.52,0),at(0,.62,.01),.058,.055,rgb(g.mil?'#c9b893':'#2b2725'),6);
   withXf((q,w)=>{const a=pitch(-hp)(q,0),b=yawY(hy)(a,0);return w?add(mul(b,1.2),hd):b},()=>head(g,hair,p.hat===false?'none':g.hat));
@@ -3529,8 +3637,7 @@ function trimmings(g,p,o){
     limb(at(-.045,.535,.052),at(.045,.535,.052),.022,.022,WHITE,5);path([at(0,.53,.07),at(.012,.47,.115),at(0,.42,.13)],[.03,.026,.014],WHITE,5)}
   if(g.belts!==false&&!g.mil){box(at(0,.255,.196),[.022,.028,.006],BRASS);stud(at(-.17,-.07,-.19),.03,BRASS)}
   if(g.belts!==false)limb(at(-.17,.03,.05),at(.17,.03,.05),.02,.02,o.belt,5);
-  if(p.pack)for(const s of[1,-1]){path([at(s*.07,.4,-.255),at(s*.07,.24,-.275),at(s*.07,.11,-.25)],.013,o.belt,5);stud(at(s*.07,.2,-.285),.014)}
-  if(p.pack)limb(at(-.15,.42,-.2),at(.15,.42,-.2),.055,.055,rgb('#b9b19c'),7);
+  if(p.pack)for(const s of[1,-1])stud(at(s*.075,.15,-.25),.014);
   for(const s of[1,-1]){const f=s>0?p.fl:p.fr,h=add(o.hip,[s*.095,-.03,0]),ankle=add(f,[0,.075,-.02]),[k,a]=joint(h,ankle,.45,.44,p.kneeOut?[s*.9,.25,.6]:[s*.12,0,1]);
     if(!g.boots){limb(mix(k,a,.02),mix(k,a,.07),.096,.095,g.mil?LEATHER:BLACK,7);for(let i=0;i<5;i++)stud(add(mix(k,a,.2+i*.16),[s*(.088-i*.005),0,.012]),.009,g.mil?DARKWOOD:BRASS)}
     stud(add(f,[s*.012,.068,.1]),.02,g.mil?IRON:STEEL)}
@@ -3545,17 +3652,19 @@ function features(hair){
 function head(g,hair,hat){const K=g.k,trim=rgb(g.gold?'#e8c050':K.trim,g.gold?.6:.05);
   ell([0,0,.012],[.104,.132,.112],SKIN,9);ell([0,-.055,.045],[.078,.07,.08],SKIN,7);ell([0,-.012,.128],[.018,.03,.022],SKIN,5);for(const s of[1,-1]){ell([s*.04,.018,.112],[.014,.011,.012],rgb('#2a1d16'),5);ell([s*.1,-.015,0],[.015,.032,.022],SKIN,5);limb([s*.02,.044,.114],[s*.062,.044,.1],.008,.007,hair,4)}
   if(FINE)features(hair);
-  if(g.beard)path([[-.05,-.055,.1],[0,-.045,.13],[.05,-.055,.1]],.016,hair,5);
+  if(g.beard||g.tash)path([[-.05,-.055,.1],[0,-.045,.13],[.05,-.055,.1]],.016,hair,5);
   ell([0,.035,-.035],[.112,.12,.1],hair,8);for(const s of[1,-1])ell([s*.1,-.02,-.02],[.03,.05,.045],hair,6);path([[0,-.03,-.13],[0,-.15,-.155],[0,-.26,-.15]],[.03,.024,.012],hair,5);ell([0,-.05,-.142],[.04,.018,.018],BLACK,5);
   if(hat==='tri'){const F=rgb('#26211e',.12),n=24,R=k=>{const a=TAU*k/n,cs=Math.cos(3*a);return{a,r:.205+.06*cs,h:.115-.075*cs}},dir=a=>[Math.sin(a),Math.cos(a)];
     ell([0,.115,0],[.122,.095,.128],F,10);
     for(let k=0;k<n;k++){const A=R(k),B=R(k+1),da=dir(A.a),db=dir(B.a),i0=[da[0]*.115,.085,da[1]*.12],i1=[db[0]*.115,.085,db[1]*.12],o0=[da[0]*A.r,.06+A.h,da[1]*A.r],o1=[db[0]*B.r,.06+B.h,db[1]*B.r];
       for(const [q,nn]of[[i0,0],[o0,0],[o1,1],[i0,0],[o1,1],[i1,1]]){const dd=nn?db:da;put(q,norm([dd[0]*.45,.75,dd[1]*.45]),F)}for(const [q,nn]of[[i0,0],[o1,1],[o0,0],[i0,0],[i1,1],[o1,1]]){const dd=nn?db:da;put(add(q,[0,-.006,0]),norm([dd[0],-.35,dd[1]]),F)}
       limb(o0,o1,.013,.013,trim,4)}
-    ell([.13,.17,.07],[.03,.036,.02],rgb(g.gold?'#f4f0e4':'#e9e4d6'),6);if(g.plume)path([[.1,.2,.06],[.06,.3,-.02],[0,.32,-.12],[-.03,.27,-.2]],[.03,.05,.045,.02],rgb(g.plume),6)}
+    ell([.135,.165,.075],[.036,.04,.022],rgb(K.cockade||'#e9e4d6'),7);ell([.146,.165,.085],[.014,.015,.014],rgb(g.gold?'#e8c050':K.trim,.4),5);if(g.plume)path([[.1,.2,.06],[.06,.3,-.02],[0,.32,-.12],[-.03,.27,-.2]],[.03,.05,.045,.02],rgb(g.plume),6)}
   else if(hat==='mitre'){const M=rgb('#c99a3e',.9),C=rgb(K.lapel);loft([{c:[0,.05,.02],u:[.12,0,0],v:[0,0,.12]},{c:[0,.14,.02],u:[.12,0,0],v:[0,0,.115]},{c:[0,.3,-.01],u:[.075,0,0],v:[0,0,.07]},{c:[0,.42,-.04],u:[.01,0,0],v:[0,0,.012]}],C,9);loft([{c:[0,.05,.075],u:[.115,0,0],v:[0,0,.07]},{c:[0,.18,.07],u:[.108,0,0],v:[0,0,.06]},{c:[0,.34,.03],u:[.055,0,0],v:[0,0,.035]},{c:[0,.45,.0],u:[.008,0,0],v:[0,0,.01]}],M,8,0,Math.PI);ell([0,.46,-.02],[.03,.03,.03],WHITE,6)}
+  else if(hat==='bear'){const F=rgb('#2b211b',.08),B=rgb(K.bag||K.lapel);loft([{c:[0,.05,.0],u:[.122,0,0],v:[0,0,.128]},{c:[0,.15,.0],u:[.148,0,0],v:[0,0,.148]},{c:[0,.28,-.01],u:[.14,0,0],v:[0,0,.13]},{c:[0,.38,-.02],u:[.09,0,0],v:[0,0,.085]},{c:[0,.42,-.025],u:[.012,0,0],v:[0,0,.012]}],F,11);
+    loft([{c:[0,.1,.118],u:[.075,0,0],v:[0,0,.03]},{c:[0,.18,.128],u:[.066,0,0],v:[0,0,.028]},{c:[0,.25,.118],u:[.012,0,0],v:[0,0,.012]}],GOLD,8);ell([0,.31,-.115],[.075,.085,.04],B,8);path([[-.14,.26,.03],[-.07,.21,.13],[.05,.2,.14],[.14,.3,.02]],.013,WHITE,5);path([[.12,.24,.05],[.15,.34,.03],[.14,.44,.0]],[.024,.036,.014],rgb(K.lapel),6)}
   else if(hat==='busby'){const F=rgb('#3a281c');loft([{c:[0,.06,0],u:[.13,0,0],v:[0,0,.135]},{c:[0,.16,0],u:[.142,0,0],v:[0,0,.145]},{c:[0,.29,-.01],u:[.128,0,0],v:[0,0,.13]},{c:[0,.32,-.01],u:[.02,0,0],v:[0,0,.02]}],F,10);path([[-.1,.3,0],[-.17,.22,-.02],[-.19,.1,-.02]],[.05,.05,.02],rgb(g.bag||'#b9352d'),6);path([[.06,.3,.08],[.06,.44,.07],[.05,.52,.03]],[.022,.034,.012],WHITE,6)}
-  else if(hat==='slouch'){const F=rgb('#5a4330');ell([0,.1,0],[.12,.1,.125],F,9);loft([{c:[0,.085,0],u:[.11,0,0],v:[0,0,.115]},{c:[0,.07,0],u:[.235,0,0],v:[0,0,.235]},{c:[0,.062,0],u:[.11,0,0],v:[0,0,.115]}],F,14)}
+  else if(hat==='slouch'){const F=rgb('#5a4330');ell([0,.1,0],[.12,.1,.125],F,9);loft([{c:[0,.085,0],u:[.11,0,0],v:[0,0,.115]},{c:[0,.07,0],u:[.235,0,0],v:[0,0,.235]},{c:[0,.062,0],u:[.11,0,0],v:[0,0,.115]}],F,14);if(g.band)loft([{c:[0,.078,0],u:[.126,0,0],v:[0,0,.13]},{c:[0,.115,0],u:[.124,0,0],v:[0,0,.128]}],rgb(g.band),12)}
   else if(hat==='none')ell([0,.075,-.01],[.108,.085,.11],hair,8)}
 // ---- weapons ----
 function musket(butt,muzzle,bayonet=true){const w=norm(sub(muzzle,butt)),L=len(sub(muzzle,butt)),q=k=>add(butt,mul(w,L*k)),up=norm(sub([0,1,0],mul(w,w[1]))),o=add([0,0,0],mul(Math.abs(w[1])>.95?[0,0,1]:up,.018));
@@ -3564,22 +3673,57 @@ function musket(butt,muzzle,bayonet=true){const w=norm(sub(muzzle,butt)),L=len(s
 function sabre(h,dir,l=.85){const w=norm(dir),b=norm(cross(w,[0,0,1])),ps=[0,.35,.7,1].map(k=>add(h,add(mul(w,l*k),mul(cross(b,w),.09*k*k))));path(ps,[.024,.023,.019,.005],STEEL,5,.6);limb(sub(h,mul(w,.07)),add(h,mul(w,.05)),.024,.024,BLACK,5);ell(add(h,mul(w,.05)),[.05,.05,.05],GOLD,6)}
 // ---- gaits: where a foot is at each moment ----
 function step(ph,reach,lift,stance){ph-=Math.floor(ph);if(ph<stance){return[lerp(reach,-reach,ph/stance),0]}const u=(ph-stance)/(1-stance);return[lerp(-reach,reach,u*u*(3-2*u)),Math.sin(Math.PI*u)*lift*(1-.25*u)]}
+// Halfway between two poses.
+function blend(a,b,t){const o={...b};for(const k of['hip','fl','fr','hl','hr']){const d=k==='hip'?[0,.905,0]:[0,1,.2];o[k]=mix(a[k]||d,b[k]||d,t)};for(const k of['lean','twist','headYaw','headPitch','side'])o[k]=lerp(a[k]||0,b[k]||0,t);if(a.gun&&b.gun)o.gun=[mix(a.gun[0],b.gun[0],t),mix(a.gun[1],b.gun[1],t)];if(t<.5)o.elbow=a.elbow;return o}
+// Loading by the book: half cock, cartridge from the pouch, bite, prime the pan, cast about, pour, draw the rammer, ram, return it, recover.
+const DRILL=(()=>{
+  const level={hip:[0,.9,0],lean:.05,twist:-.34,fl:[.12,0,.16],fr:[-.14,0,-.14],hl:[.1,1.16,.5],gun:[[-.2,.98,-.02],[.24,1.36,1.24]],headPitch:.2,headYaw:.1},
+    ground={hip:[0,.9,0],lean:.1,twist:.06,fl:[.16,0,.08],fr:[-.13,0,-.1],hl:[.15,1.1,.27],gun:[[.2,.04,.24],[.07,1.42,.3]],headPitch:.32,headYaw:.12},
+    top=[.07,1.42,.3],tip=[.012,.095,.01],rod=(k,hand=.86)=>{const w=norm(sub(ground.gun[1],ground.gun[0])),lo=add(top,mul(w,-1.12+k*1.12)),hi=add(lo,mul(w,1.2));return{ram:[lo,hi],hr:add(add(lo,mul(w,1.2*hand)),[-.02,0,.01])}};
+  return[
+    ()=>({...level,hr:[-.12,1.09,.2]}),
+    ()=>({...level,hr:[-.27,1.0,.02],headYaw:-.15}),
+    ()=>({...level,hr:[-.25,.9,-.13],twist:-.22,headYaw:-.45,headPitch:.3}),
+    ()=>({...level,hr:[-.24,1.22,.16],headYaw:-.1,headPitch:.05,cart:1}),
+    ()=>({...level,hr:[-.05,1.565,.2],headYaw:-.05,headPitch:-.12,cart:1,elbow:[[.3,-.8,-.2],[-1,-.3,0]]}),
+    ()=>({...level,hr:[-.09,1.17,.3],headPitch:.36,cart:1}),
+    ()=>({...blend(level,ground,.55),hl:[.16,1.2,.36],hr:[-.1,1.34,.3],gun:[[.12,.5,.08],[.12,1.72,.74]],cart:1}),
+    ()=>({...ground,hr:add(top,[-.04,.1,.03]),cart:1}),
+    ()=>({...ground,hr:add(top,[-.02,.2,.02]),headPitch:.22,cart:2,elbow:[[.5,-.8,-.3],[-1,.15,0]]}),
+    ()=>({...ground,hr:[-.02,1.5,.38],ram:[[.12,.72,.35],[.05,1.62,.38]],headPitch:.26}),
+    ()=>({...ground,hr:[-.02,1.92,.33],ram:[[.03,1.42,.4],[-.02,2.3,.3]],headPitch:-.02,elbow:[[.5,-.8,-.3],[-1,.1,0]]}),
+    ()=>({...ground,...rod(.98,.62),headPitch:.06,elbow:[[.5,-.8,-.3],[-1,.1,0]]}),
+    ()=>({...ground,...rod(.5,.8),lean:.13,headPitch:.24}),
+    ()=>({...ground,...rod(.08,.98),hip:[0,.88,0],lean:.2,headPitch:.36}),
+    ()=>({...blend(ground,level,.45),hl:[.16,1.26,.32],hr:[-.13,1.02,.18],gun:[[-.02,.62,.14],[.22,1.86,.62]],headPitch:.1}),
+    ()=>({...blend(level,POSE.ready(0),.7),headPitch:.04})]})();
+// Which motion, and for how long (seconds in a drill of about seven).
+const LOADING=[[0,.4],[1,.14],[2,.5],[3,.16],[4,.6],[3,.12],[5,.55],[6,.22],[7,.24],[8,.62],[7,.18],[9,.24],[10,.26],[11,.26],[12,.1],[13,.24],[12,.1],[11,.12],[12,.09],[13,.22],[12,.1],[11,.1],[12,.09],[13,.3],[12,.1],[11,.14],[10,.22],[9,.22],[14,.22],[15,.3]],DRILL_LEN=LOADING.reduce((s,q)=>s+q[1],0);
+const drillFrame=p=>{let t=Math.max(0,p)*DRILL_LEN;for(const[f,d]of LOADING){if(t<d)return f;t-=d}return 15};
 const POSE={
-  stand:()=>({fl:[.1,0,.02],fr:[-.1,0,-.02],hl:[.2,.8,.16],hr:[-.27,.79,.04],gun:[[.2,.78,.17],[.15,2.0,-.26]]}),
-  march:u=>{const a=step(u,.33,.13,.55),b=step(u+.5,.33,.13,.55),s=Math.sin(u*TAU);return{hip:[0,.885+.018*Math.cos(u*TAU*2),0],lean:.05,fl:[.09,a[1],a[0]],fr:[-.09,b[1],b[0]],hl:[.2,.8,.17],hr:[-.27,.83,.2*Math.cos(u*TAU+.4)],gun:[[.2,.78,.18],[.15,2.0,-.26]],swing:.05*s,twist:.05*s}},
-  ready:()=>({fl:[.12,0,.1],fr:[-.12,0,-.1],hl:[.13,1.2,.26],hr:[-.13,1.0,.24],gun:[[-.24,.86,.22],[.36,1.86,.24]]}),
-  aim:u=>{const k=u;return{hip:[0,.875,-.03*k],lean:.06-.16*k,twist:-.42,fl:[.08,0,.26],fr:[-.14,0,-.2],hl:[.02,1.4+.05*k,.62-.07*k],hr:[-.12,1.38+.03*k,.24-.08*k],headYaw:.36,headPitch:.08,gun:[[-.13,1.36,.08-.09*k],[.03,1.45+.14*k,1.34-.1*k]],elbow:[[.2,-1,.1],[-1,-.15,-.2]]}},
-  load:u=>{const s=[[-.05,1.6,.17],[-.1,1.2,.24],[-.03,1.86,.22],[-.03,1.52,.24]][Math.floor(u*4)%4],f=Math.floor(u*4)%4;return{hip:[0,.88,0],lean:.1,fl:[.15,0,.06],fr:[-.13,0,-.08],hl:[.1,1.12,.3],hr:s,headPitch:.3,gun:[[.17,.05,.3],[.03,1.42,.24]],ram:f>1?s:null}},
+  // Standing men breathe, look about and shift their weight: each frame is one small change.
+  stand:u=>{const f=Math.floor(u*6+.01),br=f===1?.012:0,sh=f===4?.03:f===5?-.03:0;return{hip:[sh,.905,0],side:-sh*.8,fl:[.1,0,.02],fr:[-.1,0,-.02],hl:[.2,.8+br,.16],hr:[-.27,.79+br,.04],headYaw:f===2?.5:f===3?-.5:sh*2,headPitch:f===5?.12:0,gun:[[.2,.78+br,.17],[.15+sh*.6,2.0+br,-.26]]}},
+  march:u=>{const a=step(u,.33,.13,.55),b=step(u+.5,.33,.13,.55),s=Math.sin(u*TAU),toe=w=>{w-=Math.floor(w);return w<.12?.3*(1-w/.12):w>.42&&w<.62?-.75*Math.sin(Math.PI*(w-.42)/.2):w>.85?.3*(w-.85)/.15:0};
+    return{hip:[.012*s,.885+.02*Math.cos(u*TAU*2),0],lean:.05,fl:[.09,a[1],a[0]],fr:[-.09,b[1],b[0]],toe:q=>toe(q>0?u:u+.5),hl:[.2,.8+.008*Math.cos(u*TAU*2),.17],hr:[-.27,.83+.04*Math.abs(Math.sin(u*TAU+.4)),.24*Math.cos(u*TAU+.4)],headYaw:-.05*s,gun:[[.2,.78,.18],[.15+.02*s,2.0,-.26+.02*Math.cos(u*TAU*2)]],swing:.06*s,twist:.07*s}},
+  ready:u=>{const f=Math.floor(u*4+.01),y=f===1?.02:f===3?-.012:0;return{fl:[.12,0,.1],fr:[-.12,0,-.1],hl:[.13,1.2+y,.26],hr:[-.13,1.0+y,.24],headYaw:f===2?-.4:0,gun:[[-.24,.86+y,.22],[.36,1.86+y,.24]]}},
+  // Presenting: raise, level, then the kick of the shot and the way down again.
+  aim:u=>{const f=Math.floor(u*6+.01),level=[.4,.8,1,1,1,.45][f],k=[0,0,0,1,.45,.1][f],at={hip:[0,.875,-.03*k],lean:.06-.17*k,twist:-.42,fl:[.08,0,.26],fr:[-.14,0,-.2],hl:[.02,1.4+.05*k,.62-.08*k],hr:[-.12,1.38+.03*k,.24-.1*k],headYaw:.36,headPitch:.08-.12*k,gun:[[-.13,1.36,.08-.11*k],[.03,1.45+.16*k,1.34-.12*k]],elbow:[[.2,-1,.1],[-1,-.15,-.2]],side:-.02*k};return level===1?at:blend(POSE.ready(0),at,level)},
+  // The drill, one frame for each motion; LOADING below says how long each is held.
+  load:u=>DRILL[Math.min(15,Math.floor(u*16+.01))](),
   charge:u=>{const a=step(u,.5,.34,.36),b=step(u+.5,.5,.34,.36);return{hip:[0,.86+.05*Math.cos(u*TAU*2+.6),0],lean:.36,fl:[.09,a[1],a[0]-.05],fr:[-.09,b[1],b[0]-.05],hl:[.1,1.13,.66],hr:[-.19,1.0,.16],headPitch:-.32,gun:[[-.24,.96,-.12],[.18,1.24,1.26]],swing:.07*Math.sin(u*TAU),flare:.13,mouth:1}},
-  thrust:u=>{const k=Math.max(0,Math.sin(u*TAU)),b=Math.max(0,-Math.sin(u*TAU));return{hip:[0,.84-.05*k,.12*k-.04*b],lean:.16+.3*k-.12*b,twist:-.3+.35*k,fl:[.12,0,.28+.16*k],fr:[-.14,0,-.26],hl:[.08,1.2+.12*b,.56+.3*k-.2*b],hr:[-.17,1.05+.1*b,.12+.3*k-.2*b],headPitch:-.2,gun:[[-.22,1.02+.2*b,-.16+.3*k-.2*b],[.14,1.28-.12*b+.05*k,1.2+.34*k-.25*b]],flare:.06}},
+  // v 0 lunges with the bayonet; v 1 parries across and strikes with the butt.
+  thrust:(u,v)=>{if(v===1){const w=Math.sin(u*TAU),k=Math.max(0,w),q=Math.max(0,-w);return{hip:[.03*w,.86-.04*k,.08*k],lean:.14+.16*k,twist:-.5+1.05*k-.25*q,fl:[.13,0,.24+.1*k],fr:[-.14,0,-.24],hl:mix([.12,1.3,.42],[.26,1.42,.3],k-q*.3),hr:mix([-.2,1.05,.2],[-.02,1.22,.6],k-q*.3),headPitch:-.1,gun:[mix([-.28,.86,.06],[.02,1.16,.92],k),mix([.24,1.62,.86],[.36,1.86,-.14],k)],flare:.08}}
+    const k=Math.max(0,Math.sin(u*TAU)),b=Math.max(0,-Math.sin(u*TAU));return{hip:[0,.84-.05*k,.12*k-.04*b],lean:.16+.3*k-.12*b,twist:-.3+.35*k,fl:[.12,.05*Math.max(0,Math.sin(u*TAU*2)),.28+.16*k],fr:[-.14,0,-.26],hl:[.08,1.2+.12*b,.56+.3*k-.2*b],hr:[-.17,1.05+.1*b,.12+.3*k-.2*b],headPitch:-.2,gun:[[-.22,1.02+.2*b,-.16+.3*k-.2*b],[.14,1.28-.12*b+.05*k,1.2+.34*k-.25*b]],flare:.06}},
   // Panic: long strides, arms clawing the air, a look over the shoulder.
   flee:(u,v)=>{const a=step(u,.6,.42,.3),b=step(u+.5,.6,.42,.3),s=Math.sin(u*TAU),c=Math.cos(u*TAU);const p={hip:[.02*s,.86+.075*Math.cos(u*TAU*2+.7),0],lean:.4,side:.07*s,twist:.22*s,fl:[.07,a[1],a[0]-.1],fr:[-.07,b[1],b[0]-.1],hl:[.27,1.24+.2*s,.12-.34*c],hr:[-.27,1.24-.2*s,.12+.34*c],headPitch:-.25,swing:.1*s,flare:.26};
     if(v===0){p.hl=[.34,1.62+.13*s,.22+.1*c];p.hr=[-.36,1.55-.13*s,.2-.1*c];p.hat=false;p.headYaw=.15*s}else if(v===1){p.gun=[[-.3,.98-.1*s,.42+.2*c],[-.34,.78-.1*s,-.86+.2*c]];p.headYaw=1.15;p.headPitch=-.05}else{p.hl=[.13,1.66,.16+.03*s];p.headYaw=-.7}return p},
-  drum:u=>{const s=Math.sin(u*TAU*2);return{fl:[.1,0,.03],fr:[-.1,0,-.02],hl:[.17,1.12+.09*s,.36],hr:[-.05,1.12-.09*s,.36],drum:1,sticks:1}},
-  drumMarch:u=>({...POSE.march(u),gun:null,...(({hl,hr})=>({hl,hr}))(POSE.drum(u)),drum:1,sticks:1}),
+  // The drum hangs at the left thigh, tilted. u runs from one right-hand stroke to the next; the left hand falls halfway.
+  drum:u=>{const lift=w=>{w-=Math.floor(w);return w<.18?w/.18*.45:w<.72?.45+.55*Math.sin((w-.18)/.54*Math.PI*.5):1-Math.pow((w-.72)/.28,2)},a=lift(u+.5),b=lift(u);
+    return{hip:[0,.905+.006*Math.cos(u*TAU*2),0],fl:[.12,0,.03],fr:[-.1,0,-.02],hl:[.29,1.13+.11*a,.26],hr:[-.09,1.12+.12*b,.36-.02*b],tip:[[.17,1.075+.34*a,.42-.05*a],[.08,1.06+.34*b,.44-.06*b]],elbow:[[.9,-.8,-.35],[-.9,-.8,-.3]],headPitch:.1,headYaw:.12,drum:1,sticks:1}},
+  drumMarch:(u,v)=>{const d=POSE.drum((v||0)/4);return{...POSE.march(u),gun:null,hl:d.hl,hr:d.hr,tip:d.tip,elbow:d.elbow,drum:1,sticks:1}},
   pole:()=>({fl:[.11,0,.03],fr:[-.11,0,-.02],hl:[-.04,1.32,.25],hr:[-.1,.98,.25],pole:1}),
   poleMarch:u=>({...POSE.march(u),gun:null,hl:[-.04,1.32,.25],hr:[-.1,.98,.25],pole:1}),
-  sword:()=>({fl:[.12,0,.04],fr:[-.12,0,-.04],hl:[.26,.95,.05],hr:[-.27,.92,.16],sword:[.05,.75,.65]}),
+  sword:u=>{const f=Math.floor(u*4+.01);return{hip:[f===3?.03:0,.905,0],fl:[.12,0,.04],fr:[-.12,0,-.04],hl:f===3?[.24,1.0,-.02]:[.26,.95,.05],hr:[-.27,.92+(f===1?.012:0),.16],headYaw:f===2?.55:f===3?-.45:0,sword:[.05,.75,.65]}},
   swordMarch:u=>({...POSE.march(u),gun:null,hl:[.27,.83,-.2*Math.cos(u*TAU)],hr:[-.24,1.02,.22],sword:[-.02,1,-.12]}),
   command:u=>({hip:[0,.87,0],lean:.12,twist:.2,fl:[.12,0,.24],fr:[-.14,0,-.2],hl:[.3,.98,-.1],hr:[-.3,1.72+.06*Math.sin(u*TAU),.34],sword:[-.1,.72,.6],headPitch:-.1}),
   swordCharge:u=>({...POSE.charge(u),gun:null,hl:[.3,1.0,-.15],hr:[-.3,1.75,.36],sword:[-.05,.5,.8]}),
@@ -3605,11 +3749,19 @@ const flags={};function flagPixels(N){if(flags[N.name])return flags[N.name];cons
   return flags[N.name]=g.getImageData(0,0,30,18).data}
 function props(g,p,u,yaw,N){
   if(p.gun&&!g.noGun)musket(p.gun[0],p.gun[1],!g.mil);
-  if(p.ram)limb(add(p.ram,[0,-.42,.0]),add(p.ram,[0,.1,0]),.013,.013,STEEL,4);
+  if(p.ram)limb(p.ram[0],p.ram[1],.014,.014,STEEL,5);
+  if(p.cart){const c=add(p.hr,[.03,.03,.04]);limb(c,add(c,p.cart>1?[.03,-.1,-.01]:[.02,.09,.02]),.02,.018,WHITE,5)}
   if(p.sword)sabre(p.hr,p.sword,.78);
   if(p.rammer){rod(p.rammer[0],p.rammer[1],.022,WOOD);if(p.match)ell(p.rammer[1],[.035,.035,.035],rgb('#ff9a3c'),5);else limb(mix(p.rammer[0],p.rammer[1],.88),p.rammer[1],.055,.055,rgb('#8f8268'),6)}
-  if(p.drum){const c=[.09,.86,.3];limb(add(c,[0,-.13,0]),add(c,[0,.13,0]),.165,.165,rgb(N.col),12);for(const y of[-.15,.15])loft([{c:add(c,[0,y-.025,0]),u:[.175,0,0],v:[0,0,.175]},{c:add(c,[0,y+.025,0]),u:[.175,0,0],v:[0,0,.175]}],rgb('#e9ddc0'),12);loft([{c:add(c,[0,.178,0]),u:[.17,0,0],v:[0,0,.17]},{c:add(c,[0,.18,0]),u:[.004,0,0],v:[0,0,.004]}],rgb('#f6efdc'),12);for(let k=0;k<8;k++){const a=TAU*k/8,b=a+TAU/16;rod(add(c,[Math.sin(a)*.172,.13,Math.cos(a)*.172]),add(c,[Math.sin(b)*.172,-.13,Math.cos(b)*.172]),.009,WHITE)}
-    if(p.sticks){rod(p.hl,[.14,1.05,.36],.014,WOOD);rod(p.hr,[.05,1.05,.34],.014,WOOD)}}
+  if(p.drum){const c=[.12,.9,.34],tilt=pitch(.2,c),turn=rollZ(.14,c);
+    withXf((q,w)=>turn(tilt(q,w),w),()=>{
+      const ring=(y,r)=>({c:add(c,[0,y,0]),u:[r,0,0],v:[0,0,r]});loft([ring(-.13,.165),ring(.13,.165)],rgb(N.col),14);
+      for(const y of[-.15,.15])loft([ring(y-.025,.165),ring(y-.025,.178),ring(y+.025,.178),ring(y+.025,.165)],rgb(g.k.lapel),14);
+      loft([ring(.168,.168),ring(.17,.004)],rgb('#f8f1df'),14);loft([ring(-.17,.004),ring(-.168,.168)],rgb('#d8cdb4'),14);
+      for(let k=0;k<8;k++){const a=TAU*k/8,b=a+TAU/16,p1=add(c,[Math.sin(a)*.174,.13,Math.cos(a)*.174]),p2=add(c,[Math.sin(b)*.174,-.13,Math.cos(b)*.174]),p3=add(c,[Math.sin(a+TAU/8)*.174,.13,Math.cos(a+TAU/8)*.174]);rod(p1,p2,.009,WHITE);rod(p2,p3,.009,WHITE);if(FINE)ell(mix(p1,p2,.45),[.018,.022,.018],LEATHER,5)}
+      if(FINE){const e=add(c,[0,0,.168]);ell(e,[.05,.06,.012],GOLD,8);ell(e,[.028,.036,.018],rgb(g.k.lapel),8)}});
+    path([[.12,1.4,.1],[.17,1.24,.17],[.16,1.08,.26]],.022,WHITE,5);path([[.1,1.42,-.1],[-.06,1.18,-.17],[-.2,.98,-.02]],.022,WHITE,5);
+    if(p.sticks)for(const [h,t]of[[p.hl,p.tip[0]],[p.hr,p.tip[1]]]){const w=norm(sub(t,h));rod(add(h,mul(w,-.07)),t,.013,rgb('#c79a5c'));ell(t,[.02,.02,.02],rgb('#c79a5c'),5)}}
   if(p.pole){if(g.halberd){rod([-.07,.06,.27],[-.07,2.3,.24],.022,WOOD);limb([-.07,2.3,.24],[-.07,2.62,.235],.045,.004,STEEL,5,.4);limb([-.07,2.25,.13],[-.07,2.27,.36],.045,.02,STEEL,5,.5)}
     else{rod([-.07,.5,.27],[-.07,3.0,.2],.024,DARKWOOD);ell([-.07,3.05,.2],[.04,.07,.04],GOLD,6);flagMesh([-.07,2.95,.2],u,yaw,N,false)}}
 }
@@ -3767,16 +3919,21 @@ function rubble(kind,v){
 const HOUSE_YAW=[.5,-.5,.32,-.32];
 // ---- outfits ----
 function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'};switch(key){
-  case'inf':return base;case'gren':return{...base,hat:'mitre'};case'mil':return{...base,mil:true,hat:'slouch',coat:'#6b5136'};
-  case'officer':return{...base,noGun:true,belts:false,sash:N.name==='Britain'?'#b8263a':N.name==='Austria'?'#d9a93a':N.name==='Sweden'?'#e8cf6a':N.name==='Spain'?'#c23b36':N.name==='Poland'?'#7fb2e0':'#e8e4d4',gold:true,boots:true};
-  case'sergeant':return{...base,noGun:true,halberd:true,gold:true};case'flag':return{...base,noGun:true};
-  case'drum':return{...base,noGun:true,coat:K.lapel,k:{...K,lapel:K.coat}};case'crew':return{...base,noGun:true,belts:false,coat:N.name==='Prussia'||N.name==='France'?'#2c4470':N.name==='Austria'?'#8f6a45':N.name==='Russia'?'#b23a30':K.coat};
+  case'inf':return base;case'gren':return{...base,hat:K.cap,wings:K.wings,tash:true};case'mil':return{...base,mil:true,hat:'slouch',coat:'#6b5136',band:N.col};
+  case'officer':return{...base,noGun:true,belts:false,sash:N.name==='Britain'?'#b8263a':N.name==='Austria'?'#d9a93a':N.name==='Sweden'?'#e8cf6a':N.name==='Spain'?'#c23b36':N.name==='Poland'?'#7fb2e0':'#e8e4d4',gold:true,lace:'#e8c050',gorget:true,waist:K.waist||'#e8e4d4',cane:1,boots:true};
+  case'sergeant':return{...base,noGun:true,halberd:true,gold:true,lace:'#e8c050',waist:K.waist};case'flag':return{...base,noGun:true};
+  case'drum':return{...base,noGun:true,coat:K.lapel,k:{...K,lapel:K.coat},hat:K.cap==='mitre'?'mitre':'tri',plume:K.cap==='mitre'?'':K.coat,chevrons:K.trim,wings:1};case'crew':return{...base,noGun:true,belts:false,coat:N.name==='Prussia'||N.name==='France'?'#2c4470':N.name==='Austria'?'#8f6a45':N.name==='Russia'?'#b23a30':K.coat};
   case'cav':return{...base,boots:true,coat:N.name==='Prussia'?'#e9e4d6':K.coat,noGun:true,sash:K.lapel};case'cavofficer':case'aide':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:'#e8d9a0'};
   case'cavflag':return{...base,boots:true,noGun:true,role:'flag'};
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
-const CELL={foot:[3.0,3.55,2.72],horse:[4.6,4.3,3.05],gun:[4.4,3.7,2.3],house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={stand:1,ready:1,sword:1,march:8,aim:2,load:4,charge:8,thrust:6,flee:8,drum:4,drumMarch:8,pole:4,poleMarch:8,swordMarch:8,command:4,swordCharge:8,rammer:6,linstock:2,push:8,fall:6,idle:4,trot:8,gallop:8,fight:8,roll:4,dead:1};
+const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
+const FRAMES={stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1};
+// Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
+if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,fall:8});
+// The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
+const RISE={stand:.06,ready:.05,aim:.035,load:.045,march:.045,drum:.06,drumMarch:.045,pole:.06,poleMarch:.045,sword:.06,swordMarch:.045,command:.045};
+function taller(p,pose){const k=RISE[pose];if(!k)return p;const up=a=>a&&[a[0],a[1]+k,a[2]],o={...p,hip:up(p.hip||[0,.9,0]),hl:up(p.hl),hr:up(p.hr)};if(p.gun)o.gun=pose==='load'&&p.gun[0][1]<.1?[p.gun[0],up(p.gun[1])]:p.gun.map(up);if(p.ram)o.ram=p.ram.map(up);return o}
 const isHouse=k=>k[0]==='@';FRAMES.whole=1;FRAMES.ruin=1;FRAMES.rubble=1;
 const mounted=k=>/^(cav|hus|general|aide)/.test(k);
 function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
@@ -3784,9 +3941,9 @@ function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
   else if(isHouse(key))pose==='rubble'?rubble(key.slice(1),v):building(key.slice(1),v,pose==='ruin');
   else if(key==='art'||key==='how')cannon(key,u,(KIT[N.name]||KIT['Free City']).paint);
   else if(mounted(key)){const h={colour,cloth:key==='hus'?(g.pelisse):(KIT[N.name]||KIT['Free City']).lapel===undefined?'#345':N.name==='Prussia'?'#2a4688':(KIT[N.name]||KIT['Free City']).coat==='#eeebe1'?'#b92c32':(KIT[N.name]||KIT['Free City']).coat,edge:g.gold||key==='hus'?'#e8c050':(KIT[N.name]||KIT['Free City']).trim,roll:'#b9b19c'};
-    if(pose==='fall')fallenHorse(g,h,(u*6+.4)/5.4,v,N);else rider(g,h,pose,u,yaw,N,v)}
-  else if(pose==='fall')fallen(g,(u*6+.4)/5.4,v,N);
-  else{const p=pose==='aim'?POSE.aim(u*2>=1?1:0):POSE[pose](u,v);if(g.mil&&p.gun&&pose!=='flee')p.pack=0;person(g,p);props(g,p,u,yaw,N)}
+    if(pose==='fall')fallenHorse(g,h,(u*10+.4)/9.4,v,N);else rider(g,h,pose,u,yaw,N,v)}
+  else if(pose==='fall')fallen(g,(u*10+.4)/9.4,v,N);
+  else{const p=taller(POSE[pose](u,v),pose);p.pack=(key==='inf'||key==='gren')&&pose!=='flee'?1:0;person(g,p);props(g,p,u,yaw,N)}
   return V.slice(0,vn)}
 // ---- renderer ----
 let gl=null,glc=null,prog=null,buf=null,dead=false;
@@ -3824,36 +3981,42 @@ const meshId=(key,pose,dir,N,v,colour)=>key+'|'+N.name+'|'+pose+'|'+v+'|'+colour
 function mould(key,pose,dir,N,v,colour,hi=false){const id=meshId(key,pose,dir,N,v,colour)+(hi?'|h':'');let k=posed.get(id);if(!k){k=[];posed.set(id,k);if(posed.size>18)posed.delete(posed.keys().next().value)}
   const n=FRAMES[pose];if(k.length<n){FINE=hi;try{k.push(build(key,pose,k.length/n,-dir*Math.PI/4,N,v,colour))}finally{FINE=false}}return k.length>=n?k:null}
 // Close-up sheets are drawn two frames at a time, so the battle never stutters. True once the sheet is finished.
+// The smallest cell that holds every frame of an action, with its shadow: long actions then cost little memory.
+function cellOf(key,parts,yaw,ppm){
+  if(isHouse(key)){const[w,h,top]=CELL.house,cw=Math.round(w*ppm);return{cw,ch:Math.round(h*ppm),ax:cw/2,ay:top*ppm}}
+  const cs=Math.cos(yaw),sn=Math.sin(yaw);let x0=0,x1=0,y0=0,y1=0;
+  for(const m of parts)for(let i=0;i<m.length;i+=10){const x=m[i]*cs+m[i+2]*sn,y=m[i+1],z=-m[i]*sn+m[i+2]*cs,sy=y*CE-z*SE,gx=x+y*.42,gy=-(z-y*.2)*SE;if(x<x0)x0=x;if(gx>x1)x1=gx;if(x>x1)x1=x;if(gx<x0)x0=gx;if(sy>y1)y1=sy;if(sy<y0)y0=sy;if(gy>y1)y1=gy;if(gy<y0)y0=gy}
+  const pad=3,ax=Math.ceil(-x0*ppm)+pad,ay=Math.ceil(y1*ppm)+pad;return{cw:ax+Math.ceil(x1*ppm)+pad,ch:ay+Math.ceil(-y0*ppm)+pad,ax,ay}}
 const half=new Map();
 function bakeSharp(id,key,pose,dir,N,v,colour){
   const parts=mould(key,pose,dir,N,v,colour,true);if(!parts)return false;
-  const kind=isHouse(key)?'house':key==='art'||key==='how'?'gun':mounted(key)?'horse':'foot',[w,h,top]=CELL[kind],cw=Math.round(w*PPMH),ch=Math.round(h*PPMH),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols);
+  const kind=mounted(key)?'horse':'foot',yaw=isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4,{cw,ch,ax,ay}=cellOf(key,parts,yaw,PPMH),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols);
   let q=half.get(id);if(!q){half.clear();const c=document.createElement('canvas');c.width=cols*cw;c.height=rows*ch;q={c,g:c.getContext('2d'),at:0};half.set(id,q)}
-  const from=q.at,to=Math.min(n,from+(kind==='foot'?2:1)),m=to-from,W=m*cw,yaw=isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4;
+  const from=q.at,to=Math.min(n,from+(kind==='foot'?2:1)),m=to-from,W=m*cw;
   if(glc.width<W||glc.height<ch){glc.width=Math.max(glc.width,W);glc.height=Math.max(glc.height,ch)}if(!tmp)tmp=document.createElement('canvas');if(tmp.width<W||tmp.height<ch){tmp.width=Math.max(tmp.width,W);tmp.height=Math.max(tmp.height,ch)}
   const GW=glc.width,GH=glc.height,tg=tmp.getContext('2d');gl.viewport(0,0,GW,GH);gl.uniform2f(prog.u.yaw,Math.cos(yaw),Math.sin(yaw));
   const each=fn=>{for(let i=0;i<m;i++){const f=from+i,X=(f%cols)*cw,Y=Math.floor(f/cols)*ch;fn(i*cw,X,Y)}};
   for(const pass of[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);
-    for(let i=0;i<m;i++){const mesh=parts[from+i];gl.scissor(i*cw,GH-ch,cw,ch);gl.uniform4f(prog.u.cell,(i+.5)*cw/GW*2-1,1-top*PPMH/GH*2,PPMH*2/GW,PPMH*2/GH);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,mesh.length/10)}gl.disable(gl.SCISSOR_TEST);
+    for(let i=0;i<m;i++){const mesh=parts[from+i];gl.scissor(i*cw,GH-ch,cw,ch);gl.uniform4f(prog.u.cell,(i*cw+ax)/GW*2-1,1-ay/GH*2,PPMH*2/GW,PPMH*2/GH);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,mesh.length/10)}gl.disable(gl.SCISSOR_TEST);
     if(pass)each((x,X,Y)=>q.g.drawImage(glc,x,0,cw,ch,X,Y,cw,ch));
     else{tg.globalCompositeOperation='source-over';tg.clearRect(0,0,tmp.width,tmp.height);tg.drawImage(glc,0,0,W,ch,0,0,W,ch);tg.globalCompositeOperation='source-in';tg.fillStyle='#1c150e';tg.fillRect(0,0,tmp.width,tmp.height);
       q.g.globalAlpha=.5;each((x,X,Y)=>{for(const [a,b]of[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]])q.g.drawImage(tmp,x,0,cw,ch,X+a,Y+b,cw,ch)});q.g.globalAlpha=1;each((x,X,Y)=>q.g.drawImage(glc,x,0,cw,ch,X,Y,cw,ch))}}
-  q.at=to;if(to<n)return false;half.delete(id);sharpBytes+=q.c.width*q.c.height*4;sharp.set(id,{c:q.c,cw,ch,cols,n,ax:cw/2,ay:top*PPMH,used:clock,at:now(),gone:false,q:PPM0/PPMH});return true}
+  q.at=to;if(to<n)return false;half.delete(id);sharpBytes+=q.c.width*q.c.height*4;sharp.set(id,{c:q.c,cw,ch,cols,n,ax,ay,used:clock,at:now(),gone:false,q:PPM0/PPMH});return true}
 function bake(id,key,pose,dir,N,v,colour){
   let parts=null;while(!(parts=mould(key,pose,dir,N,v,colour)));
-  const kind=isHouse(key)?'house':key==='art'||key==='how'?'gun':mounted(key)?'horse':'foot',[w,h,top]=CELL[kind],cw=Math.round(w*PPM),ch=Math.round(h*PPM),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols),S=2,W=cols*cw,Hh=rows*ch;
+  const yaw=key[1]==='~'?-.3:isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4,{cw,ch,ax,ay}=cellOf(key,parts,yaw,PPM),n=FRAMES[pose],cols=Math.min(4,n),rows=Math.ceil(n/cols),S=2,W=cols*cw,Hh=rows*ch;
   if(glc.width<W*S||glc.height<Hh*S){glc.width=Math.max(glc.width,W*S);glc.height=Math.max(glc.height,Hh*S)}
-  const GW=glc.width,GH=glc.height,yaw=key[1]==='~'?-.3:isHouse(key)?HOUSE_YAW[dir]:dir*Math.PI/4,meshes=[];gl.viewport(0,0,GW,GH);gl.uniform2f(prog.u.yaw,Math.cos(yaw),Math.sin(yaw));
+  const GW=glc.width,GH=glc.height,meshes=[];gl.viewport(0,0,GW,GH);gl.uniform2f(prog.u.yaw,Math.cos(yaw),Math.sin(yaw));
   for(const m of parts)meshes.push(m);
   const out=document.createElement('canvas');out.width=W;out.height=Hh;const g=out.getContext('2d');g.imageSmoothingQuality='high';
   if(!tmp)tmp=document.createElement('canvas');if(tmp.width<W||tmp.height<Hh){tmp.width=Math.max(tmp.width,W);tmp.height=Math.max(tmp.height,Hh)}const tg=tmp.getContext('2d');tg.imageSmoothingQuality='high';
   for(const pass of[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);
-    meshes.forEach((m,f)=>{const cx=(f%cols+.5)*cw*S,cy=(Math.floor(f/cols)*ch+top*PPM)*S;gl.enable(gl.SCISSOR_TEST);gl.scissor((f%cols)*cw*S,GH-(Math.floor(f/cols)+1)*ch*S,cw*S,ch*S);gl.uniform4f(prog.u.cell,cx/GW*2-1,1-cy/GH*2,PPM*S*2/GW,PPM*S*2/GH);gl.bufferData(gl.ARRAY_BUFFER,m,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,m.length/10)});gl.disable(gl.SCISSOR_TEST);
+    meshes.forEach((m,f)=>{const cx=((f%cols)*cw+ax)*S,cy=(Math.floor(f/cols)*ch+ay)*S;gl.enable(gl.SCISSOR_TEST);gl.scissor((f%cols)*cw*S,GH-(Math.floor(f/cols)+1)*ch*S,cw*S,ch*S);gl.uniform4f(prog.u.cell,cx/GW*2-1,1-cy/GH*2,PPM*S*2/GW,PPM*S*2/GH);gl.bufferData(gl.ARRAY_BUFFER,m,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,m.length/10)});gl.disable(gl.SCISSOR_TEST);
     if(pass)g.drawImage(glc,0,0,W*S,Hh*S,0,0,W,Hh);
     else{tg.globalCompositeOperation='source-over';tg.clearRect(0,0,tmp.width,tmp.height);tg.drawImage(glc,0,0,W*S,Hh*S,0,0,W,Hh);tg.globalCompositeOperation='source-in';tg.fillStyle='#1c150e';tg.fillRect(0,0,tmp.width,tmp.height);
       // a thin dark contour keeps every figure readable against the grass
       g.globalAlpha=.5;for(const [x,y]of[[.9,0],[-.9,0],[0,.9],[0,-.9]])g.drawImage(tmp,0,0,W,Hh,x,y,W,Hh);g.globalAlpha=1;g.drawImage(glc,0,0,W*S,Hh*S,0,0,W,Hh)}}
-  const s={c:out,cw,ch,cols,n,ax:cw/2,ay:top*PPM,used:clock,at:now(),gone:false};bytes+=W*Hh*4;sheets.set(id,s);return s}
+  const s={c:out,cw,ch,cols,n,ax,ay,used:clock,at:now(),gone:false};bytes+=W*Hh*4;sheets.set(id,s);return s}
 const now=()=>performance.now();
 // Returns a finished sheet, or makes it if this frame still has time; otherwise a stand-in of the same figure.
 function sheet(key,pose,dir,N,v=0,colour=0,force=false){
@@ -3869,17 +4032,20 @@ const seed=m=>m.seed3??(m.seed3=hash(m));
 function modelOf(m,r){const t=r.type;if(t==='gen')return m.role==='general'?'general':'aide';if(isHorse(t))return m.role==='flag'?'cavflag':m.role==='officer'?'cavofficer':t==='hus'?'hus':'cav';if(isGun(t))return m.role==='officer'?'officer':m.role==='crew'?'crew':t;
   return m.role==='drum'?'drum':m.role==='officer'?'officer':m.role==='sergeant'?'sergeant':m.role==='flag'?'flag':t==='mil'?'mil':/, I Bn$/.test(r.label||'')&&r.row===0?'gren':'inf'}
 const colourOf=(r,key)=>key==='general'?3:key==='aide'||key==='cavflag'||key==='cavofficer'?0:r.type==='hus'?1:(r.id||0)%2*2;
-const clothing=(key,N)=>key==='gren'&&!(KIT[N.name]||{}).grenadier?'inf':key;
+const clothing=(key,N)=>key==='gren'&&!(KIT[N.name]||{}).cap?'inf':key;
 function turn(m,want,dt){let a=m.face3;if(a==null)return m.face3=want;let d=want-a;d-=Math.round(d/TAU)*TAU;return m.face3=a+Math.max(-7*dt,Math.min(7*dt,d))}
 function dirOf(m,a){const x=a/(Math.PI/4);if(m.dir3==null||Math.abs(x-m.dir3-Math.round((x-m.dir3)/8)*8)>.62)m.dir3=((Math.round(x)%8)+8)%8;return m.dir3}
 let lastT=0,frameDt=.016;
 function begin(T,scale=0){near3=UNITS*scale*.85>PPM*1.3;if(!near3&&sharp.size){if(!wantSharp.size&&clock%240===0)trimSharp(SHARP_LIMIT*.6);wantSharp.clear()}spent=0;clock++;if(clock%60===0)trim();frameDt=Math.max(0,Math.min(.1,T-lastT));lastT=T}
+// Where the drummer's arms are: exactly on the strokes that are sounding, or on a steady beat when the sound is off.
+function drumPhase(r,T,h){const live=typeof SND!=='undefined'&&SND.drumArms?.();if(live!=null)return live;return r.drumUntil>T?T*4:r.moving||r.forming?T/1.04*2:.12}
 function draw(c,m,r,N,side,T,px,py,s){
   if(dead||!start())return false;const t=r.type,key=clothing(modelOf(m,r),N),horseman=isHorse(t)||t==='gen',gun=isGun(t)&&!m.role,fleeing=r.broken||r.routing,walk=m.walk??0,moving=walk>.12;
   // which way he faces: where he runs, where he is ordered to look, or at his enemy
   const vx=m.x-(m.px??m.x),vy=m.y-(m.py??m.y),sp=Math.hypot(vx,vy),fv=typeof frontVector==='function'?frontVector(r):{x:0,y:side>0?1:-1};let fx=fv.x,fy=fv.y;
   if(r.target&&(horseman||gun)&&!fleeing){const dx=r.target.x-m.x,dy=r.target.y-m.y,d=Math.hypot(dx,dy)||1;if(d<330||r.mode==='charge'){fx=dx/d;fy=dy/d}}
   if(sp>.02&&moving&&(fleeing||horseman||r.goal||r.bayonet)){m.vx3=(m.vx3??vx/sp)*.86+vx/sp*.14;m.vy3=(m.vy3??vy/sp)*.86+vy/sp*.14;fx=m.vx3;fy=m.vy3}else if(!moving){m.vx3=m.vy3=undefined}
+  if(m.post&&m.high>.5&&!moving){fx=m.post.nx;fy=m.post.ny+.35}
   const dir=dirOf(m,turn(m,Math.atan2(fx,fy),frameDt)),h=seed(m),k=UNITS*s/PPM*(1+(h-.5)*.07),y=py+3*s;
   const since=m.shotT!=null&&T>=m.shotT?T-m.shotT:99,dist=(m.gait||0)/(horseman?.4:.95)+h*17;let pose,f=0,v=0,ox=0,oy=0;
   const hit=m.hitT==null?99:T-m.hitT;if(hit>=0&&hit<.3){const q=Math.sin(Math.PI*hit/.3);ox+=(m.hitDX||0)*q*2*s;oy+=(m.hitDY||0)*q*s}
@@ -3887,45 +4053,46 @@ function draw(c,m,r,N,side,T,px,py,s){
     const push=moving,spots=push?[[-6,-9],[6,-9],[0,-19]]:[[-8.5,8],[8.5,3],[7,-13]];
     for(let i=0;i<3;i++){if(m.crew&&!m.crew[i].alive)continue;const [a,b]=spots[i],x=-fwd[1]*a+fwd[0]*b,z=fwd[0]*a+fwd[1]*b;crew.push([x*-1*-1,z,i])}
     const me=()=>{const sh=sheet(key,pose,dir,N);if(sh)blit(c,sh,f,px+ox-fwd[0]*back*s,y+oy-fwd[1]*back*s*SE,k*1.0)};let done=false;const reload=(t==='how'?BT.howReload:BT.artReload)*1.2,busy=since<reload&&since>.7;
-    for(const [x,z,i]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const p=push?'push':i===0&&busy?'rammer':i===2?'linstock':busy&&i===1?'rammer':'stand',cs=sheet('crew',p,dir,N);if(cs)blit(c,cs,p==='push'?Math.floor(dist/1.8)+i*3:p==='rammer'?Math.floor(T*6+i*3):p==='linstock'?Math.floor(T*1.5):0,px+x*s,y+z*s*SE*1.5,k*.97)}
+    for(const [x,z,i]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const p=push?'push':i===0&&busy?'rammer':i===2?'linstock':busy&&i===1?'rammer':'stand',cs=sheet('crew',p,dir,N);if(cs)blit(c,cs,p==='push'?Math.floor(dist/1.2)+i*3:p==='rammer'?Math.floor(T*8+i*3):p==='linstock'?Math.floor(T*3):0,px+x*s,y+z*s*SE*1.5,k*.97)}
     if(!done)me();return true}
   if(horseman){const charge=r.mode==='charge'&&moving,fast=sp/Math.max(1/30,1/30)>15||charge;v=h>.5?1:0;
-    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.6)}else if(r.melee){pose='fight';f=Math.floor(T*(6.5+h*2)+h*8);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/2.7);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?2.7:1.7));v=0}else{pose='idle';f=Math.floor(T*2+h*9);v=0}
+    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
     const sh=sheet(key,pose,dir,N,v,colourOf(r,key));if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k*.98);return true}
   // foot
-  const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.35;
-  if(fleeing&&moving){v=key==='officer'||key==='drum'||key==='flag'||key==='sergeant'?2:Math.floor(h*2.999);pose='flee';f=Math.floor(dist/1.65)}
-  else if(m.role==='drum'){const beat=r.drumUntil>T||r.moving||r.forming;pose=moving?'drumMarch':'drum';f=moving?Math.floor(dist/1.7):beat?Math.floor(T*9):0}
-  else if(m.role==='flag'||m.role==='sergeant'){pose=moving?'poleMarch':'pole';f=moving?Math.floor(dist/1.7):Math.floor(T*4+h*4)}
-  else if(m.role==='officer'){const action=since<3||r.men.length&&T-(r.men[0].shotT??-99)<2.5;pose=run?'swordCharge':moving?'swordMarch':action||r.melee?'command':'sword';f=moving?Math.floor(dist/1.7):Math.floor(T*4)}
+  const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.3,own=.86+h*.14,idle=(n,slow=2.6)=>{const q=T/slow+h*31,i=Math.floor(q),w=Math.sin(i*12.9+h*78)*43758.5;return q-i<.55?Math.floor((w-Math.floor(w))*n):0};
+  if(fleeing&&moving){v=key==='officer'||key==='drum'||key==='flag'||key==='sergeant'?2:Math.floor(h*2.999);pose='flee';f=Math.floor(dist*FRAMES.flee/13.2)}
+  else if(m.role==='drum'){const u=drumPhase(r,T,h);if(moving){pose='drumMarch';v=((Math.round(u*4)%4)+4)%4;f=Math.floor(dist*FRAMES.drumMarch/13.6)}else{pose='drum';f=Math.round(u*8)}}
+  else if(m.role==='flag'||m.role==='sergeant'){pose=moving?'poleMarch':'pole';f=moving?Math.floor(dist*FRAMES.poleMarch/13.6):Math.floor(T*8+h*8)}
+  else if(m.role==='officer'){const action=since<3||r.men.length&&T-(r.men[0].shotT??-99)<2.5;pose=run?'swordCharge':moving?'swordMarch':action||r.melee?'command':'sword';f=moving?Math.floor(dist*FRAMES[pose]/13.6):pose==='command'?Math.floor(T*8):idle(4)}
   else if(m.role==='crew'){pose='stand'}
-  else if(r.melee){pose='thrust';f=Math.floor(T*(6+h*2.5)+h*6)}
-  else if(run){pose='charge';f=Math.floor(dist/1.75)}
-  else if(moving){pose='march';f=Math.floor(dist/1.72)}
-  else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim'}
-  else if(since<.55){pose='aim';f=since<.16?1:0}
-  else if(since<reload&&r.reload>0){pose='load';f=Math.floor(since*1.9+h*2);if(since>reload*.8)pose='ready'}
-  else if(r.lastShot3||m.shotT!=null){pose='ready'}
-  else pose='stand';
-  const sh=sheet(key,pose,dir,N,v);if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k);return true}
-function drawFall(c,f,px,py,s,p,lift){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(isGun(r.type)&&!m.role)return false;const sh=sheet(key,'fall',m.dir3||0,N,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,true);if(!sh||sh.n!==6)return false;
-  blit(c,sh,Math.min(5,Math.floor(p*6)),px,py+3*s-lift*s,UNITS*s/PPM);return true}
-function drawDead(c,d,px,py,s){if(!d.m3)return false;const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==6)return false;blit(c,sh,5,px,py+3*s,UNITS*s/PPM);return true}
+  else if(r.melee){pose='thrust';v=h>.62?1:0;f=Math.floor(T*(9+h*4)+h*10)}
+  else if(run){pose='charge';f=Math.floor(dist*FRAMES.charge/14)}
+  else if(moving){pose='march';f=Math.floor(dist*FRAMES.march/13.76)}
+  else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim';f=m.shotT-T>.48?0:m.shotT-T>.38?1:2}
+  else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
+  else if(since<reload&&r.reload>0){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1?'ready':'load';f=p>=1?idle(4):drillFrame(p)}
+  else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
+  else{pose='stand';f=idle(6)}
+  const sh=sheet(key,pose,dir,N,v)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0):null);if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k);return true}
+function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(isGun(r.type)&&!m.role)return false;const sh=sheet(key,'fall',m.dir3||0,N,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,true);if(!sh||sh.n!==FRAMES.fall)return false;
+  const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
+  c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
+function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==FRAMES.fall)return false;blit(c,sh,FRAMES.fall-1,px,py+3*s,UNITS*s/PPM);return true}
 const remember=(m,r,N)=>{const key=clothing(modelOf(m,r),N);return[key,m.dir3||0,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,N]};
 const ready=d=>!!(d.m3&&start());
 // Before the first shot, render what this battle is certain to need; the rest is made in quiet moments.
 let plan=null;
-function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=[],later=[],seen=new Set();plan={v,first,later,t:0};
+function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=[],later=[],urgentLater=[],seen=new Set();plan={v,first,later,t:0};
     for(const r of v.B.regs){const N=nats[r.side],face=r.side?0:4,sides=[(face+1)%8,(face+7)%8],away=(face+4)%8;
       for(const m of r.men){const key=clothing(modelOf(m,r),N),col=mounted(key)?colourOf(r,key):0,id=key+r.side+col;if(seen.has(id))continue;seen.add(id);const a=(list,pose,dirs,vs=[0])=>{for(const d of dirs)for(const q of vs)list.push([key,pose,d,N,q,col])};
         if(key==='art'||key==='how'){a(first,'roll',[face]);for(const p of['stand','linstock','rammer','push'])first.push(['crew',p,face,N,0,0]);continue}
         if(key==='crew')continue;
-        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(first,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
+        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=key==='inf'||key==='mil'||key==='gren';
-        if(line){for(const p of['stand','march','aim','load','ready'])a(first,p,[face]);a(first,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
-        else{const p=key==='drum'?['drum','drumMarch']:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
-    const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4)}
-  plan.t+=dt;const urgent=plan.first.length,limit=urgent?24:dt>.03?2.5:4,t=now();
+        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
+        else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
+    const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}
+  plan.t+=dt;const urgent=plan.first.length,soon=plan.later.length>plan.soon,limit=urgent?plan.t>4?12:24:soon?dt>.04?6:9:dt>.03?2.5:4,t=now();
   while(now()-t<limit){let q=null,id=null;if(urgent)q=plan.first[0];else if(want.size){[id,q]=want.entries().next().value}else if(bytes<LIMIT*.92)q=plan.later[0];if(!q)break;
     if(!sheets.has(q[0]+'|'+q[3].name+'|'+(q[5]||0)+'|'+q[1]+'|'+q[2]+'|'+(q[4]||0))){if(!mould(q[0],q[1],q[2],q[3],q[4],q[5]))continue;sheet(...q,true)}
     if(id)want.delete(id);else(urgent?plan.first:plan.later).shift();if(urgent&&!plan.first.length)break}
@@ -4270,7 +4437,7 @@ function wallPlan(kind){
   if(kind==='fort')for(let k=0;k<=40;k++){const a=Math.PI/2+k/40*Math.PI*2,kk=k/4,f=kk-Math.floor(kk),rr=80+29*Math.abs(1-2*f);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}
   else if(kind==='palisade')for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;pts.push([cx+Math.cos(a)*96,cy+Math.sin(a)*96])}
   else for(const [a,b,n]of[[[40,30],[360,30],16],[[360,30],[360,210],9],[[360,210],[40,210],16],[[40,210],[40,30],9]])for(let j=0;j<n+(a[0]===40&&a[1]===210?1:0);j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
-  const inner=([x,y])=>kind==='capital'?[clamp(x,50,350),clamp(y,40,200)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.93,cy+(y-cy)*.93];
+  const inner=([x,y])=>kind==='capital'?[clamp(x,50,350),clamp(y,40,y>209?192:200)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.86,cy+(y-cy)*.86];
   for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=a[0]-b[0];const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
     segs.push({a,b,ia:inner(a),ib:inner(b),mx,my,nx,ny,front:ny>.05,len:L,k})}
   return cache[kind]=segs;
@@ -4344,7 +4511,9 @@ function drawGate(c,B,g){
   c.strokeStyle='#24170c';c.lineWidth=.5*s;c.beginPath();for(const u of[-.25,0,.25]){c.moveTo(x+w*u,y);c.lineTo(x+w*u,y-h*.9)}c.stroke();c.strokeStyle='#8f7a52';c.lineWidth=.7*s;c.beginPath();for(const z of[.25,.55]){c.moveTo(x-w*.5,y-h*z);c.lineTo(x+w*.5,y-h*z)}c.stroke();
 }
 // Garrison on the ramparts stands on the walkway, not behind the wall.
-function rampart(B,r,m){return B.fortKind&&(r.wallPost!=null&&!r.moving&&B.seg[r.wallPost]>0||r.gar&&isGun(r.type)&&B.fortKind!=='palisade'&&nearWall(B,m.x,m.y)&&B.seg[segOf(B,m.x,m.y)]>0)?WALL_H[B.fortKind]*(B.fortKind==='palisade'?.62:1):0}
+const deckH=B=>WALL_H[B.fortKind]*(B.fortKind==='palisade'?.62:1);
+function rampart(B,r,m){if(!B.fortKind)return 0;if(m.high>0)return deckH(B)*(m.high*m.high*(3-2*m.high));
+  return r.gar&&isGun(r.type)&&B.fortKind!=='palisade'&&nearWall(B,m.x,m.y)&&B.seg[segOf(B,m.x,m.y)]>0?deckH(B):0}
 // The meadow continues beyond the playable field: the bare ground repeats, mirrored, to both sides.
 function drawSkirt(c,v,left,right){
   if(!v.skirt)return;const kx=v.skirt.width/FW,ky=v.skirt.height/FH;
@@ -4393,8 +4562,8 @@ function drawBattle(v){
   if(B.fortKind&&B.seg)for(const w of wallParts(v))list.push(w);
   for(const t of v.trees||[]){const q=P(t.x,t.y);list.push([q[1],null,{tree:t},null,null,q[0],q[2]])}
   for(const h of v.houses||[]){const q=P(h.x+h.w*.5,h.y+h.h);list.push([q[1],null,{house:h},null,null,q[0],q[2]])}
-  for(const d of v.dead){const q=P(d.x,d.y);list.push([q[1]-1.5,null,{dead:d},null,null,q[0],q[2]])}
-  for(const f of v.falls){const pose=fallPose(f),q=P(pose.x,pose.y);list.push([q[1],null,{fall:f},null,null,q[0],q[2]])}
+  for(const d of v.dead){const q=P(d.x,d.y);list.push([q[1]-1.5,null,{dead:d},null,null,q[0],q[2],q[1]-1.5+(d.up?15*q[2]:0)])}
+  for(const f of v.falls){const pose=fallPose(f),q=P(pose.x,pose.y);list.push([q[1],null,{fall:f},null,null,q[0],q[2],q[1]+(f.up&&(pose.lift>2||f.rests)&&(f.out||f.rests)?17*q[2]:0)])}
   if(o.terrain==='hills')list.push([P(200,HILL_Y)[1],null,{hill:true}]);
   list.sort((a,b)=>(a[7]??a[0])-(b[7]??b[0]));
   c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
@@ -4456,7 +4625,7 @@ function drawBattle(v){
   // A shot gives a thick puff for a moment, then a light veil. Where many units fire, the veils share a limit, so the field stays visible.
   const veil=new Map(),cellOf=sm=>Math.floor(sm.x/36)*64+Math.floor(sm.y/36);
   for(const sm of v.smoke){if(sm.l<0)continue;const kk=sm.l/sm.max,R=sm.r+sm.g*Math.sqrt(kk);sm.veil=sm.a*.62*(1-kk);const id=cellOf(sm);veil.set(id,(veil.get(id)||0)+sm.veil*Math.min(1,R*R/500))}
-  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
+  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9+(sm.up||0)*(1-kk*.6))*q[2];
     c.globalAlpha=a;c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);
@@ -5428,7 +5597,7 @@ document.addEventListener('click',async e=>{
       const units=(selected?selOf(v):v.B.regs.filter(r=>r.side===v.ps&&r.n)).filter(r=>grp(r.type)===group);
       if(!selected)v.B.orders[v.ps][group]=d.v;
       v.moveMode=false;
-      for(const r of units){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
+      for(const r of units){if(d.v==='ready'&&r.wallPost!=null){r.ord=selected?'garrison':null;r.autoPost=!selected;r.forced=r.focusMan=null;r.target=null;r.retarget=0;continue}leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
       if(units.length)v.B.fx.banner(`${units.length} formation${units.length===1?'':'s'}: ${ORDN[d.v]}`);
       SND.command();if(d.v==='charge'){SND.bugle();SND.cheer(.42)}renderBattleUI(v)
     }    else if(act==='brally'){const g=v.B.general[v.ps];if(g?.alive&&v.B.t>=(v.rallyAt||0)){let n=0;for(const r of v.B.regs)if(r.side===v.ps&&r.type!=='gen'&&r.n&&Math.hypot(r.x-g.x,r.y-g.y)<150){r.mor=Math.min(100,r.mor+18);n++}v.rallyAt=v.B.t+25;battleInsight(v.B,`rally-${v.ps}-${Math.floor(v.B.t)}`,`${sideName(v.ps)} used Rally: ${n} nearby formations received up to 18 morale.`,2);v.B.fx.banner(`${n} nearby formations hear the rally`);SND.bugle()}else v.B.fx.banner(g?.alive?`Rally ready in ${Math.ceil(v.rallyAt-v.B.t)} seconds`:'A living commander is needed to rally troops');renderBattleUI(v)}

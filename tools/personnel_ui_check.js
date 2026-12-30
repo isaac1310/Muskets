@@ -31,7 +31,7 @@ const click=async(act,extra={})=>handlers.click({target:{closest:()=>({dataset:{
  const W=t.makeBattle({att:{...t.zeroU(),inf:2},def:{...t.zeroU(),inf:2,mil:1,cav:1},fortKind:'fort',terrain:'plains'});W.player=1;W.fx={banner:s=>banners.push(s)};
  const w={B:W,o:{af:1,df:0},ps:1,sel:[],paused:true,speed:1};t.BV=w;t.renderBattleUI(w);assert(els.bbar.innerHTML.includes('id="bwall"')&&els.bbar.innerHTML.includes('>To the walls<'));assert(!els.bwall.disabled);
  await click('bwall');assert.equal(w.sel.length,3);assert.equal(new Set(w.sel.map(r=>r.wallPost)).size,3);assert(w.sel.every(r=>r.ord==='garrison'));
- await click('bo',{g:'sel-foot',v:'ready'});assert(w.sel.every(r=>r.wallPost==null));
+ await click('bo',{g:'sel-foot',v:'ready'});assert(w.sel.every(r=>r.wallPost!=null),'Hold & fire keeps them on the wall');await click('bo',{g:'sel-foot',v:'advance'});assert(w.sel.every(r=>r.wallPost==null));
  await click('bwall');await click('bpersonnel',{v:'general'});assert(w.sel.every(r=>r.wallPost==null));
  await click('bselg',{g:'horse'});assert(els.bwall.disabled);await click('bwall');assert(W.regs.filter(r=>r.type==='cav').every(r=>r.wallPost==null));
  w.ps=0;w.sel=[];t.renderBattleUI(w);assert(!els.bbar.innerHTML.includes('id="bwall"'));
