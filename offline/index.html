@@ -387,7 +387,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.14.0 \u00b7 e5099c6 \u00b7 2026-12-30";
+const GAME_VERSION="1.14.1 \u00b7 dff6ea3 \u00b7 2026-12-30";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -3240,17 +3240,18 @@ function drawLitter(c,v){for(const l of v.litter||[]){const q=P(l.x,l.y),s=q[2];
     c.save();c.scale(1,.62);c.rotate(l.a);c.lineCap='round';c.strokeStyle='rgba(18,18,8,.35)';c.lineWidth=1.3*s;c.beginPath();c.moveTo(-6.4*s,.9*s);c.lineTo(8*s,.9*s);c.stroke();c.strokeStyle='#6f4526';c.lineWidth=1.5*s;c.beginPath();c.moveTo(-7*s,.5*s);c.lineTo(-3.6*s,0);c.stroke();c.lineWidth=.9*s;c.lineTo(5*s,0);c.stroke();c.strokeStyle='#cfd3d3';c.lineWidth=.5*s;c.beginPath();c.moveTo(-3*s,-.25*s);c.lineTo((l.mil?6:9)*s,-.25*s);c.stroke();c.restore();
     if(l.hat){c.translate(6*s*Math.cos(l.a+1),4*s*Math.sin(l.a+1));c.fillStyle='rgba(18,18,8,.35)';c.beginPath();c.ellipse(.6*s,.5*s,2.6*s,1.4*s,0,0,7);c.fill();c.fillStyle=l.mil?'#5a4330':'#28231f';c.beginPath();c.ellipse(0,0,2.5*s,1.4*s,.2,0,7);c.fill();c.fillStyle=l.mil?'#6d533c':'#3a332d';c.beginPath();c.ellipse(0,-.5*s,1.3*s,.9*s,0,0,7);c.fill()}c.restore()}}
 function addShake(v,a){if(!v.calm)v.shake=Math.min(4.5,(v.shake||0)+a)}
+const SMOKE_VEIL=1.9;
 const SMOKE_CAP=v=>v.low?420:1100;
 function fxOf(v){
   const cap=(a,n)=>{if(a.length>n)a.splice(0,a.length-n)};
   return{
     crewDeath(m,source){body(v,m,source)},
     shot(m,side){const dy=side?4:-4,wait=Math.random()*.32,x=m.x+(Math.random()-.5)*2;m.shotT+=wait;v.flash.push({x:m.x+(side?-1.5:1.5),y:m.y+dy*2.1,l:.1,r:2.2,wait,z:12.5});
-      if(!v.low||Math.random()<.45)v.smoke.push({x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:10+Math.random()*7,vy:dy*5.5,vx:(Math.random()-.5)*6});
+      if(!v.low||Math.random()<.45)v.smoke.push({x,y:m.y+dy*1.6,r:3,g:12+Math.random()*7,a:.72,l:-wait,max:5.5+Math.random()*3.5,vy:dy*5.5,vx:(Math.random()-.5)*6});
       if(!v.low&&Math.random()<.6)v.smoke.push({x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
-    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++)v.smoke.push({x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:r.y+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:13+Math.random()*6,vy:r.side?15:-15,vx:(Math.random()-.5)*6})},
+    volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++)v.smoke.push({x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:r.y+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})},
     whistle(x=200){SND.shellWhistle(clamp((x-200)/200,-1,1))},
-    cannon(gun,side,can,tg){const dy=side?8:-8;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:14+Math.random()*7,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
+    cannon(gun,side,can,tg){const dy=side?8:-8;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
       if(can&&tg)for(let k=0;k<16;k++){const a=Math.atan2(tg.y-gun.y,tg.x-gun.x)+(Math.random()-.5)*.6,sp=180+Math.random()*80;v.spray.push({x:gun.x,y:gun.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.35})}},
     impact(m,dx,dy){impactFragments(v,m.x,m.y,isGun(m.reg.type)&&!m.role?'wood':'earth',v.low?5:10,dx,dy)},
     dust(x,y,big){if(big)impactFragments(v,x,y,'earth',v.low?7:16);v.dust.push({x,y,r:big?2:1,g:big?20:10,a:.6,l:0,max:big?.9:.5});if(big){v.boom.push({x,y,l:0,max:.22,r:12});paintCrater(v.g,x,y,9);v.terrainDirty=true}},
@@ -4448,7 +4449,10 @@ function drawBattle(v){
   c.fillStyle='#f4f6f8';for(const sp of v.spark){const q=P(sp.x,sp.y);c.fillRect(q[0],q[1]-5*q[2],1.3,1.3)}
   // From close by the smoke is thinner, so the soldiers stay in sight.
   const thin=clamp(1.3-cam.z*.12,.2,1);
-  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=sm.a*Math.pow(1-kk,.65)*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
+  // A shot gives a thick puff for a moment, then a light veil. Where many units fire, the veils share a limit, so the field stays visible.
+  const veil=new Map(),cellOf=sm=>Math.floor(sm.x/36)*64+Math.floor(sm.y/36);
+  for(const sm of v.smoke){if(sm.l<0)continue;const kk=sm.l/sm.max,R=sm.r+sm.g*Math.sqrt(kk);sm.veil=sm.a*.62*(1-kk);const id=cellOf(sm);veil.set(id,(veil.get(id)||0)+sm.veil*Math.min(1,R*R/500))}
+  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
     c.globalAlpha=a;c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);

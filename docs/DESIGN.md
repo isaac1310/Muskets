@@ -595,3 +595,7 @@ Check: `node tools/opinions_check.js`.
 - **Zoom** goes to 10 (`ZOOM_MAX`), it was 5. Past about 4 the figures come from sharp sheets (`bakeSharp`, `PPMH`), modelled with buttons, cuffs, buckles, faces, fingers and musket locks (`FINE`, `trimmings`, `features`). They are drawn two frames at a time and have their own memory limit (`SHARP_LIMIT`); until one is ready the ordinary sheet stands in.
 - Up close the ground is drawn in finer strips with grass, pebbles and flowers (`drawMeadow`), and smoke is thinner.
 - **Spacing**: files in the open and in cities stand 10.8 to 12 apart, they were 9.4 to 10.4. Same files and ranks, so the same number of muskets fire. Inside forts there is no room, so the spacing there is unchanged. The first volley comes about a second later because the men walk a little further into line.
+
+## Version 1.14.1: thinner smoke
+
+A shot gives a thick puff for about a second, then a light veil that clears in about 8 seconds instead of 14. Puffs that hang over the same ground share a limit (`SMOKE_VEIL`), so many units firing at once no longer hide the field.
