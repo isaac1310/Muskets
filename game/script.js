@@ -2401,7 +2401,7 @@ function liveBattle(o){
 function finishBattle(v){
   const B=v.B,o=v.o;v.sel=[];
   const aL=battleLosses(B,o.att,0),dL=o.def?battleLosses(B,o.def,1):garLoss(B,o.gar);
-  v.result={aw:B.loser===1,aL,dL,genDied:B.genDied,explanation:battleExplanation(B)};SND.ending(v.ps<0||(v.ps===0)===(B.loser===1));renderBattleUI(v);
+  v.result={aw:B.loser===1,aL,dL,genDied:B.genDied,explanation:battleExplanation(B)};SND.ending(v.ps<0||(v.ps===0)===(B.loser===1));if(v.ps<0)SND.won=false;renderBattleUI(v);
   const mine=v.ps>=0?(v.ps===0)===v.result.aw:null,why=battleCauses(B,[fname(o.af),o.df===CITYF?'the free city':fname(o.df)]).slice(0,2);
   $('bres').innerHTML=`<h2>${mine==null?'':mine?'Victory at ':'Defeat at '}${o.place||placeName(o.p)}</h2>
    <p>${cap1(fname(o.af))} lost ${lossStr(aL)}.</p><p>The defenders lost ${lossStr(dL)}.</p>

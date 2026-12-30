@@ -633,3 +633,8 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Gun teams** (`gunTeams`, `moveTeams`, `gunWrecked`, `blowWagon`): horses and a limber for each gun and an ammunition wagon for each battery. They are scenery: guns are as strong and as fast as before. A destroyed gun breaks up, a wheel rolls away, one horse falls and the other bolts. A shell close to a wagon can blow it up, which hurts nobody.
 - **Howitzer sound**: a deep, long boom, more than an octave below the cannon.
 - The follow camera keeps men behind a fort in full view.
+
+## Version 1.17.1: music for war and victory
+
+- **War on the map** (`SCORES.warconcerto`): D minor, 40 bars. A dotted figure over a bass that steps down, a harpsichord solo that finds its way to F major, a lament over a sinking bass, a storm, and the opening again. Battles keep their own piece in G minor.
+- **Victory** (`SCORES.triumph`): a dance in three in D major, with trumpets (`t`) and kettledrums (`k`). A battle you win earns one round of it back on the map (`SND.won`); a campaign you win keeps it.
