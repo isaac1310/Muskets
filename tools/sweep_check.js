@@ -9,7 +9,7 @@ src=src.replace('/*__TEST__*/',`globalThis.test={get S(){return S},get G(){retur
 vm.createContext(ctx);vm.runInContext(src,ctx);const t=ctx.test;
 const click=async(act,extra={})=>handlers.click({target:{closest:()=>({dataset:{act,...extra}})}});
 const fresh=(opening='balanced')=>{t.newGame('normal',0,opening);return t.S};
-function battle(type='how',side=0,distance=240){
+function battle(type='how',side=0,distance=270){
   const own={...t.zeroU(),[type]:1},foe={...t.zeroU(),inf:1};
   const B=t.makeBattle({att:side?foe:own,def:side?own:foe,terrain:'plains'});
   const r=B.regs.find(r=>r.side===side&&r.type===type),e=B.regs.find(r=>r.side!==side&&r.type==='inf');
@@ -59,16 +59,16 @@ function fixedRandom(value,fn){const old=Math.random;Math.random=()=>value;try{r
     t.UI.busy=true;t.campaignEffect(from,'Completed');t.campaignEffect(to,'Completed');assert.equal(t.UI.mapFx.filter(e=>e.label==='Completed').length,2);assert(t.UI.mapFx.filter(e=>e.label==='Completed').every(e=>e.t==null));
     t.UI.headless=true;t.UI.busy=false;fresh();assert.equal(t.UI.mapFx.length,0);ctx.performance.now=()=>Date.now();
   }
-  // A deployed battery, on either side, must obey the advertised 240-pace range.
-  for(const side of [0,1])for(const distance of [239.9,240,240.1,400]){
+  // A deployed battery, on either side, must obey the advertised 270-pace range.
+  for(const side of [0,1])for(const distance of [269.9,270,270.1,400]){
     const {B,r,e}=battle('how',side,distance);
     fixedRandom(.5,()=>t.howitzer(B,r,e,distance,1/30));
-    assert.equal(B.shells.length,distance<=240?1:0,`Howitzer side ${side}, distance ${distance}`);
+    assert.equal(B.shells.length,distance<=270?1:0,`Howitzer side ${side}, distance ${distance}`);
   }
   for(const distance of [225,260]){
     const {B,r,e}=battle('how',0,distance);r.hs='limber';const before=[r.x,r.y];
     t.howitzer(B,r,e,distance,1/30);assert.deepEqual([r.x,r.y],before,'Hold position cannot move a limbered howitzer');
-    assert.equal(r.hs,distance<=240?'deploy':'limber');
+    assert.equal(r.hs,distance<=270?'deploy':'limber');
   }
   // Large formations still use exactly three firing cohorts; every soldier gets a turn.
   for(const type of ['inf','mil']){

@@ -41,8 +41,8 @@ for(const kind of ['palisade','fort','capital']){
   assert(!orderWallTarget(B,r,-1));assert(!orderWallTarget(B,r,999));assert(orderWallTarget(B,r,2));
   const p=segPoint(B,2),aim=aimAt(B,r,r.men[0],enemy);assert(Math.hypot(p.x-aim.x,p.y-aim.y)<5,'Shots aim at the chosen section, not nearest wall or enemy');
   const before={x:r.x,y:r.y};r.hs='limber';guns(B,r,enemy,1,1);assert(Math.hypot(r.x-before.x,r.y-before.y)>0,'Guns approach distant wall even with nearby enemy target');
-  B.seg[2]=0;const balls=B.balls.length,shells=B.shells.length;for(const g of r.men)g.cd=0;r.hs='ready';guns(B,r,enemy,1,1);assert.equal(B.balls.length,balls);assert.equal(B.shells.length,shells);assert.equal(r.wallTarget,2,'Hold fire at the breach instead of silently choosing another wall');
+  B.seg[2]=0;const balls=B.balls.length,shells=B.shells.length;for(const g of r.men)g.cd=0;r.hs='ready';guns(B,r,enemy,1,1);assert.equal(B.balls.length,balls);assert.equal(B.shells.length,shells);assert.equal(r.wallTarget,null);assert.equal(r.ord,'fire','A breached section ends the order: the guns turn on the enemy, not on another wall');
   assert(!orderWallTarget(B,r,2));assert(orderWallTarget(B,r,3));assert.equal(r.wallTarget,3);B.seg[2]=B.segHp;
  }
 }
-console.log('Chosen wall sections: attacker artillery only, point-specific aim/approach, cease fire on breach and retargeting pass.');
+console.log('Chosen wall sections: attacker artillery only, point-specific aim/approach, turning on the enemy after a breach and retargeting pass.');

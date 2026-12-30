@@ -1771,8 +1771,9 @@ function wallParts(v){
   for(const w of wallPlan(kind)){const a=P(...w.a),b=P(...w.b),ia=P(...w.ia),ib=P(...w.ib);out.push([Math.max(a[1],b[1],ia[1],ib[1])-.5,null,{wall:w,a,b,ia,ib,H,broken:B.seg[segOf(B,w.mx,w.my)]<=0}])}
   const tower=(x,y,rad,h,roof,flag)=>{const q=P(x,y);out.push([q[1]+rad*q[2]*.4,null,{tower:{x,y,rad,h,roof,flag,q}}])};
   if(kind==='capital'){for(const [x,y]of[[40,30],[360,30],[40,210],[360,210]])tower(x,y,13,46,true);tower(182,210,9,40,true,true);tower(218,210,9,40,true);out.push([P(200,210)[1]+.4,null,{gate:{x:200,y:210,w:14,h:23}}])}
-  else if(kind==='fort')tower(200,44,7,40,true,true);
+  else if(kind==='fort'){tower(200,44,7,40,true,true);out.push([P(200,229)[1]+.4,null,{gate:{x:200,y:229,w:13,h:20}}])}
   else for(const [x,y,f]of[[180,220,0],[220,220,0],[200,30,1]])tower(x,y,6,30,false,!!f);
+  if(kind==='palisade')out.push([P(200,221)[1]+.4,null,{gate:{x:200,y:221,w:14,h:17}}]);
   return out;
 }
 const shade=(rgb,f)=>`rgb(${rgb.map(c=>clamp(Math.round(c*f),0,255)).join(',')})`;
@@ -1829,6 +1830,8 @@ function drawGate(c,B,g){
   if(B.seg[segOf(B,g.x-1,g.y)]<=0||B.seg[segOf(B,g.x+1,g.y)]<=0)return;const [x,y,s]=P(g.x,g.y),w=g.w*s*PHX,h=g.h*s;
   c.fillStyle='#8b8069';c.beginPath();c.moveTo(x-w*.62,y);c.lineTo(x-w*.62,y-h*.62);c.arc(x,y-h*.62,w*.62,Math.PI,0);c.lineTo(x+w*.62,y);c.fill();
   c.fillStyle='#4a321d';c.beginPath();c.moveTo(x-w*.5,y);c.lineTo(x-w*.5,y-h*.6);c.arc(x,y-h*.6,w*.5,Math.PI,0);c.lineTo(x+w*.5,y);c.fill();
+  // The defenders' own troops go in and out here: the doors stand open while they pass.
+  if(B.player===1&&B.regs.some(r=>r.side===1&&r.n&&r.moving&&!r.broken&&Math.hypot(r.x-g.x,r.y-g.y)<46)){c.fillStyle='#171009';c.beginPath();c.moveTo(x-w*.34,y);c.lineTo(x-w*.34,y-h*.6);c.arc(x,y-h*.6,w*.34,Math.PI,0);c.lineTo(x+w*.34,y);c.fill();return}
   c.strokeStyle='#24170c';c.lineWidth=.5*s;c.beginPath();for(const u of[-.25,0,.25]){c.moveTo(x+w*u,y);c.lineTo(x+w*u,y-h*.9)}c.stroke();c.strokeStyle='#8f7a52';c.lineWidth=.7*s;c.beginPath();for(const z of[.25,.55]){c.moveTo(x-w*.5,y-h*z);c.lineTo(x+w*.5,y-h*z)}c.stroke();
 }
 // Garrison on the ramparts stands on the walkway, not behind the wall.
@@ -1993,7 +1996,7 @@ function statHtml(v){const B=v.B,a=B.routing===0?0:sideStr(B,0),d=B.routing===1?
 function unitStatus(B,r){
   if(r.wallPost!=null&&!r.broken)return r.moving?'Moving to walls':'Garrisoning walls';
   if(r.broken||B.routing===r.side)return 'Routing';
-  if(r.wallTarget!=null&&ordOf(B,r)==='walls')return B.seg[r.wallTarget]>0?`Targeting wall section ${r.wallTarget+1}`:'Breach opened · awaiting orders';
+  if(r.wallTarget!=null&&ordOf(B,r)==='walls')return B.seg[r.wallTarget]>0?`Targeting wall section ${r.wallTarget+1}`:'Breach opened';
   if(fixingBayonets(B,r))return `Fixing bayonets · ${Math.ceil(r.fixUntil-B.t)}s`;
   if(bayonetBraced(B,r))return 'Bayonets braced';
   if(r.forming)return `Forming ${r.form} · ${Math.round((r.formProgress||0)*100)}%`;

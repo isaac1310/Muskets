@@ -558,3 +558,12 @@ A fort is one of the three buildings in every land: also beside a village or a t
 ### Version 1.13.1
 
 On the Train card and in the Lands tab the troop buttons come first and never move (`trainHtml`), so one can be tapped many times. A small number on the button counts what is in training there; the list below groups equal troops (`recruitmentHtml`).
+
+### Version 1.13.2
+
+- **Defenders obey**: the player's town militia and garrison follow every order (`fixedGuard`); before, they only fired. The computer's guard still keeps its post.
+- **Own gate**: the player's defenders go out and in through their gate (`gateFor`, `wayThrough`), in a city, a fort and a wooden fort. The doors open while they pass and the men file between them. Attackers still need a breach. Until told otherwise, everyone holds as before.
+- **Finished targets**: a battery without working guns or crews (`silent`) is no longer a target. Hit guns moves to the next enemy battery, then to ordinary targets. An order against one unit ends with that unit. After a chosen wall section falls, the guns fire on the enemy.
+- **Howitzers** reach 270 instead of 240.
+
+Check: `node tools/defender_orders_check.js`.
