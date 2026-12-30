@@ -90,8 +90,8 @@ function deploy(B,side,u,gar){
   if(gar&&gar.inf)bats.push({t:'inf',n:menOf(B,'inf',gar.inf),gar:true});
   if(gar&&gar.mil)bats.push({t:'mil',n:menOf(B,'mil',gar.mil),gar:true});
   const walledIn=side===1&&(wk==='fort'||wk==='palisade'),inCity=side===1&&!!B.city;
-  const perRow=walledIn?Math.min(3,bats.length):Math.min(bats.length>12?4:3,bats.length),sp=walledIn?Math.min(48,140/Math.max(1,perRow)):Math.min(110,(inCity?232:300)/Math.max(1,perRow));
-  const layout=b=>{const visualCols=Math.ceil(b.n/(b.n>40?4:3)),firingCols=Math.ceil(b.n/3),cols=walledIn?Math.min(7,visualCols):Math.min(visualCols,Math.max(3,Math.ceil(b.n/6),Math.floor((sp-12)/9.4)));return{cols,firingCols,depth:(Math.ceil(b.n/cols)-1)*12}};
+  const perRow=walledIn?Math.min(3,bats.length):Math.min(bats.length>12?4:3,bats.length),sp=walledIn?Math.min(48,140/Math.max(1,perRow)):Math.min(124,(inCity?262:342)/Math.max(1,perRow)),gap=walledIn?9.4:10.8;
+  const layout=b=>{const visualCols=Math.ceil(b.n/(b.n>40?4:3)),firingCols=Math.ceil(b.n/3),cols=walledIn?Math.min(7,visualCols):Math.min(visualCols,Math.max(3,Math.ceil(b.n/6),Math.floor((sp-12)/gap)));return{cols,firingCols,depth:(Math.ceil(b.n/cols)-1)*12}};
   const rowOffsets=[];let totalDepth=0,gunDepth=30;
   for(let start=0;start<bats.length;start+=perRow){rowOffsets.push(totalDepth);totalDepth+=Math.max(56,...bats.slice(start,start+perRow).map(b=>layout(b).depth+30))}
   // The park sits behind the first line and the horse behind the last; deep armies squeeze these lanes before leaving the field.
@@ -109,10 +109,10 @@ function deploy(B,side,u,gar){
     const row=Math.floor(i/perRow),inRow=Math.min(perRow,bats.length-row*perRow),col=i-row*perRow;
     const label=b.gar?(b.t==='mil'?'Town militia':'Garrison'):b.t==='mil'?`${ORDINAL(++nm)} Militia`:(ni++,`${ORDINAL(Math.ceil(ni/2))} Regiment, ${ni%2?'I':'II'} Bn`);
     const r=addReg(B,side,b.t,b.gar,200+(col-(inRow-1)/2)*sp,walledIn?(wk==='palisade'?168:160)-row*30:lineFront+rowOffsets[row]*back,label);r.row=row;
-    const {cols,firingCols}=layout(b),sx=Math.max(9.4,Math.min(10.4,(sp-12)/Math.max(1,cols))),F=Math.min(cols,b.n>24?6:5);
-    for(let k=0;k<b.n;k++){const c=k%cols,rk=Math.floor(k/cols),m=addMan(B,r,(c-(cols-1)/2)*sx,rk*12*back,Math.floor(k/firingCols),1);m.l=[m.ox,m.oy];m.c=[((k%F)-(F-1)/2)*9.4,(Math.floor(k/F)+1)*12*back]}
+    const {cols,firingCols}=layout(b),sx=Math.max(gap,Math.min(gap+1.2,(sp-12)/Math.max(1,cols))),F=Math.min(cols,b.n>24?6:5);
+    for(let k=0;k<b.n;k++){const c=k%cols,rk=Math.floor(k/cols),m=addMan(B,r,(c-(cols-1)/2)*sx,rk*12*back,Math.floor(k/firingCols),1);m.l=[m.ox,m.oy];m.c=[((k%F)-(F-1)/2)*gap,(Math.floor(k/F)+1)*12*back]}
     staff(B,r,back,cols*sx,Math.ceil(b.n/cols)*12,true);
-    for(const m of r.men)if(m.role){m.l=[m.ox,m.oy];m.c=m.role==='officer'?[0,-10*back]:m.role==='flag'?[F*4.7+6,2*12*back]:m.role==='sergeant'?[-(F*4.7+6),Math.ceil(b.n/F)*12*back]:[-(F*4.7+6),1*12*back]}
+    for(const m of r.men)if(m.role){m.l=[m.ox,m.oy];m.c=m.role==='officer'?[0,-10*back]:m.role==='flag'?[F*gap/2+6,2*12*back]:m.role==='sergeant'?[-(F*gap/2+6),Math.ceil(b.n/F)*12*back]:[-(F*gap/2+6),1*12*back]}
     r.form='line';r.formT=9;r.formSw=0;
   });
   const sq=(t,count,x,y,label)=>{const n=menOf(B,t,count),r=addReg(B,side,t,false,x,y,label),cols=Math.min(8,Math.ceil(n/2));for(let k=0;k<n;k++){const c=k%cols,rk=Math.floor(k/cols);addMan(B,r,(c-(cols-1)/2)*15,rk*18*back,rk,1)}staff(B,r,back,cols*15,Math.ceil(n/cols)*18,false)};
@@ -646,7 +646,7 @@ function stepBattle(B,dt){
       let sx=0,sy=0,k=0;for(const o of B.regs)if(o.side===r.side&&o.n&&!o.broken&&o.type!=='gen'&&!isHorse(o.type)){sx+=o.x;sy+=o.y;k++}
       if(k)moveToward(B,r,sx/k,sy/k+48*back,20,dt,4);continue}
     if(!r.warned&&r.mor<30){r.warned=true;battleInsight(B,`wavering-${r.id}`,`${formationName(r)} fell below 30 morale: fighting efficiency reduced by 40%.`,2)}
-    if(!r.broken&&r.mor<8){r.broken=true;if(B.fx&&B.fx.panic)B.fx.panic(r);leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} broke below 8 morale and stopped contributing steady combat strength.`,4)}
+    if(!r.broken&&r.mor<8){r.broken=true;if(B.fx&&B.fx.panic)B.fx.panic(r);leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} breaks and runs!`,4)}
     if(r.fixUntil&&r.broken)r.fixUntil=0;
     if(r.broken){if(r.mor>45){r.broken=false;gatherMen(r);if(B.fx)B.fx.banner(`${r.label} regains its courage!`)}else{if(r.y>10&&r.y<FH-10)r.y+=back*14*dt;r.moving=true;continue}}
     if(!r.target||!r.target.n||(r.retarget-=dt)<=0||(r.forced&&r.target!==r.forced)){r.target=pickTarget(B,r);r.retarget=1.5}

@@ -1357,7 +1357,7 @@ function tearApart(v,m,kind,N,dx,dy,k){
     parts.push({t,x:m.x,y:m.y,z:7+Math.random()*6,vx:dx*16+Math.cos(a)*s,vy:dy*10+Math.sin(a)*s*.6,vz:20+Math.random()*26,a:Math.random()*6.283,spin:(Math.random()-.5)*17,coat,drip:0,k:.85+Math.random()*.3})}
   const cap=v.low?70:200;if(parts.length>cap)parts.splice(0,parts.length-cap)}
 function drawGib(c,q,g){
-  const s=q[2]*1.15*g.k;c.save();c.translate(q[0],q[1]-g.z*q[2]);c.rotate(g.a);c.scale(s,s);c.lineCap='round';
+  const s=q[2]*1.15*g.k*clamp(1.2-(BV?.view?.z||1)*.05,.72,1);c.save();c.translate(q[0],q[1]-g.z*q[2]);c.rotate(g.a);c.scale(s,s);c.lineCap='round';
   if(g.t==='meat'){c.fillStyle='#6e1512';c.beginPath();c.ellipse(0,0,1.25,.8,.3,0,7);c.fill();c.fillStyle='#b23a30';c.beginPath();c.ellipse(-.25,-.25,.6,.32,.3,0,7);c.fill()}
   else if(g.t==='hat'){c.fillStyle='#17130f';c.beginPath();c.ellipse(0,0,1.9,.95,0,0,7);c.fill();c.fillStyle='#2f2822';c.beginPath();c.ellipse(0,-.35,1,.6,0,0,7);c.fill()}
   else{const arm=g.t==='arm',horse=g.t==='leg4',L=horse?3.6:arm?2.5:3.1,w=horse?1.25:arm?1.15:1.35;
@@ -1873,6 +1873,17 @@ function drawSkirt(c,v,left,right){
       if(i%2){c.save();c.translate(x+w,0);c.scale(-1,1);c.drawImage(v.skirt,0,y*ky,FW*kx,10*ky,-.4,a[0],w+.8,h);c.restore()}
       else c.drawImage(v.skirt,0,y*ky,FW*kx,10*ky,x-.4,a[0],w+.8,h)}}
 }
+// Close to the ground: blades of grass, pebbles and small flowers, always in the same places.
+function drawMeadow(c,v,L,Tp,vw,vh,alpha){
+  const a=UP(L,Math.max(0,Tp)),b=UP(L+vw,Tp+vh),a2=UP(L+vw,Math.max(0,Tp)),b2=UP(L,Tp+vh),G=6.5,x0=Math.floor(Math.min(a.x,b2.x)/G)-1,x1=Math.ceil(Math.max(a2.x,b.x)/G)+1,y0=Math.max(0,Math.floor(a.y/G)-1),y1=Math.min(Math.ceil(FH/G),Math.ceil(b.y/G)+1),dry=v.o.terrain==='hills',far=vw>120,cols=dry?['#8c8450','#a49a62','#6f6b3d']:v.o.terrain==='forest'?['#5c7238','#7a8d4a','#46592c']:['#6d7f3c','#8a9650','#55692f'];
+  c.lineCap='round';const blades=[[],[],[]],stones=[],bloom=[];
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=Math.abs(Math.sin(i*269.5+j*183.3)*24634.6345)%1;if(far&&h<.4)continue;const x=(i+h)*G,y=(j+h2)*G;if(v.o.river&&Math.abs(y-300)<32)continue;if(Math.abs(x-200)<13&&h<.8)continue;
+    const q=P(x,y);if(h<.8)blades[Math.floor(h2*2.999)].push([q[0],q[1],q[2]*(.7+h2*.8),h]);else if(h<.93)stones.push([q[0],q[1],q[2]*(.35+h2*.55)]);else if(!dry)bloom.push([q[0],q[1],q[2],h2])}
+  c.globalAlpha=alpha*.75;for(let k=0;k<3;k++){c.strokeStyle=cols[k];c.lineWidth=.32;c.beginPath();for(const [x,y,s,h]of blades[k]){for(let n=-2;n<=2;n++){c.moveTo(x+n*.42*s,y);c.quadraticCurveTo(x+n*.5*s,y-1.5*s,x+n*(.85+h*.4)*s+h*.5,y-(3.1-Math.abs(n)*.5)*s)}}c.stroke()}
+  c.fillStyle='rgba(30,28,16,.35)';c.beginPath();for(const [x,y,s]of stones){c.moveTo(x+1.3*s,y+.25*s);c.ellipse(x+.25*s,y+.25*s,1.25*s,.7*s,0,0,7)}c.fill();c.fillStyle='#a39c88';c.beginPath();for(const [x,y,s]of stones){c.moveTo(x+s,y);c.ellipse(x,y,s,.62*s,0,0,7)}c.fill();
+  for(const [x,y,s,h]of bloom){c.fillStyle=h<.4?'#e9e2c8':h<.7?'#d9b64a':'#b9493f';for(let n=0;n<3;n++){c.beginPath();c.arc(x+(n-1)*1.1*s,y-(1.4+(n%2)*.8)*s,.42*s,0,7);c.fill()}}
+  c.globalAlpha=1;
+}
 function P2(y){const u=(FH-y)/FH;return[FH*(1-(1+PK)*u/(1+PK*u)),1/(1+PK*u)]}
 function drawBattle(v){
   const c=bctx,B=v.B,k=v.s*Math.min(2,devicePixelRatio||1),o=v.o,NA=NF(o.af),ND=NF(o.df);
@@ -1896,8 +1907,8 @@ function drawBattle(v){
     c.fillStyle=o.terrain==='forest'?'rgba(32,62,26,.28)':o.terrain==='hills'?'rgba(113,91,48,.18)':'rgba(71,91,39,.12)';c.fillRect(0,0,bcv.width,bcv.height)}
   BTF=[k*cam.z,(jx-L)*k*cam.z,(jy-Tp)*k*cam.z];c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawSkirt(c,v,L-3,L+vw+3);if(o.river)drawRiverBanks(c,L-3,L+vw+3);
   if(o.terrain==='hills'){if(!v.projectedGround||(v.terrainDirty&&performance.now()-(v.groundProjectedAt||0)>250)){projectHillGround(v,v.gk);v.groundProjectedAt=performance.now()}c.drawImage(v.projectedGround,0,0,FW,FH)}
-  else{const gk=v.gk;for(let y=0;y<FH;y+=5){const a=P(0,y),b=P(0,y+5),s=(a[2]+b[2])/2,w=FW*s*PHX;c.globalAlpha=Tp<0?Math.min(1,(y+2)/18):1;c.drawImage(v.ground,0,y*gk,FW*gk,5*gk,FW/2-w/2,a[1],w,b[1]-a[1]+.7)}}c.globalAlpha=1;
-  drawRiverMotion(c,v);
+  else{const gk=v.gk,st=cam.z>3.5?1:5,g0=st===1?Math.max(0,Math.floor(UP(0,Tp-4).y)):0,g1=st===1?Math.min(FH,Math.ceil(UP(0,Tp+vh+4).y)):FH;for(let y=g0;y<g1;y+=st){const a=P(0,y),b=P(0,y+st),s=(a[2]+b[2])/2,w=FW*s*PHX;c.globalAlpha=Tp<0?Math.min(1,(y+2)/18):1;c.drawImage(v.ground,0,y*gk,FW*gk,st*gk,FW/2-w/2,a[1],w,b[1]-a[1]+(st===1?.25:.7))}}c.globalAlpha=1;
+  drawRiverMotion(c,v);if(cam.z>3.5)drawMeadow(c,v,L,Tp,vw,vh,Math.min(1,(cam.z-3.5)/1.5));
   const hzTop=v.fortCam?-100:0,hz=c.createLinearGradient(0,hzTop,0,FH*.28);hz.addColorStop(0,'rgba(190,200,190,.42)');hz.addColorStop(1,'rgba(190,200,190,0)');c.fillStyle=hz;c.fillRect(L-5,hzTop-5,vw+10,FH*.28-hzTop+5);
   if(B.fortKind&&B.seg)for(const w of wallParts(v))list.push(w);
   for(const t of v.trees||[]){const q=P(t.x,t.y);list.push([q[1],null,{tree:t},null,null,q[0],q[2]])}
@@ -1914,7 +1925,7 @@ function drawBattle(v){
   for(const r of selOf(v)){if(!r.forming)continue;c.strokeStyle='rgba(246,217,143,.7)';c.lineWidth=.6;
     for(const m of r.men){if(!m.alive||m.role)continue;const q=P(r.x+m.ox,r.y+m.oy);c.beginPath();c.ellipse(q[0],q[1],2.2*q[2],.9*q[2],0,0,7);c.stroke()}}
   const cull=v.view,cl=cull.L-12,cr=cull.L+(v.viewW||FW)/cull.z+12,ct=cull.Tp-30,cb=cull.Tp+FH/cull.z+20;
-  drawLitter(c,v);for(const g of v.gibs||[])if(g.down)drawGib(c,P(g.x,g.y),g);M3D.begin(B.t);
+  drawLitter(c,v);for(const g of v.gibs||[])if(g.down)drawGib(c,P(g.x,g.y),g);M3D.begin(B.t,BTF[0]);
   for(const it of list){const[py,m,r,N,dir,px,s]=it;if(m&&(px<cl||px>cr||py<ct||py>cb))continue;
     if(r?.hill){c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawHillCrest(c,v);continue}
     if(r&&(r.tree||r.house||r.dead||r.fall))c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
@@ -1960,7 +1971,9 @@ function drawBattle(v){
   c.fillStyle='#ffe8a0';for(const f of v.flash){if(f.wait>0)continue;const q=P(f.x,f.y);if(f.z)q[1]-=f.z*q[2];const im=f.r>=5?EFFECT_IMAGES?.['cannon-flash']:null;if(im?.complete&&im.naturalWidth){const w=f.r*5*q[2],h=w*im.naturalHeight/im.naturalWidth;c.save();c.translate(q[0],q[1]-h*.5);c.scale(f.dir||1,1);c.drawImage(im,0,-h*.5,w,h);c.restore()}
     else{const fy=q[1]-9*q[2];c.fillStyle='rgba(255,170,70,.45)';c.beginPath();c.arc(q[0],fy,f.r*2*q[2],0,7);c.fill();c.fillStyle='#fff3c4';c.beginPath();c.arc(q[0],fy,f.r*.9*q[2],0,7);c.fill()}}
   c.fillStyle='#f4f6f8';for(const sp of v.spark){const q=P(sp.x,sp.y);c.fillRect(q[0],q[1]-5*q[2],1.3,1.3)}
-  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=sm.a*Math.pow(1-kk,.65)*Math.min(1,sm.l*6),radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
+  // From close by the smoke is thinner, so the soldiers stay in sight.
+  const thin=clamp(1.3-cam.z*.12,.2,1);
+  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=sm.a*Math.pow(1-kk,.65)*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9)*q[2];
     c.globalAlpha=a;c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);
@@ -2126,10 +2139,11 @@ function chooseWallPoint(v,x,y){
 const PTR=new Map();let pinch0=0,pinchMid=null,dragged=false;
 function clearPointers(){PTR.clear();pinch0=0;pinchMid=null;dragged=false;if(BV){BV.dragUnit=null;BV.dragTo=null}}
 addEventListener('blur',clearPointers);document.addEventListener('visibilitychange',clearPointers);
+const ZOOM_MAX=10;
 function camManual(v){if(!v.manual){const c=v.cam||{z:1,x:FW/2,y:FH/2};v.manual={z:c.z,x:c.x,y:c.y}}$('bzauto').classList.remove('brass');return v.manual}
 // Zoom keeps the point under the fingers (or the cursor) in place.
 function camZoom(v,f,cx,cy){
-  const m=camManual(v),z=clamp(m.z*f,1,5);
+  const m=camManual(v),z=clamp(m.z*f,1,ZOOM_MAX);
   if(cx!=null&&v.view){const rc=bcv.getBoundingClientRect(),dx=(cx-rc.left)/v.s-(v.viewW||FW)/2,dy=(cy-rc.top)/v.s-FH/2;m.x+=dx/m.z-dx/z;m.y+=dy/m.z-dy/z}
   m.z=z;
 }
