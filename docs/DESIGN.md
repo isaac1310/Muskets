@@ -638,3 +638,11 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 
 - **War on the map** (`SCORES.warconcerto`): D minor, 40 bars. A dotted figure over a bass that steps down, a harpsichord solo that finds its way to F major, a lament over a sinking bass, a storm, and the opening again. Battles keep their own piece in G minor.
 - **Victory** (`SCORES.triumph`): a dance in three in D major, with trumpets (`t`) and kettledrums (`k`). A battle you win earns one round of it back on the map (`SND.won`); a campaign you win keeps it.
+
+## Version 1.18.0: cover, horses and answers
+
+- **Cover on the wall:** once the siege is under way the defenders kneel behind the parapet and load there (`hiding`, pose `duck`). The rank whose turn it is rises, fires and goes down again. Crouching men take 35% of the usual shot and shell (`BT.parapet`), and most men who are hit fall over the parapet.
+- **The rest of the garrison** crouches close behind the front wall (`shelter`, shoulder to shoulder, half the harm from shells: `BT.huddle`), with the guns and the horse in the yard behind. When a place on the wall falls empty, a man of the same kind climbs up (`feedWalls`, one every `BT.wallRelief` seconds). Once there is a gap they go back to their old places and form up. Forts keep their own layout.
+- **Shut in:** behind an unbroken wall nobody walks into it: the foot holds and the horse waits for a gate or a gap (`shutIn`).
+- **Horses:** 19.5 between files and 25 between ranks (were 15 and 18), and more room in the gun teams. Only very large bodies keep the old spacing, so that they fit on the field.
+- **Answers to an order** (`ANSWERS`, `answerVoice`): soldiers shout back in their own language: Jawohl, Yes sir, Oui mon général, Zu Befehl, Tak tochno, Ja herr, Sí señor, Tak jest. The speech is computed on the device from a throat, breath and five resonances, with no recordings. A few men answer for one unit, a company when the whole army gets an order. Only the player's own language is made, when the battle opens.

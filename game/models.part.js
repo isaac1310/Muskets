@@ -186,7 +186,7 @@ const POSE={
   command:u=>({hip:[0,.87,0],lean:.12,twist:.2,fl:[.12,0,.24],fr:[-.14,0,-.2],hl:[.3,.98,-.1],hr:[-.3,1.72+.06*Math.sin(u*TAU),.34],sword:[-.1,.72,.6],headPitch:-.1}),
   swordCharge:u=>({...POSE.charge(u),gun:null,hl:[.3,1.0,-.15],hr:[-.3,1.75,.36],sword:[-.05,.5,.8]}),
   // Behind the parapet a man loads bent low, then peers over it before he rises.
-  duck:u=>{const p=DRILL[[1,3,5,8,11,13,12,14][Math.floor(u*8+.01)]](),low=q=>q&&[q[0],q[1]-.36,q[2]];return{...p,hip:[0,.55,-.06],lean:.22,hl:low(p.hl),hr:low(p.hr),gun:p.gun.map(q=>[q[0],Math.max(.05,q[1]-.36),q[2]]),ram:p.ram&&p.ram.map(low),fl:[.14,0,.24],fr:[-.15,0,-.2],headPitch:.2}},
+  duck:u=>{const p=DRILL[[1,3,5,8,11,13,12,14][Math.floor(u*8+.01)]](),low=q=>q&&[q[0],q[1]-.44,q[2]];return{...p,hip:[0,.47,-.08],lean:.34,hl:low(p.hl),hr:low(p.hr),gun:p.gun.map(q=>[q[0],Math.max(.05,q[1]-.44),q[2]]),ram:p.ram&&p.ram.map(low),fl:[.15,0,.3],fr:[-.14,-.02,-.5],headPitch:.1}},
   rammer:u=>{const z=.42+.34*Math.sin(u*TAU);return{hip:[0,.85,0],lean:.22,twist:.1,fl:[.14,0,.2],fr:[-.16,0,-.2],hl:[.02,1.12,z+.22],hr:[-.1,1.05,z-.22],rammer:[[-.08,1.06,z-.5],[.02,1.14,z+1.1]],headPitch:.1}},
   linstock:u=>({fl:[.12,0,.1],fr:[-.12,0,-.08],hl:[.26,.86,.05],hr:[-.22,1.08,.36],rammer:[[-.2,.6,.3],[-.2,1.62+.05*Math.sin(u*TAU),.72]],match:1}),
   push:u=>({...POSE.march(u),lean:.5,gun:null,hip:[0,.82,0],hl:[.17,1.0,.52],hr:[-.17,1.0,.52],headPitch:-.3})
@@ -546,7 +546,7 @@ function draw(c,m,r,N,side,T,px,py,s){
     if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
     const sh=sheet(key,pose,dir,N,v,colourOf(r,key));if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k*.98);return true}
   // foot
-  const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.3,own=.86+h*.14,idle=(n,slow=2.6)=>{const q=T/slow+h*31,i=Math.floor(q),w=Math.sin(i*12.9+h*78)*43758.5;return q-i<.55?Math.floor((w-Math.floor(w))*n):0};
+  let low=0;const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.3,own=.86+h*.14,idle=(n,slow=2.6)=>{const q=T/slow+h*31,i=Math.floor(q),w=Math.sin(i*12.9+h*78)*43758.5;return q-i<.55?Math.floor((w-Math.floor(w))*n):0};
   if(fleeing&&moving){v=key==='officer'||key==='drum'||key==='flag'||key==='sergeant'?2:Math.floor(h*2.999);pose='flee';f=Math.floor(dist*FRAMES.flee/13.2)}
   else if(m.role==='drum'){const u=drumPhase(r,T,h);if(moving){pose='drumMarch';v=((Math.round(u*4)%4)+4)%4;f=Math.floor(dist*FRAMES.drumMarch/13.6)}else{pose='drum';f=Math.round(u*8)}}
   else if(m.role==='flag'||m.role==='sergeant'){pose=moving?'poleMarch':'pole';f=moving?Math.floor(dist*FRAMES.poleMarch/13.6):Math.floor(T*8+h*8)}
@@ -557,11 +557,16 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(moving){pose='march';f=Math.floor(dist*FRAMES.march/13.76)}
   else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim';f=m.shotT-T>.48?0:m.shotT-T>.38?1:2}
   else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
-  else if(m.post&&m.high>.8&&m.shotT!=null&&since<BT.infReload*(1.08+h*.3)){pose='duck';f=Math.floor((since-.6)*1.35+h*5)}
+  // Under fire behind a wall: down to load and to wait, up only to fire or for a quick look.
+  else if(hiding(r)&&!(m.role&&m.role!=='')&&!(r.reload<.95&&r.reload>-1&&m.rank===((r.rankTurn||0)+1)%3&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<=firingRange(r))){const look=(T/(6+h*5)+h*7)%1;
+    if(m.post&&look<.11&&since>2){pose='ready';f=2}else{pose='duck';f=since<BT.infReload*1.5?Math.floor((since-.6)*1.35+h*5):h>.5?7:0;low=m.post&&m.post.ny>.3&&m.high>.8?3+Math.min(12,Math.hypot(m.x-m.post.x,m.y-m.post.y))*.5:0}}
+  else if(hiding(r)&&!m.role){pose='aim';f=2}
   else if(since<reload&&r.reload>0){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1?'ready':'load';f=p>=1?idle(4):drillFrame(p)}
   else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
   else{pose='stand';f=idle(6)}
-  const sh=sheet(key,pose,dir,N,v)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0):null);if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k);return true}
+  const sh=sheet(key,pose,dir,N,v)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0):null);if(!sh)return false;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,frameDt*(low?6:11));blit(c,sh,f,px+ox,y+oy+m.low*s,k);return true}
+// Defending foot with a wall in front of them take cover as soon as the guns have opened fire.
+const hiding=r=>{const B=BV.B;return r.side===1&&!!B.seg&&B.t>12&&!r.moving&&!r.melee&&!B.done&&(r.wallPost!=null||inside(B,r.x,r.y))};
 function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(isGun(r.type)&&!m.role)return false;const sh=sheet(key,'fall',m.dir3||0,N,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,true);if(!sh||sh.n!==FRAMES.fall)return false;
   const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
   c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
@@ -578,7 +583,7 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
         if(key==='crew')continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=key==='inf'||key==='mil'||key==='gren';
-        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.wallPost!=null)a(urgentLater,'duck',[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
+        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg)a(urgentLater,'duck',[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
     const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}
   plan.t+=dt;const urgent=plan.first.length,soon=plan.later.length>plan.soon,limit=urgent?plan.t>4?12:24:soon?dt>.04?6:9:dt>.03?2.5:4,t=now();

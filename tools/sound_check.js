@@ -35,3 +35,11 @@ console.log('Sound: deep drum synthesis, shared march/rally clock, intensity/dec
 
 const siege=[];for(const name of ['burst','thump','tone'])S[name]=(...args)=>siege.push([name,...args]);wall+=500;S.howitzer(1,-.6);assert(siege.some(e=>e[0]==='thump'&&e[3]<30&&e[4]>1),'Howitzer has a long, deep launch resonance');const count=siege.length;S.howitzer();assert.equal(siege.length,count,'Dense howitzer volleys are rate limited');wall+=500;siege.length=0;S.howitzerImpact();assert(siege.some(e=>e[0]==='burst'&&e[2]>2),'Shell impact has a rolling tail');wall+=500;siege.length=0;S.shellWhistle();assert(siege.some(e=>e[0]==='tone'&&e[2]>1000&&e[6]<400),'Descending shell pitch');ctx.PREFS.sound=false;wall+=500;const muted=siege.length;S.howitzer();S.howitzerImpact();S.shellWhistle();assert.equal(siege.length,muted);
 console.log('Howitzers: distinct deep launch, descending whistle, rolling impact, rate limits and mute respected.');
+
+// Every crown's soldiers answer an order in their own language; a free city or an empty bank falls back to the plain order.
+{const names=[...fs.readFileSync(require('path').join(__dirname,'../game/script.js'),'utf8').split('const NATIONS=[')[1].split('\n];')[0].matchAll(/^  \{name:'(\w+)'/gm)].map(m=>m[1]);
+assert.equal(vm.runInContext('Object.keys(ANSWERS).sort().join()',ctx),names.sort().join(),'Every playable crown has its own answer');
+for(const n of names){ctx.nation=n;assert(vm.runInContext("(()=>{const d=renderVoice([1,answerLength(nation),x=>answerVoice(x,nation,3)]);let e=0;for(const x of d){if(!Number.isFinite(x))return false;e+=x*x}return Math.sqrt(e/d.length)>.05&&answerLength(nation)<1.6})()",ctx),n+' answers clearly and briefly')}
+ctx.NF=f=>({name:['Prussia','Spain','Free City'][f]});assert.equal(S.tongue({o:{af:0,df:1},ps:1}),'Spain');assert.equal(S.tongue({o:{af:0,df:1},ps:0}),'Prussia');assert.equal(S.tongue({o:{af:2,df:1},ps:0}),'');
+ctx.PREFS.sound=true;const said=[];S.play=n=>{said.push(n);return true};ctx.BV={o:{af:0,df:1},ps:1};S.bank={fewSpain:[1],allSpain:[1]};wall+=2000;S.command();wall+=2000;S.command(true);S.bank={};wall+=2000;S.command();assert.deepEqual(said,['fewSpain','allSpain','order']);ctx.BV=null}
+console.log('Orders: eight crowns answer in eight languages, louder for the whole army.');

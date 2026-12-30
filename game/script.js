@@ -1306,7 +1306,7 @@ function drawWallFire(c,v,f){const q=P(f.x,f.y),s=q[2],T=v.B.t,k=Math.min(1,f.l/
 // ---- Gun teams: horses, limbers and an ammunition wagon for every battery. They are scenery: the rules know only the guns.
 // Offsets are given in figure size (a man is 19 high); the ground is seen more from above than the figures are.
 const teamAt=(o,f,along,side)=>({x:o.x+(f[0]*along-f[1]*side)/1.2,y:o.y+(f[1]*along+f[0]*side)*.47});
-const HITCH=25,PAIR=25,REST=-68;
+const HITCH=25,PAIR=26,REST=-68;
 function gunTeams(v){
   if(v.teams)return v.teams;v.teams=[];v.pieces=v.pieces||[];
   for(const r of v.B.regs){if(!isGun(r.type)||r.gar||r.side===1&&v.B.fortKind&&inside(v.B,r.x,r.y))continue;const f=[0,r.side?1:-1],road=r.type==='how'&&r.hs==='limber';
@@ -1339,8 +1339,8 @@ function moveTeams(v,dt){
 const piece3=(v,kind,x,y,N,o={})=>{v.pieces=v.pieces||[];v.pieces.push({kind,x,y,N,l:0,fx:0,fy:1,...o});if(v.pieces.length>90)v.pieces.shift()};
 function throwWheels(v,x,y,N,n){for(let i=0;i<n;i++){const s=(i%2?-1:1)*(Math.random()<.5?1:.8),a=s*(1.1+Math.random()*.7),sp=30+Math.random()*16;piece3(v,'wheel',x+s*5,y,N,{vx:Math.sin(a)*sp,vy:Math.abs(Math.cos(a))*sp*.7,fx:Math.sin(a),fy:Math.abs(Math.cos(a)),bend:(Math.random()-.5)*14,roll:1.5+Math.random()*.9,dist:0})}}
 // One horse of a struck team goes down, the other tears loose and bolts; the limber stays where it was.
-function breakTeam(v,t,N){if(!t||t.flee||t.gone)return;const f=[t.fx,t.fy],h=teamAt(t,f,PAIR,-5);piece3(v,'horse',h.x,h.y,N,{fx:t.fx,fy:t.fy,colour:t.colours[0],v:Math.random()<.5?1:0});bloodSplat(v,h.x,h.y,4);
-  if(!t.wagon)piece3(v,'limber',t.x,t.y,N,{fx:t.fx,fy:t.fy});const o=teamAt(t,f,PAIR,5);t.x=o.x;t.y=o.y;t.horses=[0,1];t.bare=true;t.flee=true;t.on=false;t.away=(Math.random()-.5)*1.6;SND.panic?.(...SND.at(t.x,t.y))}
+function breakTeam(v,t,N){if(!t||t.flee||t.gone)return;const f=[t.fx,t.fy],h=teamAt(t,f,PAIR,-7);piece3(v,'horse',h.x,h.y,N,{fx:t.fx,fy:t.fy,colour:t.colours[0],v:Math.random()<.5?1:0});bloodSplat(v,h.x,h.y,4);
+  if(!t.wagon)piece3(v,'limber',t.x,t.y,N,{fx:t.fx,fy:t.fy});const o=teamAt(t,f,PAIR,7);t.x=o.x;t.y=o.y;t.horses=[0,1];t.bare=true;t.flee=true;t.on=false;t.away=(Math.random()-.5)*1.6;SND.panic?.(...SND.at(t.x,t.y))}
 function gunWrecked(v,m){const N=NF(m.reg.side?v.o.df:v.o.af),how=m.reg.type==='how';if(typeof M3D==='undefined'||!M3D.start())return false;
   piece3(v,'wreck',m.x,m.y,N,{model:m.reg.type+'wreck',fx:Math.sin((m.dir3||0)*Math.PI/4),fy:Math.cos((m.dir3||0)*Math.PI/4)});throwWheels(v,m.x,m.y,N,1);blast(v,m.x,m.y,how?1.2:1);paintCrater(v.g,m.x,m.y,how?12:10,false,true);
   if(!m.reg.gar){const all=gunTeams(v);breakTeam(v,all.find(t=>t.g===m),N);if(!m.reg.men.some(g=>g.crew&&g.alive)&&Math.random()<.6)blowWagon(v,all.find(t=>t.wagon&&t.r===m.reg))}
@@ -1355,7 +1355,7 @@ function drawPiece(c,p,px,py,s){const k=p.kind;
   else if(k==='limber')M3D.piece(c,'limber','roll',p,0,p.N,px,py,s);
   else if(p.l<p.roll)M3D.piece(c,'loosewheel','spin',p,Math.floor(p.dist*2.2),p.N,px,py,s);else M3D.piece(c,'loosewheel','topple',p,Math.min(5,Math.floor((p.l-p.roll)/.6*6)),p.N,px,py,s)}
 function listTeams(v,list){const put=(x,y,o)=>{const q=P(x,y);list.push([q[1],null,o,null,null,q[0],q[2]])};
-  for(const t of v.teams||[]){if(t.gone)continue;const f=[t.fx,t.fy];if(!t.bare)put(t.x,t.y,{team:t,part:'cart'});for(let i=0;i<2;i++)if(t.horses[i]){const p=t.bare?t:teamAt(t,f,t.wagon?PAIR+7:PAIR,i?5:-5);put(p.x,p.y,{team:t,part:i})}}
+  for(const t of v.teams||[]){if(t.gone)continue;const f=[t.fx,t.fy];if(!t.bare)put(t.x,t.y,{team:t,part:'cart'});for(let i=0;i<2;i++)if(t.horses[i]){const p=t.bare?t:teamAt(t,f,t.wagon?PAIR+7:PAIR,i?7:-7);put(p.x,p.y,{team:t,part:i})}}
   for(const p of v.pieces||[])put(p.x,p.y,{piece:p})}
 function addShake(v,a){if(!v.calm)v.shake=Math.min(4.5,(v.shake||0)+a)}
 const SMOKE_VEIL=1.9;
@@ -1420,7 +1420,7 @@ function body(v,m,source){
   const a=Number.isFinite(angle)?angle:0,travel=blast?16+Math.random()*16:2+Math.random()*2;
   const d={x:m.x+Math.cos(a)*travel,y:m.y+Math.sin(a)*travel*.65,kind:isHorse(t)||t==='gen'?'horse':'foot',scale:m.reg.displayScale||1,idx,hus:t==='hus',flip:Math.cos(a)<0,rot:(Math.random()-.5)*.18,flag:m.role==='flag'?N:null,col:t==='mil'?'#6d5238':N.coat,blood:blast?1.35:1,age:0,m3:typeof M3D!=='undefined'?M3D.remember(m,m.reg,N):null};
   // From the wall a man drops over the parapet, or back into the yard, or he stays lying on the walkway.
-  const up=isGun(t)?0:rampart(v.B,m.reg,m),n=m.post?[m.post.nx,m.post.ny]:[0,1],how=Math.random(),rests=up>4&&source?.kind!=='wall'&&how<.22,out=how<.74||source?.kind==='wall';
+  const up=isGun(t)?0:rampart(v.B,m.reg,m),n=m.post?[m.post.nx,m.post.ny]:[0,1],how=Math.random(),rests=up>4&&source?.kind!=='wall'&&how<.14,out=how<.78||source?.kind==='wall';
   if(up>4&&!rests){const depth=m.post?Math.hypot(m.x-m.post.x,m.y-m.post.y):0,go=out?depth+13+Math.random()*9:-(15-depth*.5)-Math.random()*8;d.x=m.x+n[0]*go+(Math.random()-.5)*5;d.y=m.y+n[1]*go+Math.random()*3}
   if(rests){d.x=m.x;d.y=m.y;d.up=up;d.seg=m.post?.i;v.dead.push(d)}else
   // Reserve a resting position now, but reveal the body only after the fall.
@@ -2252,7 +2252,7 @@ function lineAdvance(v){
   if(!sel.length)B.orders[v.ps].foot='advance';v.moveMode=v.wallAimMode=false;v.trainedOrder=true;
   for(const r of foot){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=sel.length?'advance':null;r.goal=r.forced=r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0}
   if(!stop)spreadLine(B,foot);for(const r of foot)orderFormation(r,stop?'auto':'line');
-  B.fx.banner(stop?'Forward in column: faster, but no fire on the way':'Forward in line: slower, with every musket ready');SND.command();
+  B.fx.banner(stop?'Forward in column: faster, but no fire on the way':'Forward in line: slower, with every musket ready');SND.command(true);
 }
 function armyOrder(v,kind){
   const B=v.B,sel=selOf(v),units=sel.length?sel:B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken);
@@ -2262,7 +2262,7 @@ function armyOrder(v,kind){
   for(const r of units){const o=plan[grp(r.type)];leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=sel.length?o:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0;
     if(o==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}else if(isFoot(r.type)&&r.formOrder)orderFormation(r,'auto');if(o==='charge'&&isFoot(r.type))changeFormation(r,'line')}
   if(plan.foot==='advance')v.trainedOrder=true;
-  B.fx.banner({attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command();if(kind==='charge'){SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
+  B.fx.banner({attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command(true);if(kind==='charge'){SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
 }
 function renderBattleUI(v){
   const focused=document.activeElement,focusData=focused?.closest?.('#bctl,#bquick,#bbar')?{...focused.dataset}:null;

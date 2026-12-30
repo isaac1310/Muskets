@@ -44,6 +44,36 @@ function throat(d,voices,f0,vowels,rough){
     let y=0;for(let b=0;b<banks.length;b++){const g=vowels[b].at(t/dur);for(const q of banks[b]){const o=q.p(x);y+=o*q.g*g}}
     d[i]=y}
 }
+// ---- the men answer an order in their own language ----
+// Speech made from its parts: a buzzing throat and breath, shaped by five moving resonances of the mouth, with hisses and bursts of air for the consonants.
+// Each sound: resonances 1 to 3, voice, breath, then for hisses their pitch, width and strength.
+const SPEECH={a:[800,1250,2550,1,.03],A:[660,1020,2450,1,.03],E:[610,1800,2550,1,.03],e:[430,2050,2700,1,.03],i:[310,2250,3000,.9,.03],o:[450,820,2450,1,.03],O:[620,980,2450,1,.03],u:[340,820,2300,.9,.03],'@':[540,1380,2450,.95,.03],V:[700,1550,2450,1,.03],
+  j:[290,2200,2950,.7,.03],w:[330,720,2250,.7,.03],l:[370,1250,2650,.62,.02],r:[480,1350,2150,.8,.04],R:[520,1150,2250,.5,.35],m:[270,1050,2250,.42,0],n:[280,1600,2550,.42,0],N:[280,2050,2800,.42,0],
+  v:[330,1150,2350,.5,.02,3000,1,.07],Z:[320,1750,2400,.45,.02,2700,2,.42],s:[320,1700,2600,0,0,5600,2.2,.95],S:[320,1800,2500,0,0,3100,2.2,.95],f:[340,1150,2300,0,.05,4600,.8,.3],h:[650,1400,2500,.05,.9],
+  t:[320,1750,2650,0,0],k:[320,1700,2300,0,0],b:[260,900,2200,.12,0],_:[500,1400,2500,0,0]},AIR={t:[4300,1],k:[1900,1.1],b:[900,.5]};
+// The answer, sound by sound with its length in hundredths of a second, and the rise and fall of the shout.
+const ANSWERS={Prussia:['j7 a11 v5 o36 l12',.24],Britain:['j6 E14 s7 _4 s7 @34 _2',.55],France:['w5 i12 _3 m6 O9 Z7 e9 n5 e9 R7 a30 l10',.66],Austria:['t4 s7 u10 b5 @6 f9 e34 l12',.45],Russia:['t4 a12 k7 t4 O25 S8 n6 @17',.32],Sweden:['j7 A22 _5 h7 V24 r12',.62],Spain:['s9 i16 _3 s8 e10 N8 o30 r10',.6],Poland:['t4 a12 k5 _2 j6 E25 s10 t7',.34]};
+const answerLength=k=>ANSWERS[k][0].split(' ').reduce((s,x)=>s+x.slice(1)/100,.22);
+function answerVoice(d,nation,men){
+  const [line,peak]=ANSWERS[nation],pace=.95+Math.random()*.1;let at=.02;const parts=line.split(' ').map(x=>{const p={k:x[0],at,to:at+=x.slice(1)/100*pace};return p}),end=at,mouths=Math.min(3,men);
+  for(let q=0;q<mouths;q++){const size=(mouths===1?1:[.95,1.03,1.1][q])*(.98+Math.random()*.04),late=q?.012+Math.random()*.04:0,men1=Math.ceil((men-q)/mouths),
+      throats=Array.from({length:men1},()=>({f:128+Math.random()*52,ph:Math.random(),w:Math.random()*6,j:0,on:Math.random()*.025})),F=[500,1400,2500,3500,4400],to=F.slice(),B=[95,120,170,260,330],co=F.map(()=>[0,0,0]),y1=F.map(()=>0),y2=F.map(()=>0);
+    let i0=0,V=0,H=0,N=0,vo=0,br=0,ns=0,air=null,hiss=null,edge=null,p=null,burst=0,puff=null,low=0;
+    for(let i=0;i<d.length;i++){const t=i/SOUND_RATE-late;if(t<0)continue;
+      if(i%32===0){while(i0<parts.length&&t>=parts[i0].to)i0++;const n=parts[i0];
+        if(n!==p){if(p&&AIR[p.k]){burst=1;puff=bandpass(AIR[p.k][0]*size,1.1)}p=n;
+          if(n){const s=SPEECH[n.k];for(let j=0;j<3;j++)to[j]=s[j]*size*(j||s[3]<.9?1:1.08);to[3]=3500*size;to[4]=4400*size;V=s[3];H=s[4];N=s[7]||0;if(N){hiss=bandpass(s[5],s[6]);edge=bandpass(s[5]*1.12,s[6]*.6)}}else V=H=N=0}
+        for(let j=0;j<5;j++){F[j]+=(to[j]-F[j])*.075;const e=Math.exp(-Math.PI*B[j]*(p&&'mnN'.includes(p.k)?1.8:1)/SOUND_RATE);co[j][2]=-e*e;co[j][1]=2*e*Math.cos(2*Math.PI*F[j]/SOUND_RATE);co[j][0]=1-co[j][1]-co[j][2]}
+        for(const m of throats)m.j=(Math.random()-.5)*.03}
+      if(t>end+.18)break;
+      const u=t/end,lift=1+.62*Math.exp(-Math.pow((u-peak)/(u<peak?.22:.4),2))-.18*Math.max(0,u-.85)*4,roll=p&&p.k==='r'?.45+.55*Math.sin(t*165):1;
+      vo+=(V*roll-vo)*.0045;br+=(H-br)*.0045;ns+=(N-ns)*.004;const n=white();let x=0;
+      for(const m of throats){if(t<m.on)continue;m.ph+=m.f*lift*(1+m.j+.01*Math.sin(t*36+m.w))/SOUND_RATE;if(m.ph>=1)m.ph-=1;const g=m.ph/.62;x+=g<1?(2*g-3*g*g)*vo:0;}
+      x+=n*br*.22;low+=.6*(x-low);x=x*.75+(x-low)*1.1;
+      for(let j=0;j<5;j++){const c=co[j],y=c[0]*x+c[1]*y1[j]+c[2]*y2[j];y2[j]=y1[j];y1[j]=y;x=y}
+      let o=Math.tanh(x*.8)*(.8+.5*Math.exp(-Math.pow((u-peak)*2.4,2)));if(ns>.001&&hiss)o+=edge(hiss(n))*ns*.95;if(burst>.01){o+=puff(n)*burst*1.1;burst*=.9975}
+      d[i]+=o/Math.sqrt(mouths)*(t>end?Math.max(0,1-(t-end)/.12):1)}}
+}
 function drumVoice(d,hard){const f=(158+Math.random()*9)*(hard>.8?1:.97),modes=[[1,1,17],[1.59,.62,23],[2.14,.44,29],[2.3,.36,31],[2.92,.24,38],[3.6,.17,46]].map(([m,g,k])=>({m:m*(.99+Math.random()*.02),g:g*(.8+Math.random()*.4),k,ph:0})),wire=bandpass(2100+Math.random()*400,.55),wood=bandpass(520,2.2);let hp=0;
   for(let i=0;i<d.length;i++){const t=i/SOUND_RATE,n=white(),up=1+.22*hard*Math.exp(-t*60);let x=0;for(const q of modes){q.ph+=2*Math.PI*f*q.m*up/SOUND_RATE;x+=Math.sin(q.ph)*q.g*Math.exp(-t*q.k)}hp+=.42*(n-hp);
     const rattle=(1-Math.exp(-t*420))*(Math.exp(-t*(hard>.8?19:27))+.12*Math.exp(-t*8))*(.62+.38*Math.sin(modes[0].ph*2));
@@ -275,6 +305,10 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     s.buffer=b;s.playbackRate.value=Math.pow(2,(n-root)/12)*(1+(Math.random()-.5)*.0016);const v=g*(inst==='strings'?.95:plucked?1.5:1)*this.loud*(.94+Math.random()*.12);
     e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+at);e.gain.setValueAtTime(v*(sus?.92:1),t+Math.max(at,hold-.02));e.gain.linearRampToValueAtTime(0,t+hold+rel);
     s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
+  // The army on the field learns its answer when the battle opens: a few men for one unit, a whole company for all of them.
+  tongue(v){const n=v?.o&&typeof NF==='function'?NF(v.ps?v.o.df:v.o.af).name:'';return ANSWERS[n]?n:''},
+  learn(nation){const c=this.ctx;if(!c||!ANSWERS[nation]||this.bank['few'+nation]||typeof setTimeout!=='function')return;const jobs=[3,3,3,9,9].map(n=>[(n>3?'all':'few')+nation,n]);for(const [k]of jobs)this.bank[k]=[];
+    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice([1,answerLength(nation),x=>answerVoice(x,nation,j[1])]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);this.bank[j[0]].push(b)}catch(e){return}setTimeout(next,12)};next()},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
@@ -304,7 +338,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     const state={paused,marching:false,rally:false,charge:false};
     if(!paused)for(const r of v.B.regs){if(!r.n||r.broken)continue;if(drumming(v.B,r))state.rally=true;if((r.moving||r.forming)&&r.men.some(m=>m.alive&&m.role==='drum'))state[r.bayonet&&r.moving?'charge':'marching']=true}
     if(this.ctx&&this.battleState.paused!==paused)this.drumBus.gain.setTargetAtTime(paused?0:1,this.ctx.currentTime,.025);
-    this.battleState=state;
+    this.battleState=state;if(v)this.learn(this.tongue(v));
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
     if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n*(r.mode==='charge'?1+(r.rush||0):1);else if(r.type==='inf'||r.type==='mil')foot+=r.n}
     this.loop('wind',!v||v.closed||v.B.done?0:.05);this.loop('tramp',foot?Math.min(.5,.16+foot/620):0);this.loop('gallop',horse?Math.min(.6,.18+horse/90):0);
@@ -375,7 +409,9 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     for(let i=0;i<4;i++){this.noise(t+i*.075,.065,'lowpass',220+i*35,.11,.7);this.tone(t+i*.075,95+i*8,.06,'triangle',.07,45)}},
   neigh(){if(!this.ok('neigh',7000))return;if(this.play('whinny',{gain:.2,near:.7,pan:Math.random()*1.4-.7}))return;const t=this.ctx.currentTime;this.tone(t,420,.34,'sawtooth',.025,760);this.tone(t+.3,760,.55,'sawtooth',.022,340)},
   wounded(pan=0){if(!this.ok('wounded',1100))return;if(this.play('cry',{gain:.13,near:.65,pan}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
-  command(){if(!this.ok('command',900))return;if(this.play('order',{gain:.34,near:1,vary:.05,echo:.2}))return;const t=this.ctx.currentTime;
+  command(all){if(!this.ok('command',900))return;const nation=typeof BV==='undefined'?'':this.tongue(BV);
+    if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,must:true});return}}
+    if(this.play('order',{gain:.34,near:1,vary:.05,echo:.2}))return;const t=this.ctx.currentTime;
     this.tone(t,185,.13,'sawtooth',.035,155);this.tone(t+.19,220,.16,'sawtooth',.028,176)},
   whistle(){if(!this.ok('whistle',350))return;const t=this.ctx.currentTime;
     this.tone(t,1250,.55,'sine',.04,290);this.noise(t,.5,'bandpass',1100,.035,7)},
