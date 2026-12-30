@@ -647,3 +647,7 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Horses:** 19.5 between files and 25 between ranks (were 15 and 18). Only very large bodies keep the old spacing, so that they fit on the field.
 - **Gun teams:** in the open the guns stand 38 apart (were 26 to 30), so each has room for its own horses and limber. Cannon and howitzers stand side by side while they fit, not one behind the other, and each battery keeps its wagon on its outer side.
 - **Answers to an order** (`ANSWERS`, `answerVoice`): soldiers shout back in their own language: Jawohl, Yes sir, Oui mon général, Zu Befehl, Tak tochno, Ja herr, Sí señor, Tak jest. The speech is computed on the device from a throat, breath and five resonances, with no recordings. A few men answer for one unit, a company when the whole army gets an order. Only the player's own language is made, when the battle opens.
+
+## Version 1.18.1: flags on the walls
+
+- **Flags** (`wallFlags`, `drawWallFlag`): every tower and a row of poles along the walls fly the flag of the crown that holds the place, and long cloths in its colours with a crown hang down the front of a city wall. A flag goes down with its wall section, and a place that is taken flies the winner's flag.

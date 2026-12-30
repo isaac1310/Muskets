@@ -1908,9 +1908,23 @@ function wallParts(v){
   if(kind==='capital'){for(const [x,y]of[[40,30],[360,30],[40,210],[360,210]])tower(x,y,14,62,true);tower(181,210,10,56,true,true);tower(219,210,10,56,true);out.push([P(200,210)[1]+.4,null,{gate:{x:200,y:210,w:18,h:33}}])}
   else if(kind==='fort'){tower(200,44,9,56,true,true);out.push([P(200,229)[1]+.4,null,{gate:{x:200,y:229,w:17,h:29}}])}
   else for(const [x,y,f]of[[180,220,0],[220,220,0],[200,30,1]])tower(x,y,7.5,43,false,!!f);
+  for(const f of wallFlags(kind)){const q=P(f.x,f.y);out.push([q[1]+(f.cloth?.1:.2),null,{wallFlag:f}])}
   if(kind==='palisade')out.push([P(200,221)[1]+.4,null,{gate:{x:200,y:221,w:18,h:25}}]);
   return out;
 }
+// Poles along the wall fly the colours of the crown that holds it; long cloths hang down the front of a city wall.
+function wallFlags(kind){
+  const cache=wallFlags.cache||(wallFlags.cache={});if(cache[kind])return cache[kind];const out=[],pole=(x,y)=>out.push({x,y}),[cx,cy]=wallCentre(kind);
+  if(kind==='capital'){for(const x of[72,126,274,328])pole(x,209);for(const x of[104,168,232,296])pole(x,31);for(const x of[41,359])for(const y of[80,130,175])pole(x,y);for(const x of[99,150,250,301])out.push({x,y:210,cloth:true})}
+  else for(let i=0;i<10;i++){const a=Math.PI/2+(i+(kind==='fort'?0:.5))*Math.PI/5,q=kind==='fort'?105:95;if(kind==='fort'&&!i)continue;pole(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}
+  return cache[kind]=out}
+function drawWallFlag(c,B,f,N,time){
+  if(B.seg[segOf(B,f.x,f.y)]<=0)return;const [x,y,s]=P(f.x,f.y),H=WALL_H[B.fortKind]*s;
+  if(!f.cloth){c.save();c.translate(x-3.4*s,y-H-5*s);c.scale(1.8*s,1.8*s);drawBattleFlag(c,N,false,time,f.x*3+f.y,.35);c.restore();return}
+  const w=5.4*s*PHX,t=y-H*.97,h=H*.66,sway=Math.sin(time*1.5+f.x)*.9*s,cut=(k,d)=>{c.beginPath();c.moveTo(x-w*k,t);c.lineTo(x+w*k,t);c.quadraticCurveTo(x+w*k+sway*.3,t+h*.5,x+w*k+sway,t+h-d);c.lineTo(x+sway,t+h+w*.75-d);c.lineTo(x-w*k+sway,t+h-d);c.quadraticCurveTo(x-w*k+sway*.3,t+h*.5,x-w*k,t);c.closePath();c.fill()};
+  c.fillStyle='rgba(20,16,10,.3)';c.fillRect(x-w+1.6*s,t+1.5*s,w*2,h);c.fillStyle='#d6b45a';cut(1,0);c.fillStyle=N.col;cut(.84,1.1*s);c.fillStyle=N.col2;cut(.3,2*s);
+  c.fillStyle='#ecd07a';const q=w*.5,o=t+h*.36;c.beginPath();c.moveTo(x-q,o+q*.55);c.lineTo(x-q*1.1,o-q*.5);c.lineTo(x-q*.5,o);c.lineTo(x,o-q*.85);c.lineTo(x+q*.5,o);c.lineTo(x+q*1.1,o-q*.5);c.lineTo(x+q,o+q*.55);c.closePath();c.fill();
+  c.strokeStyle='#4c3625';c.lineWidth=1*s;c.beginPath();c.moveTo(x-w*1.2,t);c.lineTo(x+w*1.2,t);c.stroke()}
 const shade=(rgb,f)=>`rgb(${rgb.map(c=>clamp(Math.round(c*f),0,255)).join(',')})`;
 const quad=(c,...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath()};
 function drawWall(c,B,it,v){
@@ -1986,7 +2000,7 @@ function drawTower(c,B,t,N,time){
   let top=y-h;
   if(t.roof&&!down){const rh=R*1.75,rg=c.createLinearGradient(x-R,0,x+R,0);rg.addColorStop(0,'#5d6a74');rg.addColorStop(.35,'#7f8e98');rg.addColorStop(1,'#2b343b');c.fillStyle=rg;c.beginPath();c.moveTo(x-R*1.2,top);c.lineTo(x,top-rh);c.lineTo(x+R*1.2,top);c.ellipse(x,top,R*1.2,e*1.2,0,0,Math.PI);c.closePath();c.fill();top-=rh}
   else{c.fillStyle=shade(rgb,.95);for(let i=0;i<5;i++){const a=Math.PI*(.1+i*.2);c.fillRect(x+Math.cos(a)*R-R*.13,top+Math.sin(a)*e-R*.42,R*.26,R*.42)}}
-  if(t.flag&&!down){c.save();c.translate(x-2*s,top+1);c.scale(1.7*s,1.7*s);drawBattleFlag(c,N,false,time,t.x,.5);c.restore()}
+  if(!down){const k=t.flag?2.7:2.2;c.save();c.translate(x-2*k*s,top+1);c.scale(k*s,k*s);drawBattleFlag(c,N,false,time,t.x,.5);c.restore()}
 }
 function drawGate(c,B,g){
   if(B.seg[segOf(B,g.x-1,g.y)]<=0||B.seg[segOf(B,g.x+1,g.y)]<=0)return;const [x,y,s]=P(g.x,g.y),w=g.w*s*PHX,h=g.h*s;
@@ -2021,7 +2035,8 @@ function drawMeadow(c,v,L,Tp,vw,vh,alpha){
 }
 function P2(y){const u=(FH-y)/FH;return[FH*(1-(1+PK)*u/(1+PK*u)),1/(1+PK*u)]}
 function drawBattle(v){
-  const c=bctx,B=v.B,k=v.s*Math.min(2,devicePixelRatio||1),o=v.o,NA=NF(o.af),ND=NF(o.df);
+  const c=bctx,B=v.B,k=v.s*Math.min(2,devicePixelRatio||1),o=v.o,NA=NF(o.af),ND=NF(o.df),holder=B.done&&B.loser===1?NA:ND; // a taken place changes its flags
+ 
   const list=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   // The follow camera frames the fighting: both front lines and what stands close behind them.
   let f0=1e9,f1=-1e9;for(const r of B.regs)if(r.n&&!r.broken&&r.type!=='gen'){if(r.side)f1=Math.max(f1,r.y);else f0=Math.min(f0,r.y)}
@@ -2080,7 +2095,7 @@ function drawBattle(v){
       c.drawImage(im,px-w*.5,py-ht*.96,w,ht)}continue}
     if(r&&(r.team||r.piece)){if(px<cl-20||px>cr+20||py<ct-20||py>cb+20)continue;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);c.globalAlpha=1;r.team?drawTeam(c,r.team,px,py,s,r.part):drawPiece(c,r.piece,px,py,s);continue}
     if(r?.wallFire){c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawWallFire(c,v,r.wallFire);continue}
-    if(r&&(r.wall||r.tower||r.gate)){c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(r.wall)drawWall(c,B,r,v);else if(r.tower)drawTower(c,B,r.tower,ND,B.t);else drawGate(c,B,r.gate);continue}
+    if(r&&(r.wall||r.tower||r.gate||r.wallFlag)){c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(r.wall)drawWall(c,B,r,v);else if(r.tower)drawTower(c,B,r.tower,holder,B.t);else if(r.wallFlag)drawWallFlag(c,B,r.wallFlag,holder,B.t);else drawGate(c,B,r.gate);continue}
     c.globalAlpha=!operational(m)?.35:1;drawMan(c,m,r,N,dir,B.t,px,py,figureScale(r,m)*s)}
   c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
   for(const r of selOf(v).length===1?selOf(v):[]){const q=P(r.x,r.y),w=66,h=19,x=q[0]-w/2,y=q[1]-35;
