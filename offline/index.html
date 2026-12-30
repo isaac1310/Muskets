@@ -388,7 +388,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.16.1 \u00b7 b49525a \u00b7 2026-12-30";
+const GAME_VERSION="1.16.1 \u00b7 6d864c3 \u00b7 2026-12-30";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -4542,17 +4542,19 @@ function drawBattle(v){
   // The follow camera frames the fighting: both front lines and what stands close behind them.
   let f0=1e9,f1=-1e9;for(const r of B.regs)if(r.n&&!r.broken&&r.type!=='gen'){if(r.side)f1=Math.max(f1,r.y);else f0=Math.min(f0,r.y)}
   const contact=f0<1e9&&f1>-1e9?(f0+f1)/2:null,reach=contact==null?0:Math.max(150,Math.abs(f0-f1)/2+75);
-  for(const r of B.regs){if(!r.n)continue;const N=r.side?ND:NA,dir=r.side?1:-1;
+  for(const r of B.regs){if(!r.n)continue;const N=r.side?ND:NA,dir=r.side?1:-1,tall=isHorse(r.type)||r.type==='gen'?28:22,home=B.fortKind&&r.side===1&&!r.broken;
     for(const m of r.men)if(m.alive){const alpha=v.paused||B.done?1:clamp((v.acc||0)*30,0,1),q=P((m.px??m.x)+(m.x-(m.px??m.x))*alpha,(m.py??m.y)+(m.y-(m.py??m.y))*alpha);const up=B.fortKind&&r.side===1?rampart(B,r,m)*q[2]:0;list.push([q[1]-up,m,r,N,dir,q[0],q[2]*(r.displayScale||1),q[1]+(up?17*q[2]:0)]);
-      if(!r.broken&&(contact==null||Math.abs(m.y-contact)<reach)){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]}}}
+      // whole men, heads included; whoever stands in or behind a fort counts too
+      if(!r.broken&&(contact==null||Math.abs(m.y-contact)<reach||home&&m.y<contact&&m.y>-10)){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]-up-tall*q[2]<y0)y0=q[1]-up-tall*q[2];if(q[1]>y1)y1=q[1]}}}
   if(x0>x1){x0=0;x1=FW;y0=0;y1=FH}
-  const zmin=1,zt=clamp(Math.min((v.viewW||FW)/Math.max(150,x1-x0+34),FH/Math.max(200,y1-y0+90)),zmin,3),cam=v.cam||(v.cam={z:zt,x:(x0+x1)/2,y:(y0+y1)/2});
+  // the buttons cover a strip at the top: nobody is framed beneath them
+  const bar=50/v.s,zmin=1,zt=clamp(Math.min((v.viewW||FW)/Math.max(150,x1-x0+34),(FH-bar)/Math.max(200,y1-y0+30)),zmin,3),cam=v.cam||(v.cam={z:zt,x:(x0+x1)/2,y:(y0+y1)/2});
   if(v.manual)v.manual.z=Math.max(v.manual.z,zmin);
   const cdt=v.frameDt||1/60,ease=rate=>1-Math.exp(-cdt*rate);
   if(v.manual){const e=ease(22);cam.z+=(v.manual.z-cam.z)*e;cam.x+=(v.manual.x-cam.x)*e;cam.y+=(v.manual.y-cam.y)*e}
-  else{const e=ease(2.6);cam.z+=(zt-cam.z)*e;cam.x+=((x0+x1)/2-cam.x)*e;cam.y+=((y0+y1)/2-14-cam.y)*e}
-  const vw=(v.viewW||FW)/cam.z,vh=FH/cam.z,L=vw>=FW?(FW-vw)/2:clamp(cam.x-vw/2,0,FW-vw),Tp=clamp(cam.y-vh/2,v.fortCam?-100:0,FH-vh);v.view={L,Tp,z:cam.z};const jx=v.shake>.05?Math.sin(performance.now()*.09)*v.shake/cam.z:0,jy=v.shake>.05?Math.cos(performance.now()*.073)*v.shake/cam.z:0;
-  if(v.manual){v.manual.x=vw>=FW?FW/2:clamp(v.manual.x,vw/2,FW-vw/2);v.manual.y=clamp(v.manual.y,vh/2-(v.fortCam?100:0),FH-vh/2)}
+  else{const e=ease(2.6);cam.z+=(zt-cam.z)*e;cam.x+=((x0+x1)/2-cam.x)*e;cam.y+=((y0+y1+8)/2-bar/cam.z/2-cam.y)*e}
+  const vw=(v.viewW||FW)/cam.z,vh=FH/cam.z,L=vw>=FW?(FW-vw)/2:clamp(cam.x-vw/2,0,FW-vw),sky=-Math.max(v.fortCam?100:0,34+bar/cam.z),Tp=clamp(cam.y-vh/2,sky,FH-vh);v.view={L,Tp,z:cam.z};const jx=v.shake>.05?Math.sin(performance.now()*.09)*v.shake/cam.z:0,jy=v.shake>.05?Math.cos(performance.now()*.073)*v.shake/cam.z:0;
+  if(v.manual){v.manual.x=vw>=FW?FW/2:clamp(v.manual.x,vw/2,FW-vw/2);v.manual.y=clamp(v.manual.y,vh/2+sky,FH-vh/2)}
   c.setTransform(1,0,0,1,0,0);c.fillStyle=o.terrain==='forest'?'#6a7b45':o.terrain==='hills'?'#86814f':'#7c8a4c';c.fillRect(0,0,bcv.width,bcv.height);
   if(BATTLE_PAINTING&&BATTLE_PAINTING.complete&&BATTLE_PAINTING.naturalWidth){c.globalAlpha=o.terrain==='forest'?.84:.91;c.drawImage(BATTLE_PAINTING,0,0,bcv.width,bcv.height);c.globalAlpha=1;
     c.fillStyle=o.terrain==='forest'?'rgba(32,62,26,.28)':o.terrain==='hills'?'rgba(113,91,48,.18)':'rgba(71,91,39,.12)';c.fillRect(0,0,bcv.width,bcv.height)}
@@ -4560,7 +4562,7 @@ function drawBattle(v){
   if(o.terrain==='hills'){if(!v.projectedGround||(v.terrainDirty&&performance.now()-(v.groundProjectedAt||0)>250)){projectHillGround(v,v.gk);v.groundProjectedAt=performance.now()}c.drawImage(v.projectedGround,0,0,FW,FH)}
   else{const gk=v.gk,st=cam.z>3.5?1:5,g0=st===1?Math.max(0,Math.floor(UP(0,Tp-4).y)):0,g1=st===1?Math.min(FH,Math.ceil(UP(0,Tp+vh+4).y)):FH;for(let y=g0;y<g1;y+=st){const a=P(0,y),b=P(0,y+st),s=(a[2]+b[2])/2,w=FW*s*PHX;c.globalAlpha=Tp<0?Math.min(1,(y+2)/18):1;c.drawImage(v.ground,0,y*gk,FW*gk,st*gk,FW/2-w/2,a[1],w,b[1]-a[1]+(st===1?.25:.7))}}c.globalAlpha=1;
   drawRiverMotion(c,v);if(cam.z>3.5)drawMeadow(c,v,L,Tp,vw,vh,Math.min(1,(cam.z-3.5)/1.5));
-  const hzTop=v.fortCam?-100:0,hz=c.createLinearGradient(0,hzTop,0,FH*.28);hz.addColorStop(0,'rgba(190,200,190,.42)');hz.addColorStop(1,'rgba(190,200,190,0)');c.fillStyle=hz;c.fillRect(L-5,hzTop-5,vw+10,FH*.28-hzTop+5);
+  const hzTop=Math.min(0,Tp),hz=c.createLinearGradient(0,hzTop,0,FH*.28);hz.addColorStop(0,'rgba(190,200,190,.42)');hz.addColorStop(1,'rgba(190,200,190,0)');c.fillStyle=hz;c.fillRect(L-5,hzTop-5,vw+10,FH*.28-hzTop+5);
   if(B.fortKind&&B.seg)for(const w of wallParts(v))list.push(w);
   for(const t of v.trees||[]){const q=P(t.x,t.y);list.push([q[1],null,{tree:t},null,null,q[0],q[2]])}
   for(const h of v.houses||[]){const q=P(h.x+h.w*.5,h.y+h.h);list.push([q[1],null,{house:h},null,null,q[0],q[2]])}
