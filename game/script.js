@@ -1792,7 +1792,8 @@ function drawRiverMotion(c,v){
     const q=P(m.x,m.y),w=(2+(t*3+i)%3)*q[2];c.strokeStyle='rgba(229,238,220,.3)';c.beginPath();c.ellipse(q[0],q[1],w,w*.3,0,0,Math.PI);c.stroke()}
   c.restore();
 }
-const WALL_H={fort:26,palisade:21,capital:31};
+// Heights beside a man of about 19: walls twice his height, a parapet up to his chest and merlons he can duck behind.
+const WALL_H={fort:36,palisade:31,capital:42},SILL=8.5,MERLON=6.5;
 const wallCentre=k=>k==='palisade'?[200,125]:[200,120];
 // Precompute the plan of each fortification once; projection and damage are read live.
 function wallPlan(kind){
@@ -1801,25 +1802,27 @@ function wallPlan(kind){
   if(kind==='fort')for(let k=0;k<=40;k++){const a=Math.PI/2+k/40*Math.PI*2,kk=k/4,f=kk-Math.floor(kk),rr=80+29*Math.abs(1-2*f);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}
   else if(kind==='palisade')for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;pts.push([cx+Math.cos(a)*96,cy+Math.sin(a)*96])}
   else for(const [a,b,n]of[[[40,30],[360,30],16],[[360,30],[360,210],9],[[360,210],[40,210],16],[[40,210],[40,30],9]])for(let j=0;j<n+(a[0]===40&&a[1]===210?1:0);j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
-  const inner=([x,y])=>kind==='capital'?[clamp(x,50,350),clamp(y,40,y>209?192:200)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.86,cy+(y-cy)*.86];
+  const inner=([x,y])=>kind==='capital'?[clamp(x,54,346),clamp(y,44,y>209?192:197)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.86,cy+(y-cy)*.86];
   for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=a[0]-b[0];const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
     segs.push({a,b,ia:inner(a),ib:inner(b),mx,my,nx,ny,front:ny>.05,len:L,k})}
   return cache[kind]=segs;
 }
 function wallParts(v){
   const B=v.B,kind=B.fortKind,H=WALL_H[kind],out=[];
-  for(const w of wallPlan(kind)){const a=P(...w.a),b=P(...w.b),ia=P(...w.ia),ib=P(...w.ib);out.push([Math.max(a[1],b[1],ia[1],ib[1])-.5,null,{wall:w,a,b,ia,ib,H,broken:B.seg[segOf(B,w.mx,w.my)]<=0}])}
+  for(const w of wallPlan(kind)){const a=P(...w.a),b=P(...w.b),ia=P(...w.ia),ib=P(...w.ib);const it={wall:w,a,b,ia,ib,H,seg:segOf(B,w.mx,w.my),broken:B.seg[segOf(B,w.mx,w.my)]<=0};out.push([Math.max(a[1],b[1],ia[1],ib[1])-.5,null,it]);
+    // On the side that faces the viewer the parapet is drawn after the men, so it hides them to the chest.
+    if(w.front&&!it.broken)out.push([Math.max(a[1],b[1])-.5,null,{...it,parapet:true},null,null,0,1,Math.max(a[1],b[1])+19*Math.max(a[2],b[2])])}
   const tower=(x,y,rad,h,roof,flag)=>{const q=P(x,y);out.push([q[1]+rad*q[2]*.4,null,{tower:{x,y,rad,h,roof,flag,q}}])};
-  if(kind==='capital'){for(const [x,y]of[[40,30],[360,30],[40,210],[360,210]])tower(x,y,13,46,true);tower(182,210,9,40,true,true);tower(218,210,9,40,true);out.push([P(200,210)[1]+.4,null,{gate:{x:200,y:210,w:14,h:23}}])}
-  else if(kind==='fort'){tower(200,44,7,40,true,true);out.push([P(200,229)[1]+.4,null,{gate:{x:200,y:229,w:13,h:20}}])}
-  else for(const [x,y,f]of[[180,220,0],[220,220,0],[200,30,1]])tower(x,y,6,30,false,!!f);
-  if(kind==='palisade')out.push([P(200,221)[1]+.4,null,{gate:{x:200,y:221,w:14,h:17}}]);
+  if(kind==='capital'){for(const [x,y]of[[40,30],[360,30],[40,210],[360,210]])tower(x,y,14,62,true);tower(181,210,10,56,true,true);tower(219,210,10,56,true);out.push([P(200,210)[1]+.4,null,{gate:{x:200,y:210,w:18,h:33}}])}
+  else if(kind==='fort'){tower(200,44,9,56,true,true);out.push([P(200,229)[1]+.4,null,{gate:{x:200,y:229,w:17,h:29}}])}
+  else for(const [x,y,f]of[[180,220,0],[220,220,0],[200,30,1]])tower(x,y,7.5,43,false,!!f);
+  if(kind==='palisade')out.push([P(200,221)[1]+.4,null,{gate:{x:200,y:221,w:18,h:25}}]);
   return out;
 }
 const shade=(rgb,f)=>`rgb(${rgb.map(c=>clamp(Math.round(c*f),0,255)).join(',')})`;
 const quad=(c,...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath()};
-function drawWall(c,B,it){
-  const {wall:w,a,b,ia,ib,H,broken}=it,kind=B.fortKind,wood=kind==='palisade',stone=wood?[122,86,50]:kind==='capital'?[176,164,140]:[166,158,138];
+function drawWall(c,B,it,v){
+  const {wall:w,a,b,ia,ib,H,broken,parapet}=it,whole=B.seg[it.seg]/B.segHp,kind=B.fortKind,wood=kind==='palisade',stone=wood?[122,86,50]:kind==='capital'?[176,164,140]:[166,158,138];
   // Sun from the upper left: faces turned left are bright, faces turned right fall into shade.
   const light=.78-w.nx*.2+(w.front?.06:-.1),f0=w.front?a:ia,f1=w.front?b:ib,o0=w.front?ia:a,o1=w.front?ib:b;
   if(broken){
@@ -1828,6 +1831,9 @@ function drawWall(c,B,it){
       c.fillStyle=shade(stone,.62);c.fillRect(x-z,y-z*.5,z*2,z);c.fillStyle=shade(stone,i%2?1.05:.85);quad(c,x-z,y-z*.5,x+z,y-z*.5,x+z*.6,y-z*1.3,x-z*.7,y-z*1.2);c.fill()}
     return;
   }
+  // A struck section shivers for a moment.
+  const since=B.t-(v?.wallHit?.[it.seg]??-9),jolt=since>=0&&since<.22?Math.sin(since*70)*(1-since/.22)*1.5*a[2]:0;if(jolt){c.save();c.translate(jolt*.6,jolt)}
+  if(parapet){drawParapet(c,B,it,light,stone,whole);if(jolt)c.restore();return}
   const h0=H*f0[2],h1=H*f1[2],g0=H*o0[2],g1=H*o1[2],deck=wood?.62:1;
   if(w.front){c.fillStyle='rgba(14,16,8,.3)';quad(c,a[0],a[1]-1,b[0],b[1]-1,b[0]+7*b[2],b[1]+3.5*b[2],a[0]+7*a[2],a[1]+3.5*a[2]);c.fill()}
   // Walkway first, then the face that turns towards the viewer.
@@ -1839,19 +1845,43 @@ function drawWall(c,B,it){
     c.fillStyle='rgba(12,10,6,.22)';quad(c,p[0],p[1],q[0],q[1],q[0],q[1]-hq*.2,p[0],p[1]-hp*.2);c.fill()};
   if(wood){
     const outer0=a,outer1=b,n=Math.max(2,Math.round(w.len/3.6));if(!w.front)paint(ia,ib,H*deck*ia[2],H*deck*ib[2],light*.8);
-    for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,x0=outer0[0]+(outer1[0]-outer0[0])*t0,x1=outer0[0]+(outer1[0]-outer0[0])*t1,y0=outer0[1]+(outer1[1]-outer0[1])*t0,y1=outer0[1]+(outer1[1]-outer0[1])*t1,h=H*(a[2]+b[2])/2*(1+((i*7+w.k*5)%5-2)*.018),tone=light*(.9+((i+w.k)%3)*.09),base=w.front?0:h*deck*.55;
+    for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,x0=outer0[0]+(outer1[0]-outer0[0])*t0,x1=outer0[0]+(outer1[0]-outer0[0])*t1,y0=outer0[1]+(outer1[1]-outer0[1])*t0,y1=outer0[1]+(outer1[1]-outer0[1])*t1,h=H*(a[2]+b[2])/2*postHeight(i,w.k,whole),tone=light*(.9+((i+w.k)%3)*.09)*(.72+.28*whole),base=w.front?0:H*a[2]*deck*.55;
       c.fillStyle=shade(stone,tone);quad(c,x0,y0-base,x1,y1-base,x1,y1-h,(x0+x1)/2,(y0+y1)/2-h-3.4*a[2],x0,y0-h);c.fill();
       c.fillStyle='rgba(255,226,170,.2)';quad(c,x0,y0-base,x0+(x1-x0)*.3,y0-base,x0+(x1-x0)*.3,y0-h-1,x0,y0-h);c.fill();c.fillStyle='rgba(18,10,4,.3)';quad(c,x0+(x1-x0)*.72,y1-base,x1,y1-base,x1,y1-h,x0+(x1-x0)*.72,y1-h-1);c.fill()}
     if(w.front){c.fillStyle='rgba(58,38,18,.85)';for(const z of[.32,.74])quad(c,a[0],a[1]-H*z*a[2],b[0],b[1]-H*z*b[2],b[0],b[1]-H*z*b[2]-1.1*b[2],a[0],a[1]-H*z*a[2]-1.1*a[2]),c.fill()}
-    return;
+    scars(c,w,f0,f1,H*deck,whole,true);if(jolt)c.restore();return;
   }
-  paint(f0,f1,h0,h1,light);
+  paint(f0,f1,h0,h1,light);scars(c,w,f0,f1,H,whole,false);
   // Pale coping course, then battlements standing on the outer edge.
   c.fillStyle=shade([214,204,180],light+.12);quad(c,f0[0],f0[1]-h0,f1[0],f1[1]-h1,f1[0],f1[1]-h1+1.3*f1[2],f0[0],f0[1]-h0+1.3*f0[2]);c.fill();
-  const n=Math.max(1,Math.round(w.len/11)),mh=5.4;
-  for(let i=0;i<n;i++){const t0=(i+.2)/n,t1=(i+.8)/n,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t],m0=at(a,b,t0),m1=at(a,b,t1),d0=at(ia,ib,t0),d1=at(ia,ib,t1),z=H,in0=[m0[0]+(d0[0]-m0[0])*.24,m0[1]+(d0[1]-m0[1])*.24],in1=[m1[0]+(d1[0]-m1[0])*.24,m1[1]+(d1[1]-m1[1])*.24],y0=m0[1]-z*m0[2],y1=m1[1]-z*m1[2],q=mh*m0[2],v0=w.front?[m0[0],y0]:[in0[0],in0[1]-z*m0[2]],v1=w.front?[m1[0],y1]:[in1[0],in1[1]-z*m1[2]];
-    c.fillStyle=shade([206,196,172],1.02);quad(c,m0[0],y0-q,m1[0],y1-q,in1[0],in1[1]-z*m1[2]-q,in0[0],in0[1]-z*m0[2]-q);c.fill();
-    c.fillStyle=shade(stone,light+.05);quad(c,v0[0],v0[1],v1[0],v1[1],v1[0],v1[1]-q,v0[0],v0[1]-q);c.fill();c.strokeStyle='rgba(40,34,24,.35)';c.lineWidth=.3;c.stroke()}
+  if(!w.front)drawParapet(c,B,it,light,stone,whole);if(jolt)c.restore();
+}
+// Shot holes, cracks and lost stones grow as a section weakens.
+const wallHash=(k,i)=>{const x=Math.sin(k*127.1+i*311.7)*43758.5453;return x-Math.floor(x)};
+const postHeight=(i,k,whole)=>(1+((i*7+k*5)%5-2)*.018)*(whole<.95&&wallHash(k,i+3)>whole+.12?.52+wallHash(k,i)*.25:1);
+function scars(c,w,p,q,H,whole,wood){
+  if(whole>=.99)return;const n=Math.round((1-whole)*w.len*.42);
+  for(let i=0;i<n;i++){const t=.06+.88*wallHash(w.k,i),z=H*(.14+.72*wallHash(w.k,i+40)),s=p[2]+(q[2]-p[2])*t,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t-z*s,R=(1.2+2*wallHash(w.k,i+80))*s*(1.25-whole*.6),fl=clamp(Math.abs(q[0]-p[0])/(w.len*s),.25,1);
+    c.fillStyle=wood?'rgba(24,14,7,.75)':'rgba(38,32,24,.72)';c.beginPath();for(let k=0;k<7;k++){const a=k*.9,u=R*(.7+.5*wallHash(i,k));k?c.lineTo(x+Math.cos(a)*u*fl,y+Math.sin(a)*u):c.moveTo(x+u*fl,y)}c.closePath();c.fill();
+    c.strokeStyle=wood?'rgba(214,166,104,.6)':'rgba(240,230,204,.6)';c.lineWidth=.35*s;c.beginPath();c.arc(x,y+.2*s,R*.85*fl,.3,2.4);c.stroke();
+    if(!wood&&i%2){c.strokeStyle='rgba(30,25,18,.6)';c.lineWidth=.3*s;c.beginPath();c.moveTo(x,y);c.lineTo(x+(wallHash(i,1)-.5)*5*s*fl,y+R*1.6);c.lineTo(x+(wallHash(i,2)-.5)*7*s*fl,y+R*3);c.stroke()}}
+}
+// The breast-high wall on the outer edge with its merlons; a palisade simply rises above the walkway.
+function drawParapet(c,B,it,light,stone,whole){
+  const {wall:w,a,b,ia,ib,H}=it,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
+  if(B.fortKind==='palisade'){const n=Math.max(2,Math.round(w.len/3.6)),deck=.62;
+    for(let i=0;i<n;i++){const p=at(a,b,i/n),q=at(a,b,(i+1)/n),h=H*(a[2]+b[2])/2*postHeight(i,w.k,whole),base=H*deck*a[2],tone=light*(.9+((i+w.k)%3)*.09)*(.72+.28*whole);if(h<=base+1)continue;
+      c.fillStyle=shade(stone,tone);quad(c,p[0],p[1]-base,q[0],q[1]-base,q[0],q[1]-h,(p[0]+q[0])/2,(p[1]+q[1])/2-h-3.4*a[2],p[0],p[1]-h);c.fill();
+      const x0=p[0],x1=q[0];c.fillStyle='rgba(255,226,170,.2)';quad(c,x0,p[1]-base,x0+(x1-x0)*.3,p[1]-base,x0+(x1-x0)*.3,p[1]-h-1,x0,p[1]-h);c.fill();c.fillStyle='rgba(18,10,4,.3)';quad(c,x0+(x1-x0)*.72,q[1]-base,x1,q[1]-base,x1,q[1]-h,x0+(x1-x0)*.72,q[1]-h-1);c.fill()}
+    c.fillStyle='rgba(58,38,18,.85)';quad(c,a[0],a[1]-H*.74*a[2],b[0],b[1]-H*.74*b[2],b[0],b[1]-H*.74*b[2]-1.1*b[2],a[0],a[1]-H*.74*a[2]-1.1*a[2]);c.fill();return}
+  const thick=.2,top=shade([214,204,180],light+.12),side=shade(stone,light+.05),guns=B.regs.filter(r=>r.gar&&r.n&&isGun(r.type)).flatMap(r=>r.men.filter(m=>m.alive&&m.crew)),
+    // one block of the parapet from t0 to t1, between two heights above the walkway
+    block=(t0,t1,z0,z1)=>{const p=at(a,b,t0),q=at(a,b,t1),u=at(ia,ib,t0),v=at(ia,ib,t1),pi=[p[0]+(u[0]-p[0])*thick,p[1]+(u[1]-p[1])*thick],qi=[q[0]+(v[0]-q[0])*thick,q[1]+(v[1]-q[1])*thick],P0=w.front?p:pi,Q0=w.front?q:qi,lo=(H+z0),hi=(H+z1);
+      c.fillStyle=top;quad(c,p[0],p[1]-hi*p[2],q[0],q[1]-hi*q[2],qi[0],qi[1]-hi*q[2],pi[0],pi[1]-hi*p[2]);c.fill();
+      c.fillStyle=side;quad(c,P0[0],P0[1]-lo*p[2],Q0[0]+.2,Q0[1]-lo*q[2],Q0[0]+.2,Q0[1]-hi*q[2],P0[0],P0[1]-hi*p[2]);c.fill()};
+  const n=Math.max(1,Math.round(w.len/11)),there=i=>whole>.95||wallHash(w.k,i+7)<whole+.15,mount=t=>{const x=w.a[0]+(w.b[0]-w.a[0])*t,y=w.a[1]+(w.b[1]-w.a[1])*t;return guns.some(g=>Math.hypot(g.x-x,g.y-y)<13)};
+  for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,m=(t0+t1)/2,low=mount(m)?SILL*.35:SILL*(there(i+20)?1:.45);block(t0,t1,0,low);
+    c.strokeStyle='rgba(40,34,24,.3)';c.lineWidth=.3;if(!mount(m)&&there(i)){block(t0+.2/n,t0+.8/n,low,low+MERLON);const p=at(a,b,t0+.2/n);if(w.front){c.beginPath();c.moveTo(p[0],p[1]-(H+low)*p[2]);c.lineTo(p[0],p[1]-(H+low+MERLON)*p[2]);c.stroke()}}}
 }
 function drawTower(c,B,t,N,time){
   const wood=B.fortKind==='palisade',down=B.seg[segOf(B,t.x,t.y)]<=0&&!(B.fortKind==='fort'),[x,y,s]=t.q,R=t.rad*s*PHX,h=t.h*s*(down?.4:1),e=R*.36,rgb=wood?[128,92,54]:[182,170,146];
@@ -1954,7 +1984,7 @@ function drawBattle(v){
     if(r&&r.house){const h=r.house,base=h.tile?'timber-cottage':'stone-townhouse',im=BUILDING_IMAGES?.[h.hit?base+'-destroyed':base];if(im?.complete&&im.naturalWidth){const ht=(h.tile?40:54)*s,w=ht*im.naturalWidth/im.naturalHeight;
       c.fillStyle='rgba(14,16,8,.34)';c.beginPath();c.moveTo(px-w*.36,py-ht*.03);c.lineTo(px+w*.42,py-ht*.17);c.lineTo(px+w*.98,py-ht*.1);c.lineTo(px+w*.62,py+ht*.07);c.lineTo(px-w*.05,py+ht*.05);c.closePath();c.fill();
       c.drawImage(im,px-w*.5,py-ht*.96,w,ht)}continue}
-    if(r&&(r.wall||r.tower||r.gate)){c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(r.wall)drawWall(c,B,r);else if(r.tower)drawTower(c,B,r.tower,ND,B.t);else drawGate(c,B,r.gate);continue}
+    if(r&&(r.wall||r.tower||r.gate)){c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(r.wall)drawWall(c,B,r,v);else if(r.tower)drawTower(c,B,r.tower,ND,B.t);else drawGate(c,B,r.gate);continue}
     c.globalAlpha=!operational(m)?.35:1;drawMan(c,m,r,N,dir,B.t,px,py,figureScale(r,m)*s)}
   c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
   for(const r of selOf(v).length===1?selOf(v):[]){const q=P(r.x,r.y),w=66,h=19,x=q[0]-w/2,y=q[1]-35;

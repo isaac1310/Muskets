@@ -185,6 +185,8 @@ const POSE={
   swordMarch:u=>({...POSE.march(u),gun:null,hl:[.27,.83,-.2*Math.cos(u*TAU)],hr:[-.24,1.02,.22],sword:[-.02,1,-.12]}),
   command:u=>({hip:[0,.87,0],lean:.12,twist:.2,fl:[.12,0,.24],fr:[-.14,0,-.2],hl:[.3,.98,-.1],hr:[-.3,1.72+.06*Math.sin(u*TAU),.34],sword:[-.1,.72,.6],headPitch:-.1}),
   swordCharge:u=>({...POSE.charge(u),gun:null,hl:[.3,1.0,-.15],hr:[-.3,1.75,.36],sword:[-.05,.5,.8]}),
+  // Behind the parapet a man loads bent low, then peers over it before he rises.
+  duck:u=>{const p=DRILL[[1,3,5,8,11,13,12,14][Math.floor(u*8+.01)]](),low=q=>q&&[q[0],q[1]-.36,q[2]];return{...p,hip:[0,.55,-.06],lean:.22,hl:low(p.hl),hr:low(p.hr),gun:p.gun.map(q=>[q[0],Math.max(.05,q[1]-.36),q[2]]),ram:p.ram&&p.ram.map(low),fl:[.14,0,.24],fr:[-.15,0,-.2],headPitch:.2}},
   rammer:u=>{const z=.42+.34*Math.sin(u*TAU);return{hip:[0,.85,0],lean:.22,twist:.1,fl:[.14,0,.2],fr:[-.16,0,-.2],hl:[.02,1.12,z+.22],hr:[-.1,1.05,z-.22],rammer:[[-.08,1.06,z-.5],[.02,1.14,z+1.1]],headPitch:.1}},
   linstock:u=>({fl:[.12,0,.1],fr:[-.12,0,-.08],hl:[.26,.86,.05],hr:[-.22,1.08,.36],rammer:[[-.2,.6,.3],[-.2,1.62+.05*Math.sin(u*TAU),.72]],match:1}),
   push:u=>({...POSE.march(u),lean:.5,gun:null,hip:[0,.82,0],hl:[.17,1.0,.52],hr:[-.17,1.0,.52],headPitch:-.3})
@@ -386,7 +388,7 @@ function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1};
+const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
 if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
@@ -528,6 +530,7 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(moving){pose='march';f=Math.floor(dist*FRAMES.march/13.76)}
   else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim';f=m.shotT-T>.48?0:m.shotT-T>.38?1:2}
   else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
+  else if(m.post&&m.high>.8&&m.shotT!=null&&since<BT.infReload*(1.08+h*.3)){pose='duck';f=Math.floor((since-.6)*1.35+h*5)}
   else if(since<reload&&r.reload>0){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1?'ready':'load';f=p>=1?idle(4):drillFrame(p)}
   else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
   else{pose='stand';f=idle(6)}
@@ -547,7 +550,7 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
         if(key==='crew')continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=key==='inf'||key==='mil'||key==='gren';
-        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
+        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.wallPost!=null)a(urgentLater,'duck',[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
     const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}
   plan.t+=dt;const urgent=plan.first.length,soon=plan.later.length>plan.soon,limit=urgent?plan.t>4?12:24:soon?dt>.04?6:9:dt>.03?2.5:4,t=now();
