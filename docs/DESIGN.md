@@ -577,3 +577,15 @@ Check: `node tools/defender_orders_check.js`.
 ### Sieges
 
 One squadron riding out used to end almost every siege of a fort: the besiegers' foot stood far behind and never fired at it. Now the front line walks up beside its guns until the wall opens (`aiCommand`, `r.escort`), foot that holds its ground and field guns fire at horsemen who come close (`pickTarget`), siege guns stand behind earthworks (`cover`), and foot nearby keeps horsemen off them (`guardedGuns`). Howitzers (270) outreach wall guns (200). Check: `node tools/siege_guns_check.js`.
+
+### Opinions and diplomacy
+
+- **Reasons** (`r.op`, `addRel(a,b,n,key)`): an opinion is the sum of named reasons. Standing ones (`views`: treaty, trade, marriage, border, armies at the border, old land, common enemy, sides, fear, broken word) grow by 2 a season toward their weight. Memories (gifts, envoys, war, insults) fade by one a season, betrayal by one in three (`FADE`). `seedOpinions` explains older saves.
+- **Seven levels** (`relWord`): Hateful, Hostile, Cold, Neutral, Warm, Friendly, Devoted. They change trade income (`tradeTone`), land prices, how strong a rival must be before it attacks (`warNeed`), and what courts do unasked (`courtsTurn`): warn, send gold, ask for land back, for gold, or to leave an enemy, close the trade road, insult.
+- **Into your war**: a friend can be asked to join a war (`war:x` in the talks). Making peace without it costs 15.
+- **Royal marriage** (`makeMarriage`): two at most for each crown. Holds wars back; betrayal costs 80 instead of 50.
+- **Ultimatum** (`ultimatum`, `yields`, `threatenPlayer`): gold, land, or peace with someone. Backing down costs opinion with every crown and weakens later threats (`bluffs`).
+- **Insult** (`insult`, `provoked`): lowers the opinion and may make them declare war. The insulted side may go to war for four seasons without breaking its word (`hasCause`).
+- **Screen** (`crownHtml`): one line for each crown, details on tap.
+
+Check: `node tools/opinions_check.js`.
