@@ -8,6 +8,7 @@ const PREF={mil:{mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{mil:.9,inf:1,ca
 const MEN={mil:12,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,inf:1,cav:2,hus:2,art:.75,how:.75};
 const isHorse=t=>t==='cav'||t==='hus',isGun=t=>t==='art'||t==='how',isFoot=t=>t==='inf'||t==='mil';
 const firingRange=r=>r.type==='inf'?BT.infRange:r.type==='mil'?BT.milRange:r.type==='cav'?BT.carbine:r.type==='hus'?BT.pistol:r.type==='art'?BT.artRange:r.type==='how'?BT.howRange:0;
+const horseSpeed=t=>BT.cavSpeed*(t==='hus'?1.2:.93);
 const grp=t=>isFoot(t)?'foot':isHorse(t)?'horse':isGun(t)?'guns':'gen';
 const WALLS={fort:{cover:.6,hp:100},palisade:{cover:.8,hp:60},capital:{cover:.85,hp:100}};
 const ORDN={stand:'Hold & fire',ready:'Hold & fire',advance:'Advance',hold:'Hold the line',dig:'Dig in',charge:'Charge!',flank:'Flank',shoot:'Shoot',wait:'Hold',auto:'At will',fire:'Bombard',counter:'Hit guns',walls:'Hit walls',garrison:'Garrison walls'};
@@ -399,6 +400,26 @@ function changeFormation(r,form){
   for(const m of r.men){const q=formationOffset(r,form==='line'?m.l:m.c);m.ox=q[0];m.oy=q[1]}
 }
 function orderFormation(r,form){if(r.wallPost!=null)leaveWallPost(r);if(!isFoot(r.type)||!['line','column','auto'].includes(form))return;if(form==='auto'){r.formOrder=null;return}r.formOrder=form;changeFormation(r,form)}
+// Hold & fire and Advance in line: the men still standing close up and take all the width their neighbours leave them, two or three deep.
+function spreadLine(B,units){
+  const lines=units.filter(r=>isFoot(r.type)&&r.wallPost==null&&!r.gar&&!r.broken&&!r.melee&&!(B.fortKind&&inside(B,r.x,r.y))),at=new Map(B.regs.map(r=>[r,r.x]));
+  for(const r of lines){
+    const back=r.side===0?1:-1,men=r.men.filter(m=>m.alive&&!m.role),n=men.length,scale=r.displayScale||1;if(n<6)continue;
+    let lo=6,hi=FW-6;const x=at.get(r);
+    for(const o of B.regs){if(o===r||o.side!==r.side||!o.n||o.broken||o.type==='gen'||Math.abs(o.y-r.y)>34)continue;const ox=at.get(o),mid=isFoot(o.type)?(x+ox)/2:ox+(x>ox?1:-1)*(26+Math.max(0,...o.men.filter(m=>m.alive).map(m=>Math.abs(m.ox)))-12);
+      if(ox<x-8)lo=Math.max(lo,mid+4);else if(ox>x+8)hi=Math.min(hi,mid-4)}
+    // Room on one side only: the whole line steps over a little to use it.
+    const want=(Math.ceil(n/2)-1)*10.6*scale,room=Math.max(60,hi-lo),wide=Math.min(want,room),turned=Math.abs(Math.sin((r.facing??-Math.PI/2)))<.8;
+    if(!turned&&hi-lo>60)r.x=clamp(x,Math.max(lo+wide/2,x-34),Math.max(Math.max(lo+wide/2,x-34),Math.min(hi-wide/2,x+34)));
+    const cols=Math.max(2,Math.min(Math.ceil(n/2),Math.floor(wide/(8.8*scale))+1)),gap=Math.min(10.6*scale,wide/(cols-1)),ranks=Math.ceil(n/cols),deep=12*scale;
+    // Everyone goes to the nearest free place, so nobody crosses the whole line.
+    men.sort((a,c)=>a.x-c.x);const slots=[];for(let k=0;k<n;k++){const rk=Math.floor(k/cols),inRow=Math.min(cols,n-rk*cols);slots.push([(k%cols-(inRow-1)/2)*gap,rk*deep*back])}
+    slots.sort((a,c)=>a[0]-c[0]||a[1]-c[1]);men.forEach((m,k)=>{m.l=slots[k]});
+    const end=(cols-1)*gap/2-gap*.5,rear=(ranks*deep+2)*back;
+    for(const m of r.men)if(m.role)m.l=m.role==='officer'?[0,-deep*back]:m.role==='flag'?[0,rear]:m.role==='drum'?[end,rear]:[-end,rear];
+  }
+  return lines;
+}
 function ordOf(B,r){return r.ord||B.orders[r.side][grp(r.type)]}
 // A battery whose guns are all wrecked or have no crew is finished, even while its officer still stands.
 const silent=e=>isGun(e.type)&&!e.men.some(m=>!m.role&&operational(m));
@@ -433,11 +454,17 @@ const gateFor=(B,r)=>r.side===1&&B.player===1&&B.fortKind?{x:200,y:B.fortKind===
 function wayThrough(B,r){const g=gateFor(B,r),b=nearestBreach(B,r.x,r.y);return!g||b&&Math.hypot(b.x-r.x,b.y-r.y)<Math.hypot(g.x-r.x,g.y-r.y)?b:g}
 // Guns roll forward to reach their target, but not out of standing walls unless told where to go.
 const gunsRoll=(B,r)=>!r.gar&&(r.side===0||B.player===1&&!(B.fortKind&&inside(B,r.x,r.y)));
+// Trees and slopes: a unit told to keep its line loses its order going in, and again every few steps.
+function roughGround(B,r,dt){
+  if(r.formOrder!=='line'||r.form!=='line'||terrainCover(B,r)===1){r.roughT=0;return 1}
+  if(!r.roughT){r.muddle=B.t+2.4;r.formT=0;r.forming=true;r.formProgress=0;r.roughT=7;battleInsight(B,`rough-${r.id}`,`${formationName(r)} went through ${B.terrain==='hills'?'hills':'woods'} in line and lost its order for a moment. A column passes there more easily.`,2)}
+  r.roughT=Math.max(0,r.roughT-dt);return .7;
+}
 function moveToward(B,r,tx,ty,sp,dt,stop){
   const walled=B.fortKind&&r.type!=='gen'&&!fixedGuard(B,r);
   if(walled&&inside(B,r.x,r.y)!==inside(B,tx,ty)){const br=r.side===1&&r.wallPost!=null&&r.wallEntry?r.wallEntry:wayThrough(B,r);if(br&&Math.hypot(br.x-r.x,br.y-r.y)>5){tx=br.x;ty=br.y;stop=0}}
   const dx=tx-r.x,dy=ty-r.y,d=Math.hypot(dx,dy);if(d<=stop)return true;
-  const s=Math.min(sp*riverSlow(B,r)*(1-r.fat*.003)*(isFoot(r.type)?(r.form==='column'?1.15:.85):1)*dt,d-stop),nx=r.x+dx/d*s,ny=r.y+dy/d*s;
+  const s=Math.min(sp*riverSlow(B,r)*(1-r.fat*.003)*(isFoot(r.type)?(r.form==='column'?1.15:.85)*roughGround(B,r,dt):1)*dt,d-stop),nx=r.x+dx/d*s,ny=r.y+dy/d*s;
   if(walled&&inside(B,nx,ny)!==inside(B,r.x,r.y)&&!nearBreach(B,nx,ny,16)&&!(gateFor(B,r)&&Math.hypot(nx-gateFor(B,r).x,ny-gateFor(B,r).y)<16)&&!(r.side===1&&r.wallPost!=null&&r.wallEntry&&Math.hypot(nx-r.wallEntry.x,ny-r.wallEntry.y)<20)){r.atWall=true;return false}
   r.x=nx;r.y=ny;r.moving=true;return false}
 // Foot standing close to its own siege guns keeps the horsemen off them.
@@ -462,10 +489,12 @@ function gatherMen(r){const live=r.men.filter(m=>m.alive);if(live.length){r.x=cl
   for(const m of r.men)m.fleeT=null;r.formT=0;r.formProgress=0;r.forming=isFoot(r.type)&&!!r.form}
 // The shock of a charge that arrives at the gallop.
 function chargeHit(B,r,tg){
-  const d=Math.hypot(tg.x-r.x,tg.y-r.y)||1,dx=(tg.x-r.x)/d,dy=(tg.y-r.y)/d,force=r.rush||0;r.struck=true;r.rush=0;if(force>=.5)r.shockT=B.t+4;if(force<.5||tg.type==='gen')return;
+  const d=Math.hypot(tg.x-r.x,tg.y-r.y)||1,dx=(tg.x-r.x)/d,dy=(tg.y-r.y)/d,force=r.rush||0;r.struck=true;r.rush=0;if(force>=.5)r.shockT=B.t+(r.type==='cav'&&!isHorse(tg.type)?6:4);if(force<.5||tg.type==='gen')return;
   const firm=bayonetBraced(B,tg)&&flankMult(r,tg)===1;
-  for(const m of tg.men){if(!m.alive||isGun(tg.type)&&!m.role)continue;const near=1-Math.min(1,Math.max(0,((m.x-tg.x)*dx+(m.y-tg.y)*dy)+14)/34);if(near<=0)continue;m.hitT=B.t;m.hitDX=dx*2;m.hitDY=dy*2;const push=(firm?2:7)*near*(.5+manHash(m,2));m.x+=dx*push+(manHash(m,4)-.5)*push;m.y+=dy*push}
-  if(!firm){tg.mor-=22;const hits=Math.min(12,Math.round(r.n/(guardedGuns(B,r,tg)?7:3)));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
+  for(const m of tg.men){if(!m.alive||isGun(tg.type)&&!m.role)continue;const near=1-Math.min(1,Math.max(0,((m.x-tg.x)*dx+(m.y-tg.y)*dy)+14)/34);if(near<=0)continue;m.hitT=B.t;m.hitDX=dx*2;m.hitDY=dy*2;const push=(firm?2:7)*(r.type==='cav'?1.35:1)*near*(.5+manHash(m,2));m.x+=dx*push+(manHash(m,4)-.5)*push;m.y+=dy*push}
+  if(!firm){const heavy=r.type==='cav'&&!isHorse(tg.type);tg.mor-=heavy?32:22;const hits=Math.min(heavy?18:12,Math.round(r.n/(guardedGuns(B,r,tg)?7:heavy?1.8:3)));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
+  // Even fixed bayonets give a little when the heavy horses arrive.
+  else if(r.type==='cav'){tg.mor-=8;for(let i=Math.round(r.n/9);i>0;i--){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
   if(B.fx&&B.fx.chargeHit)B.fx.chargeHit(r,tg,(r.x+tg.x)/2,(r.y+tg.y)/2,dx,dy)}
 // Horsemen never ride through their own infantry: they stream round the nearer wing in a narrow column,
 // pass the front line, spread out again and wheel into the enemy.
@@ -476,9 +505,9 @@ function roundTheWing(B,r,tg,dt){
   if(!r.lane){if(!own.some(o=>(r.y-o.y)*back>0&&Math.abs(o.x-r.x)<78)){r.laneDone=true;return false}
     const mates=B.regs.filter(o=>o!==r&&o.side===r.side&&o.lane).map(o=>o.lane);r.lane=Math.abs(r.x-200)<24?(mates.filter(k=>k<0).length>mates.filter(k=>k>0).length?1:-1):r.x<200?-1:1}
   const x=r.lane<0?Math.max(9,lo-24):Math.min(FW-9,hi+24),aside=Math.abs(r.x-x)>12,behind=own.some(o=>(r.y-o.y)*back>0&&(r.y-o.y)*back<44&&Math.abs(o.x-r.x)<80);
-  r.laneT=B.t;r.rush=Math.min(.8,(r.rush||0)+dt/1.6);moveToward(B,r,x,aside&&behind?r.y+back*4:front-back*30,BT.cavSpeed*(r.type==='hus'?1.15:1)*(.8+1.1*r.rush),dt,2);return true}
+  r.laneT=B.t;r.rush=Math.min(.8,(r.rush||0)+dt/1.6);moveToward(B,r,x,aside&&behind?r.y+back*4:front-back*30,horseSpeed(r.type)*(.8+1.1*r.rush),dt,2);return true}
 // Walk, trot, gallop: a charge gathers speed and goes flat out for the last hundred paces.
-function chargeSpeed(r,d,dt){r.rush=Math.min(1,(r.rush||0)+dt/3);if(d>60)r.struck=false;return BT.cavSpeed*(r.type==='hus'?1.2:1)*(.62+.5*r.rush+(d<105?.8*r.rush:0))}
+function chargeSpeed(r,d,dt){r.rush=Math.min(1,(r.rush||0)+dt/3);if(d>60)r.struck=false;return horseSpeed(r.type)*(.62+.5*r.rush+(d<105?.8*r.rush:0))}
 function melee(B,r,tg,dt){
   if(B.fortKind&&inside(B,r.x,r.y)!==inside(B,tg.x,tg.y)){
     // Find the wall between the formation anchors. Close range alone cannot bypass it.
@@ -524,8 +553,10 @@ function foot(B,r,tg,d,dt){
     if(r.wallPost==null&&!fixedGuard(B,r)&&!cavNear&&o!=='stand'&&o!=='ready'&&!deploying){
       if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
       else if(o==='advance'){const dy=Math.abs(tg.y-r.y);
-        if(d<45||(B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
-        else if(dy>firingRange(r)*(B.t>26?.62:.88))moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,firingRange(r)*(B.t>26?.62:.88))}
+        // In line they win the ground by fire: walk, halt a rank at a time to shoot, and leave the cold steel to a charge.
+        if(r.formOrder==='line'&&d>=45){const close=firingRange(r)*.6;if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r)*(d<firingRange(r)?.8:1),dt,close)}
+        else if(d<45||(B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
+        else{const close=firingRange(r)*(B.t>26?.62:.88);if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,close)}}
       else if(o==='flank'){if(!r.flanked){const w=waypoint(r,tg,90);if(moveToward(B,r,w.x,w.y,BT.infSpeed*1.2,dt,20))r.flanked=true}
         else if(d<60)moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);else if(d>firingRange(r)*.7)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.7)}
       else if(o==='hold'&&d>firingRange(r)*.9){if(Math.abs(tg.x-r.x)>30)moveToward(B,r,tg.x,r.y,BT.infSpeed,dt,0);else if(B.t>14&&!r.ord&&!(B.city&&r.side===1&&!r.outwork&&B.wallHp>0))moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.8)}
@@ -731,6 +762,9 @@ function stepBattle(B,dt){
       if(r.lane&&r.laneT===B.t){tx=Math.max(2,Math.min(FW-2,r.x+m.ox*.34));ty=r.y+m.oy*1.9+(manHash(m,3)-.5)*12}
       else if(gate){const k=clamp((Math.abs(m.y-gate.y)-9)/34,.13,1);tx=gate.x+(tx-gate.x)*k}
       else if(rush&&!m.role){const h=manHash(m,3),fwd=r.target?.n?Math.sign(r.target.y-r.y)||1:0;ty+=fwd*(h-.62)*20*rush;tx+=(manHash(m,5)-.5)*9*rush}
+      if(r.muddle>B.t&&!m.role){tx+=(manHash(m,3)-.5)*15;ty+=(manHash(m,5)-.5)*17}
+      // The rank that fires stands still for a moment while the others walk on.
+      if(r.formOrder==='line'&&r.moving&&m.shotT!=null&&B.t-m.shotT<.9&&!r.melee&&!flight&&!r.forming){m.halt=B.t+1.6;tx=m.x;ty=m.y}
       if(flight)runAway(B,r,m,dt);
       else if(isFoot(r.type)&&r.form&&(r.forming||r.formT<4)&&!r.melee&&!r.broken){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(BT.infSpeed*1.7+(r.moving?BT.infSpeed:0)));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
       else{const k=1-Math.exp(-dt*(isHorse(r.type)?4:2.4));m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k}

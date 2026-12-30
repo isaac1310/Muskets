@@ -24,6 +24,12 @@ const click=async(act,extra={})=>handlers.click({target:{closest:()=>({dataset:{
  assert(els.bctl.innerHTML.includes('Whole army')&&els.bctl.innerHTML.includes('Cavalry orders · whole army'));
  await click('bpersonnel',{v:'general',again:'clear'});assert(army.every(r=>r.focusMan?.role==='general'));assert.equal(v.sel.length,0,'The army is not left selected');
  await click('bpersonnel',{v:'general',again:'clear'});assert(army.every(r=>!r.focusMan),'The same button again returns to normal targets');
+ // Advance in line: foot only, for the whole army or for the selection; the same button again goes back to column.
+ const feet=army.filter(r=>['mil','inf'].includes(r.type)),others=army.filter(r=>!feet.includes(r)),before=others.map(r=>r.ord);assert(els.bbar.innerHTML.includes('>Advance in line<'));
+ await click('ball',{v:'attack'});for(const r of others)r.ord='wait';before.fill('wait');
+ await click('bline');assert.equal(B.orders[0].foot,'advance');assert(feet.length&&feet.every(r=>r.formOrder==='line'&&r.form==='line'&&!r.ord));assert.deepEqual(others.map(r=>r.ord),before,'Horse and guns keep their orders');
+ const y0=feet.map(r=>r.y);for(let i=0;i<30*9;i++)t.stepBattle(B,1/30);assert(feet.every((r,i)=>r.form==='line'&&(r.y<y0[i]-6||r.broken)),'They march and stay in line');
+ await click('bline');assert(feet.every(r=>!r.formOrder));v.sel=[feet[0]];await click('bline');assert.equal(feet[0].formOrder,'line');assert.equal(feet[0].ord,'advance');assert(!feet[1].formOrder);await click('bo',{g:'sel-foot',v:'advance'});assert(!feet[0].formOrder,'A plain Advance marches in column again');v.sel=[];
  await click('bmove');assert(v.moveMode&&v.sel.length===army.length);v.sel=[];v.moveMode=false;
  const names=['Prussia','Britain','France','Austria','Russia','Sweden','Spain','Poland','Free City'],palettes=names.map(name=>t.uniformStyle({name}));assert.equal(new Set(palettes.map(p=>JSON.stringify(p))).size,9);
  assert.equal(t.uniformStyle({name:'Sweden'}),palettes[5],'Reuse the palette instead of allocating per figure');
