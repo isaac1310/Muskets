@@ -621,3 +621,15 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - Every older theme is gone, both the famous ones and the short pieces written before. What plays is written for this game: the bright concerto in the menu and on the map in peace, the dark one at war and in battle. The drummers keep their cadences.
 - The map takes a piece up again where a battle interrupted it (`SND.place`), and going from the menu to the map no longer restarts it.
 - Oboe, bassoon, flute and horn are no longer computed, so the sound is ready sooner.
+
+## Version 1.17.0: lines, walls and gun teams
+
+- **Advance in line** (`formOrder`, `lineAdvance`, `roughGround`): selected foot walk on in a wide line and fire as they go. The rank that fires halts for a moment while the others keep walking. They stop within firing range and win by musketry, not by the bayonet. Woods and hills slow a line to 70% and break its order until it has re-formed. A second tap returns to the column.
+- **Hold & fire** (`spreadLine`): line infantry spread over the room their neighbours leave, two or three men deep, so more muskets reach.
+- **Dragoons** (`horseSpeed`, `chargeHit`): slower than hussars, with a much heavier blow against foot and guns. Braced bayonets still stop them, and against other horse nothing changed.
+- **Walls** (`WALL_H`, `drawParapet`, pose `duck`): walls, towers and gates are to the scale of the men, with a walkway and a parapet. Defenders duck to reload and rise to fire. This is only drawn; the cover they get is the same as before.
+- **Wall strength** (`segHp`): fort 50, city 46, palisade 29 (they were 30, 30 and 18). In test sieges with the same armies the siege lasted 5 to 30 seconds longer, and the attacker won 0 to 6 points less often.
+- **Hits and blasts** (`blast`, `breach`, `kindle`, `paintCrater`): howitzer shells burst with fire, sparks, splinters and smoke that clears within 5 seconds, and leave deep craters. Walls throw stone or wood and shiver; timber walls smoke and burn for a while.
+- **Gun teams** (`gunTeams`, `moveTeams`, `gunWrecked`, `blowWagon`): horses and a limber for each gun and an ammunition wagon for each battery. They are scenery: guns are as strong and as fast as before. A destroyed gun breaks up, a wheel rolls away, one horse falls and the other bolts. A shell close to a wagon can blow it up, which hurts nobody.
+- **Howitzer sound**: a deep, long boom, more than an octave below the cannon.
+- The follow camera keeps men behind a fort in full view.

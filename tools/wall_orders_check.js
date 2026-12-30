@@ -19,14 +19,14 @@ for(const kind of ['fort','palisade','capital']){
  const attacker=C.regs.find(r=>!r.side&&r.type==='inf');attacker.x=200;attacker.y=kind==='capital'?212:kind==='palisade'?222:219;const y=attacker.y;moveToward(C,attacker,200,100,20,1,0);assert.equal(attacker.y,y,'Friendly access does not admit attackers');
 }
 // Exact projectile landings deliver the advertised damage, even when a frame travels farther than the remaining flight.
-for(const [kind,hits] of [['palisade',3],['fort',9],['capital',7]]){
+for(const [kind,hits] of [['palisade',5],['fort',14],['capital',11]]){
  const B=fixture(kind);B.regs=[];const i=kind==='capital'?3:8,p=segPoint(B,i);
  for(let n=0;n<hits;n++){B.balls.push({x:p.x,y:p.y+1,dx:0,dy:-1,fly:1,L:1,roll:90,bnc:0,side:0,hit:new Set()});stepBattle(B,1/30);if(n<hits-1)assert(B.seg[i]>0)}
  assert.equal(B.seg[i],0);assert.equal(B.breaches.filter(b=>b.i===i).length,1);assert.notDeepEqual(wallPoint(B,{x:p.x,y:p.y+100}),p,'Bombardment switches away from breached sections');
 }
-console.log('Walls: gradual separate posts, outward fire, safe defender entry, attacker blocking, breach/order release and 3/9/7 direct cannon hits for timber/stone/city breaches pass.');
+console.log('Walls: gradual separate posts, outward fire, safe defender entry, attacker blocking, breach/order release and 5/14/11 direct cannon hits for timber/stone/city breaches pass.');
 
-for(const [kind,hits] of [['palisade',2],['fort',3],['capital',3]]){
+for(const [kind,hits] of [['palisade',3],['fort',5],['capital',5]]){
  const B=fixture(kind);B.regs=[];const i=kind==='capital'?3:8,p=segPoint(B,i);
  for(let n=0;n<hits;n++){B.shells.push({sx:p.x,sy:p.y+1,tx:p.x,ty:p.y,L:1,pr:0,side:0,e:1});stepBattle(B,1/30);if(n<hits-1)assert(B.seg[i]>0)}
  assert.equal(B.seg[i],0);assert.equal(B.breaches.filter(b=>b.i===i).length,1);

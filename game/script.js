@@ -1233,8 +1233,10 @@ function paintDestroyedGun(g,x,y,how=false){
   for(let i=0;i<9;i++){const xx=(Math.random()-.5)*29,yy=(Math.random()-.5)*12;g.fillStyle=i%2?'#795b37':'#494840';g.fillRect(xx,yy,1+Math.random()*3,.8+Math.random()*2)}
   g.restore();
 }
-function paintWallBreach(g,x,y,big){
-  const rx=big?26:11;paintCrater(g,x,y,rx,true);
+function paintWallBreach(g,x,y,big,wood){
+  // An ordinary hit only sheds rubble at the foot of the wall; the ground is not holed until the wall comes down.
+  if(!big){for(let k=0;k<9;k++){const xx=x+(Math.random()-.5)*24,yy=y+(Math.random()-.5)*6,w=.8+Math.random()*1.9;g.fillStyle=wood?(k%2?'#6b4a2c':'#94724a'):(k%3?'#a79b84':'#7d7464');g.fillRect(xx,yy,w,w*.6);g.fillStyle='rgba(238,223,194,.3)';g.fillRect(xx,yy,w,.4)}return}
+  const rx=26;paintCrater(g,x,y,rx,true);
   if(big){g.save();g.translate(x,y);g.fillStyle='rgba(24,24,22,.86)';g.beginPath();g.moveTo(-12,-3);g.lineTo(-7,-7);g.lineTo(-2,-5);g.lineTo(3,-8);g.lineTo(11,-4);g.lineTo(13,4);g.lineTo(5,6);g.lineTo(-5,5);g.lineTo(-13,3);g.closePath();g.fill();
     g.strokeStyle='rgba(230,218,190,.68)';g.lineWidth=1.4;g.beginPath();g.moveTo(-12,-3);g.lineTo(-7,-7);g.lineTo(-2,-5);g.moveTo(3,-8);g.lineTo(11,-4);g.stroke();g.restore()}
   for(let k=0;k<(big?22:8);k++){const a=Math.random()*7,d=rx*(.4+Math.random()*1.4),xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d*.55,w=1+Math.random()*(big?4:2);
@@ -1263,7 +1265,7 @@ function impactFragments(v,x,y,material,count,dx=0,dy=0,force=1,z=2){
   for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,speed=(12+Math.random()*32)*force;
     v.debris.push({x,y,z,vx:Math.cos(a)*speed+dx*12,vy:Math.sin(a)*speed*.6+dy*12,vz:(18+Math.random()*24)*(z>4?.7:force),
       angle:a,spin:(Math.random()-.5)*15,l:0,max:1.5+Math.random()*.6,material,size:material==='dustchip'?.5+Math.random()*.5:1+Math.random()*1.5})}
-  const cap=v.low?110:280;if(v.debris.length>cap)v.debris.splice(0,v.debris.length-cap);
+  const cap=v.low?90:240;if(v.debris.length>cap)v.debris.splice(0,v.debris.length-cap);
 }
 function drawFragment(c,d,project=P){
   const q=project(d.x,d.y),wood=d.material==='wood',metal=d.material==='metal';
@@ -1388,7 +1390,7 @@ function fxOf(v){
       impactFragments(v,x,y,wood?'wood':'stone',v.low?(big?14:8):big?34:18,nx*1.6,ny*1.6,wood?1.5:1.1,z);if(!v.low&&!wood)impactFragments(v,x,y,'dustchip',14,nx,ny,.7,z);
       for(let k=0;k<(v.low?2:4);k++)v.dust.push({x:x+(Math.random()-.5)*8,y:y+ny*3,z,r:3,g:big?22:14,a:wood?.34:.55,l:-.03*k,max:.8+Math.random()*.6,vx:nx*22+(Math.random()-.5)*22,vy:ny*14,tone:wood?'112,84,54':'196,186,162'});
       if(big)blast(v,x,y,.75,z);else v.flash.push({x,y,l:.07,r:2.4,z:z-9});
-      paintWallBreach(v.g,x+nx*6,y+ny*6,down);v.terrainDirty=true;
+      paintWallBreach(v.g,x+nx*6,y+ny*6,down,wood);v.terrainDirty=true;
       if(wood){v.smoke.push({x,y,up:z,r:4,g:13,a:.5,l:0,max:3.2,vx:2,vy:-4,dark:true});if(big||Math.random()<.45)kindle(v,x,y,z,seg)}
       else v.smoke.push({x,y,up:z,r:4,g:12,a:.42,l:0,max:2.4,vx:nx*4,vy:-2});
       SND.boom(SND.at(x,y)[0])},
