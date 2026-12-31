@@ -1398,6 +1398,7 @@ function fxOf(v){
     houseFall(h,x,y){addShake(v,3.4);impactFragments(v,x,y,h.tile?'wood':'stone',v.low?20:46);for(let k=0;k<(v.low?7:14);k++){const a=k*2.399;v.dust.push({x:x+(Math.random()-.5)*h.w,y:y+4,r:5,g:30,a:.75,l:0,max:1.6+Math.random()*1.2,vx:Math.cos(a)*(20+Math.random()*26),vy:Math.sin(a)*14})}
       for(let k=0;k<4;k++)v.smoke.push({x:x+(Math.random()-.5)*h.w,y,r:8,g:28,a:.7,l:-k*.12,max:9+Math.random()*4,vx:(Math.random()-.5)*8,vy:-3,dark:!!h.fire});SND.explosion(1,SND.at(x,y)[0]);v.banners.push({t:h.kind==='church'?'The church comes down!':'A house comes down',l:0,max:2.2})},
     panic(r){SND.panic?.(...SND.at(r.x,r.y))},
+    volleyOrder(n){this.banner(volleyText(n))},
     chargeHit(r,tg,x,y,dx,dy){addShake(v,3.2);SND.chargeHit?.(...SND.at(x,y));for(let i=0;i<(v.low?5:12);i++){const sx=x+(Math.random()-.5)*70;v.dust.push({x:sx,y:y+(Math.random()-.5)*10,r:3,g:22,a:.5,l:0,max:1.1,vx:dx*26+(Math.random()-.5)*24,vy:dy*26+(Math.random()-.5)*14});if(!v.low)clods(v,sx,y,dx*2,dy*2,3)}},
     dig(r){const g=v.g,back=r.side===0?1:-1;let x0=1e9,x1=-1e9;for(const m of r.men)if(m.alive){x0=Math.min(x0,m.x);x1=Math.max(x1,m.x)}
       const y=r.y-8*back,mid=(x0+x1)/2;g.fillStyle='rgba(28,24,15,.3)';g.beginPath();g.moveTo(x0-5,y+3);g.quadraticCurveTo(mid,y+1,x1+5,y+3);g.lineTo(x1+5,y+8);g.quadraticCurveTo(mid,y+6,x0-5,y+8);g.fill();
@@ -2228,19 +2229,19 @@ function refreshBattleStatus(v){
   if(advice){const lines=sel.length===1?battleAdvice(v.B,sel[0]):[...new Set(sel.flatMap(r=>battleAdvice(v.B,r).filter(x=>!/Ready\.|Target is|Attack order/.test(x))))];
     advice.textContent=lines.slice(0,v.more?4:1).join(' ')}
   const pause=$('bpause');if(pause){pause.textContent=v.paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(!!v.paused));pause.disabled=v.B.routing>=0}
-  const siege=$('bsiegestatus');if(siege){const aimed=sel.filter(r=>r.wallTarget!=null&&ordOf(v.B,r)==='walls');siege.textContent=v.wallAimMode?'Click an intact wall section on the battlefield.':aimed.length?[...new Set(aimed.map(r=>v.B.seg[r.wallTarget]>0?`Section ${r.wallTarget+1}: ${Math.ceil(v.B.seg[r.wallTarget]/v.B.segHp*100)}% wall strength`:`Section ${r.wallTarget+1} breached — guns hold fire`))].join(' · '):'Choose the point where you want to open a breach.'}
+  const siege=$('bsiegestatus');if(siege){const aimed=sel.filter(r=>r.wallTarget!=null&&ordOf(v.B,r)==='walls');siege.textContent=v.wallAimMode?'Tap a piece of the wall, or a gap to hit the men in it.':aimed.length?[...new Set(aimed.map(r=>v.B.seg[r.wallTarget]>0?`Section ${r.wallTarget+1}: ${Math.ceil(v.B.seg[r.wallTarget]/v.B.segHp*100)}% wall strength`:`Section ${r.wallTarget+1} breached — guns hold fire`))].join(' · '):'Choose the point where you want to open a breach.'}
   const point=$('bwallpoint');if(point)point.disabled=v.B.done||v.B.routing>=0||!v.B.seg?.some(hp=>hp>0)||!(sel.length?sel:v.B.regs.filter(r=>r.side===v.ps)).some(r=>isGun(r.type)&&r.n&&!r.broken);
-  const wall=$('bwall');if(wall){const troops=sel.length?sel:v.B.regs.filter(r=>r.side===v.ps);wall.disabled=!troops.some(r=>wallSlots(v.B,r).length);wall.classList?.toggle('brass',troops.some(r=>r.wallPost!=null))}
+  const wall=$('bwall');if(wall){const troops=sel.length?sel:v.B.regs.filter(r=>r.side===v.ps);wall.disabled=!troops.some(r=>r.wallPost!=null||wallSlots(v.B,r).length);wall.classList?.toggle('brass',troops.some(r=>r.wallPost!=null))}
   // Update the bar in place: rebuilding buttons while a finger is down would swallow the tap.
   for(const b of ($('bbar')?.querySelectorAll?.('.bcard')||[])){const rs=v.B.regs.filter(r=>r.side===v.ps&&r.n&&grp(r.type)===b.dataset.g),left=rs.reduce((n,r)=>n+r.n,0),mor=rs.reduce((n,r)=>n+(r.broken?0:r.mor)*r.n,0)/Math.max(1,left),on=rs.some(r=>sel.includes(r));
     const num=b.querySelector('small'),strip=b.querySelector('i');if(num.textContent!==String(left))num.textContent=left;strip.style.width=Math.round(mor)+'%';strip.style.background=mor<30?'var(--danger)':mor<60?'var(--warn)':'var(--good)';b.disabled=!left||v.B.routing>=0;b.classList.toggle('brass',on);b.setAttribute('aria-pressed',String(on))}
   const wide=$('bline');if(wide){const f=troops.filter(r=>isFoot(r.type)),on=f.length>0&&f.every(r=>inLine(v.B,r));wide.classList?.toggle('brass',on);wide.setAttribute('aria-pressed',String(on));wide.disabled=v.B.routing>=0||v.B.done||!f.length}
-  const vol=$('bvolley');if(vol){const wait=Math.max(0,Math.ceil((v.B.volleyReady?.[v.ps]||0)-v.B.t));vol.textContent=wait?`Volley ${wait}s`:'Volley!';vol.disabled=wait>0||v.B.routing>=0||!volleyLines(v.B,v.ps).length}
+  const vol=$('bvolley');if(vol){const wait=Math.max(0,Math.ceil((v.B.volleyReady?.[v.ps]||0)-v.B.t)),armed=!!v.B.volleyArmed?.[v.ps],text=armed?'Ready…':wait?`Volley ${wait}s`:'Volley!';if(vol.textContent!==text)vol.textContent=text;vol.disabled=!canVolley(v.B,v.ps);vol.classList?.toggle('brass',armed);vol.setAttribute?.('aria-pressed',String(armed))}
   const rally=$('brally');if(rally){const wait=Math.max(0,Math.ceil((v.rallyAt||0)-v.B.t));rally.textContent=wait?`Rally ${wait}s`:'Rally';rally.disabled=v.B.routing>=0||wait>0||!v.B.general[v.ps]?.alive}
 }
 // Whom an order reaches: the selected troops, or the whole army when nobody is selected.
 const troopsOf=v=>{const s=selOf(v);return s.length?s:v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken)};
-const ORDER_HELP={ready:'Stay in line and fire when loaded',advance:'Go toward the enemy and fire',charge:'Run in and fight hand to hand',flank:'Go around the enemy’s side',wait:'Stay here',stand:'Stay here and fire',shoot:'Fire carbines from a distance',fire:'Fire at enemy troops',counter:'Fire at enemy guns',walls:'Fire at the walls to open a gap'};
+const ORDER_HELP={ready:'Stay in line and fire when loaded',advance:'Go toward the enemy and fire',charge:'Run in and fight hand to hand',flank:'Go around the enemy’s side',wait:'Stay here',stand:'Stay here and fire',shoot:'Fire carbines from a distance',fire:'Fire at enemy troops',counter:'Fire at enemy guns',walls:'Fire at the walls to open a gap',houses:'Fire over the walls at the houses'};
 // The third row: special orders for the selection or the whole army. It slides sideways.
 const HIT={general:'Hit general'};
 function toolRow(v,troops,dis){
@@ -2248,36 +2249,47 @@ function toolRow(v,troops,dis){
   return `<div class="btools" id="btools" role="group" aria-label="Special orders"><button class="btn ${v.moveMode?'brass':''}" data-act="bmove" ${dis}>Move to</button>${foot.length?`<button id="bline" class="btn" data-act="bline" ${dis}>Advance in line</button>`:''}<button class="btn" data-act="bpersonnel" data-v="general" data-again="clear" ${dis}>${HIT.general}</button>${v.ps===1&&v.B.seg&&foot.length?`<button id="bwall" class="btn" data-act="bwall" ${dis}>To the walls</button>`:''}${v.ps===0&&v.B.seg&&troops.some(r=>isGun(r.type))?`<button id="bwallpoint" class="btn ${v.wallAimMode?'brass':''}" data-act="bwallpoint" ${dis}>Aim at wall</button>`:''}</div>`;
 }
 // Who (tap to select, tap again to release) and what (applies to the selection, or to the whole army).
-const BAR_ORDERS={foot:[['advance','Advance'],['charge','Charge!'],['ready','Hold & fire'],['flank','Flank']],horse:[['charge','Charge!'],['flank','Flank'],['shoot','Shoot'],['wait','Hold']],guns:[['fire','Bombard'],['counter','Hit guns'],['walls','Hit walls'],['stand','Hold & fire']]};
+const BAR_ORDERS={foot:[['advance','Advance'],['charge','Charge!'],['ready','Hold & fire'],['flank','Flank']],horse:[['charge','Charge!'],['flank','Flank'],['shoot','Shoot'],['wait','Hold']],guns:[['fire','Bombard'],['counter','Hit guns'],['walls','Hit walls'],['houses','Hit houses'],['stand','Hold & fire']]};
 const ALL_ORDERS=[['attack','Attack!'],['hold','Hold & fire'],['charge','All charge!'],['retreat','Retreat']];
+// Walls and houses are targets only for the besieger, and only while there are any.
+const gunOrderFits=(v,o)=>o==='walls'?v.ps===0&&!!v.B.seg:o==='houses'?v.ps===0&&!!v.B.town:true;
 function commandBar(v,sel,groups,dis){
   const B=v.B,names={foot:'Foot',horse:'Horse',guns:'Guns'},cards=['foot','horse','guns'].map(g=>{
     const rs=B.regs.filter(r=>r.side===v.ps&&r.n&&grp(r.type)===g);if(!rs.length)return '';
     const on=sel.length&&rs.some(r=>sel.includes(r)),left=rs.reduce((n,r)=>n+r.n,0),mor=rs.reduce((n,r)=>n+(r.broken?0:r.mor)*r.n,0)/Math.max(1,left);
     return `<button class="btn bcard ${on?'brass':''}" data-act="bselg" data-g="${g}" aria-pressed="${!!on}" ${dis}><b>${names[g]}</b><small>${left}</small><i style="width:${Math.round(mor)}%;background:${mor<30?'var(--danger)':mor<60?'var(--warn)':'var(--good)'}"></i></button>`}).join('');
-  const one=groups.length===1?groups[0]:null,list=one?BAR_ORDERS[one].filter(([o])=>o!=='walls'||v.ps===0&&B.seg):ALL_ORDERS;
+  const one=groups.length===1?groups[0]:null,list=one?BAR_ORDERS[one].filter(([o])=>gunOrderFits(v,o)):ALL_ORDERS;
   const orders=list.map(([o,label])=>{const active=one&&sel.every(r=>ordOf(B,r)===o);
     return one?`<button class="btn ${active?'brass':''}" data-act="bo" data-g="sel-${one}" data-v="${o}" aria-pressed="${!!active}" ${dis}>${label}</button>`:`<button class="btn ${o==='retreat'?'red':''}" data-act="ball" data-v="${o}" ${dis}>${label}</button>`}).join('');
   return `<div class="bwho">${cards}</div><div class="bwhat">${orders}</div>${toolRow(v,troopsOf(v),dis)}`;
 }
+// One tap fires at once when a line has the enemy in reach. Otherwise the men load, hold their fire, and shoot together when he comes close.
+const volleyText=n=>`${n} battalion${n===1?'':'s'}: present… FIRE!`;
+function orderVolley(v){
+  const B=v.B;if(B.volleyArmed?.[v.ps]){readyVolley(B,v.ps,false);B.fx.banner('Fire at will');SND.command();return}
+  const n=massVolley(B,v.ps);if(n){followVolley(B,v.ps);B.fx.banner(volleyText(n));SND.command();return}
+  if(!readyVolley(B,v.ps))return;SND.command();
+  B.fx.banner(B.t<(B.volleyReady?.[v.ps]||0)?'Load! The next volley comes when every musket is ready':'Make ready! Hold your fire until they are close')}
 // Foot that goes forward side by side: slower than in column, but every musket is ready on arrival.
 const inLine=(B,r)=>isFoot(r.type)&&r.formOrder==='line'&&ordOf(B,r)==='advance';
 function lineAdvance(v){
   const B=v.B,sel=selOf(v),foot=troopsOf(v).filter(r=>isFoot(r.type)),stop=foot.length&&foot.every(r=>inLine(B,r));if(!foot.length)return;
   if(!sel.length)B.orders[v.ps].foot='advance';v.moveMode=v.wallAimMode=false;v.trainedOrder=true;
-  for(const r of foot){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=sel.length?'advance':null;r.goal=r.forced=r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0}
+  for(const r of foot){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.ord=sel.length?'advance':null;r.goal=r.forced=r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0}
   if(!stop)spreadLine(B,foot);for(const r of foot)orderFormation(r,stop?'auto':'line');
   B.fx.banner(stop?'Forward in column: faster, but no fire on the way':'Forward in line: slower, with every musket ready');SND.command(true);
 }
 function armyOrder(v,kind){
   const B=v.B,sel=selOf(v),units=sel.length?sel:B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken);
   const plan={attack:{foot:'advance',horse:'auto',guns:'fire'},hold:{foot:'ready',horse:'wait',guns:'stand'},charge:{foot:'charge',horse:'charge',guns:'fire'}}[kind];if(!plan)return;
+  // Before closed walls the guns must first open a way in.
+  const shut=v.ps===0&&!!B.seg&&!B.breaches.length&&kind!=='hold';if(shut)plan.guns='walls';
   if(!sel.length)B.orders[v.ps]={...plan};
   if(plan.foot==='ready')spreadLine(B,units);
-  for(const r of units){const o=plan[grp(r.type)];leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=sel.length?o:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0;
+  for(const r of units){const o=plan[grp(r.type)];leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.ord=sel.length?o:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0;
     if(o==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}else if(isFoot(r.type)&&r.formOrder)orderFormation(r,'auto');if(o==='charge'&&isFoot(r.type))changeFormation(r,'line')}
   if(plan.foot==='advance')v.trainedOrder=true;
-  B.fx.banner({attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command(true);if(kind==='charge'){SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
+  B.fx.banner(shut?units.some(r=>isGun(r.type))?'Guns on the walls! The army storms in at the first gap':'To the walls! They go in at the first gap':{attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command(true);if(kind==='charge'){readyVolley(B,v.ps,false);SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
 }
 function renderBattleUI(v){
   const focused=document.activeElement,focusData=focused?.closest?.('#bctl,#bquick,#bbar')?{...focused.dataset}:null;
@@ -2286,7 +2298,7 @@ function renderBattleUI(v){
   if(v.ps<0){$('bctl').innerHTML='';$('bquick').innerHTML='';$('bbar').innerHTML='';return}
   const sel=selOf(v),groups=sel.length?[...new Set(sel.map(r=>grp(r.type)))]:[],has=g=>B.regs.some(r=>r.side===v.ps&&r.n&&grp(r.type)===g),troops=troopsOf(v),foot=troops.filter(r=>isFoot(r.type)),slid=$('btools')?.scrollLeft||0;
   const ob=(g,val,active)=>`<button class="btn sm border-option ${active===val?'brass':''}" data-act="bo" data-g="${g}" data-v="${val}" aria-pressed="${active===val}" ${dis}><b>${ORDN[val]}</b><small>${ORDER_HELP[val]}</small></button>`;
-  const orders=(g,selected)=>{const active=troops.filter(r=>grp(r.type)===g),opts=ORDS[g].filter(o=>o!=='walls'||v.ps===0&&B.seg);
+  const orders=(g,selected)=>{const active=troops.filter(r=>grp(r.type)===g),opts=ORDS[g].filter(o=>gunOrderFits(v,o));
     return `<div class="order-section"><div class="lbl">${{foot:'Infantry orders',horse:'Cavalry orders',guns:'Artillery orders'}[g]}${selected?'':' · whole army'}</div><div class="order-grid">${opts.map(o=>ob(selected?'sel-'+g:g,o,active.length&&active.every(r=>ordOf(B,r)===o&&!personnelTarget(r))?o:'')).join('')}</div></div>`};
   const training=v.o.guided?`<div class="bsel">${!v.trainedOrder?'Tap Foot, then Advance.':!v.trainedResume?'Press Resume to let orders take effect.':!v.trainedFlank?'Tap Horse, then Flank.':'Training complete. Pause any time to give orders.'}</div>`:'';
   $('battle').classList.toggle('sheet-open',!!v.more);
@@ -2295,8 +2307,8 @@ function renderBattleUI(v){
   $('bctl').innerHTML=`${training}<div class="order-section sheet-head"><b>${sel.length?`${sel.length} unit${sel.length===1?'':'s'} selected`:'Whole army'}</b>${sel.length?'<button class="btn sm" data-act="bdesel">Whole army</button>':''}</div>
     ${sel.length?'<div class="bsel" id="bunitstatus"></div>':''}
     ${sel.length?groups.map(g=>orders(g,true)).join(''):['foot','horse','guns'].filter(has).map(g=>orders(g,false)).join('')}
-    ${v.ps===0&&B.seg?`<div class="order-section"><div class="lbl">Siege</div><p class="order-help" id="bsiegestatus"></p>${B.town?'<p class="order-help">Tap a house to fire the guns at it.</p>':''}</div>`:''}
-    <details class="order-section"><summary>Uniforms &amp; roles</summary>${[v.o.af,v.o.df].map(f=>{const N=NF(f);return `<p class="order-help"><span class="sw" style="background:${N.coat}"></span><b>${esc(N.name)}</b> · ${uniformStyle(N).label}</p>`}).join('')}<p class="order-help">Sergeants carry a polearm and gold sash. Drummers carry a drum. Generals ride with their aides.</p></details>
+    ${v.ps===0&&B.seg?`<div class="order-section"><div class="lbl">Siege</div><p class="order-help" id="bsiegestatus"></p>${B.town?'<p class="order-help">Hit houses: the guns take one house after another. Or tap a house to fire at that one.</p>':''}</div>`:''}
+    <details class="order-section"><summary>Uniforms &amp; roles</summary>${[v.o.af,v.o.df].map(f=>{const N=NF(f);return `<p class="order-help"><span class="sw" style="background:${N.coat}"></span><b>${esc(N.name)}</b> · ${uniformStyle(N).label}</p>`}).join('')}<p class="order-help">Tall caps: grenadiers. Green or grey coats and black caps: light infantry. Other cuffs: the second regiment. Steel breastplate and helmet: heavy cavalry. Gunners: one in shirt and apron rams, one brings powder and ball, the captain with the feather fires.</p></details>
     <details class="order-section"><summary>Why these troops are acting this way</summary><div class="battle-advice" id="badvice"></div></details>
     ${v.more?`<div class="row"><button class="btn sm" data-act="bskip" ${dis}>Skip to result</button></div>`:''}`;
   refreshBattleStatus(v);
@@ -2304,10 +2316,11 @@ function renderBattleUI(v){
 }
 function chooseWallPoint(v,x,y){
   const B=v.B,i=B.seg&&nearWall(B,x,y)?segOf(B,x,y):-1;
-  if(!(B.seg?.[i]>0)){B.fx.banner('Choose an intact wall section; empty ground and existing breaches are not targets.');return false}
-  const selected=selOf(v),guns=(selected.length?selected:B.regs.filter(r=>r.side===v.ps)).filter(r=>r.side===v.ps&&orderWallTarget(B,r,i));
+  const gap=B.seg?.[i]<=0;
+  if(!(B.seg?.[i]>=0)){B.fx.banner('Tap a piece of the wall, or a gap in it');return false}
+  const selected=selOf(v),guns=(selected.length?selected:B.regs.filter(r=>r.side===v.ps)).filter(r=>r.side===v.ps&&(gap?orderGap:orderWallTarget)(B,r,i));
   if(!guns.length){B.fx.banner('Select attacking field guns or howitzers first.');return false}
-  v.sel=guns;v.wallAimMode=false;v.moveMode=false;B.fx.banner(`${guns.length} batteries target wall section ${i+1}`);SND.command();renderBattleUI(v);return true;
+  v.sel=guns;v.wallAimMode=false;v.moveMode=false;B.fx.banner(gap?'The guns fire on the men in the ruins':`${guns.length} batteries target wall section ${i+1}`);SND.command();renderBattleUI(v);return true;
 }
 // zoom and pan: pinch or wheel to zoom, drag to pan, Follow to return to the automatic camera
 const PTR=new Map();let pinch0=0,pinchMid=null,dragged=false;
@@ -2330,7 +2343,7 @@ function hitUnit(v,cx,cy){
   let best=null,bd=22/(v.s*v.view.z);
   for(const r of v.B.regs){if(!r.n||r.type==='gen')continue;
     for(const m of r.men){if(!m.alive)continue;const q=P(m.x,m.y),d=Math.hypot(q[0]-vx,q[1]-7*q[2]-vy)-(r.side===v.ps?1.5:0);if(d<bd){bd=d;best=r}}}
-  return{best,vx,vy};
+  return{best,vx,vy,off:bd};
 }
 bcv.addEventListener('pointerdown',e=>{const v=BV;if(v&&!v.resolving&&v.view&&v.ps>=0&&v.B.routing<0&&PTR.size===0){const h=hitUnit(v,e.clientX,e.clientY);v.dragUnit=!v.wallAimMode&&h.best&&h.best.side===v.ps&&!h.best.broken&&selOf(v).includes(h.best)?h.best:null;v.dragTo=null}
   bcv.setPointerCapture?.(e.pointerId);
@@ -2342,7 +2355,7 @@ bcv.addEventListener('pointermove',e=>{const v=BV,p=PTR.get(e.pointerId);if(!v||
     if(pinch0>8){camZoom(v,d/pinch0,mid.x,mid.y);if(pinchMid){const m=camManual(v);m.x-=(mid.x-pinchMid.x)/(v.s*m.z);m.y-=(mid.y-pinchMid.y)/(v.s*m.z)}dragged=true}pinch0=d;pinchMid=mid}});
 const ptrEnd=e=>{const v=BV;
   if(v&&v.dragUnit&&v.dragTo&&dragged&&e.type==='pointerup'){const lead=v.dragUnit,sel0=selOf(v),sel=sel0.includes(lead)?sel0:[lead],g=UP(v.dragTo.x,v.dragTo.y);
-    for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.goal={x:clamp(g.x+r.x-lead.x,10,FW-10),y:clamp(g.y+r.y-lead.y,10,FH-10)};r.forced=null;r.focusMan=null;r.dug=false}
+    for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.goal={x:clamp(g.x+r.x-lead.x,10,FW-10),y:clamp(g.y+r.y-lead.y,10,FH-10)};r.forced=null;r.focusMan=null;r.dug=false}
     v.sel=sel;v.B.fx.banner(`${sel.length>1?sel.length+' units move':lead.label+' moves'} to the new position`);SND.command();renderBattleUI(v)}
   if(v){v.dragUnit=null;v.dragTo=null}PTR.delete(e.pointerId);if(PTR.size<2){pinch0=0;pinchMid=null}};
 bcv.addEventListener('pointerup',ptrEnd);bcv.addEventListener('pointercancel',ptrEnd);bcv.addEventListener('lostpointercapture',e=>PTR.delete(e.pointerId));
@@ -2353,15 +2366,16 @@ bcv.style.touchAction='none';
 bcv.addEventListener('click',e=>{
   if(dragged){dragged=false;return}
   const v=BV;if(!v||v.closed||v.resolving||v.ps<0||!v.view||v.B.routing>=0)return;
-  const {best,vx,vy}=hitUnit(v,e.clientX,e.clientY);
-  const sel=selOf(v);
+  const tap=hitUnit(v,e.clientX,e.clientY),{vx,vy}=tap,sel=selOf(v);let best=tap.best;
+  // With only guns chosen, a tap on a house means the house, unless the finger is right on a man in front of it.
+  if(best&&best.side!==v.ps&&sel.length&&sel.every(r=>isGun(r.type))&&tap.off>5/(v.s*v.view.z)&&tappedHouse(v,vx,vy))best=null;
   if(v.wallAimMode){const g=UP(vx,vy);chooseWallPoint(v,g.x,g.y);return}
   if(best&&best.side===v.ps){v.moveMode=false;v.sel=sel.includes(best)?sel.filter(r=>r!==best):[...sel,best]}
   else if(sel.length){
-    if(best){for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.forced=best;r.focusMan=null;r.goal=null;if(isFoot(r.type)&&!['charge','ready'].includes(ordOf(v.B,r)))r.ord='advance';if(isHorse(r.type)&&!['shoot','flank'].includes(ordOf(v.B,r)))r.ord='charge'}
+    if(best){for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.forced=best;r.focusMan=null;r.goal=null;if(isFoot(r.type)&&!['charge','ready'].includes(ordOf(v.B,r)))r.ord='advance';if(isHorse(r.type)&&!['shoot','flank'].includes(ordOf(v.B,r)))r.ord='charge'}
       v.B.fx.banner(`${sel.length>1?sel.length+' units':sel[0].label} ordered against ${best.label}`)}
     else if(v.moveMode){const g=UP(vx,vy),cx=sel.reduce((a,r)=>a+r.x,0)/sel.length,cy=sel.reduce((a,r)=>a+r.y,0)/sel.length;
-      for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.goal={x:clamp(g.x+r.x-cx,10,FW-10),y:clamp(g.y+r.y-cy,10,FH-10)};r.forced=null;r.focusMan=null;r.dug=false}
+      for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.goal={x:clamp(g.x+r.x-cx,10,FW-10),y:clamp(g.y+r.y-cy,10,FH-10)};r.forced=null;r.focusMan=null;r.dug=false}
       v.B.fx.banner(`${sel.length>1?sel.length+' units move':sel[0].label+' moves'} to the new position`)}
     else{const h=tappedHouse(v,vx,vy),guns=h?sel.filter(r=>orderHouse(v.B,r,h)):[];if(guns.length){v.B.fx.banner(`${guns.length>1?guns.length+' batteries fire':guns[0].label+' fire'} on the ${HOUSE_NAME[h.kind]||'house'}`);SND.command();renderBattleUI(v);return}}
     if(best||v.moveMode)SND.command();else v.sel=[];v.moveMode=false;
@@ -2432,14 +2446,16 @@ const cv=$('map'),ctx=cv.getContext('2d');let ts=34;
 const cardTall=()=>PREFS.tall??innerHeight<900;
 // Nothing chosen: the card has little to say, so the map takes the room.
 const mapFirst=()=>!!S&&S.sel==null&&UI.tab==='tile';
+// The list of lands needs the height more than the map does.
+const mapShape=()=>mapFirst()?'open':UI.tab==='lands'?'lands':'';
 function sizeMap(keep=false){
-  const short=innerWidth>innerHeight&&innerHeight<=520&&innerWidth<860,wide=innerWidth>=860||short,tall=!wide&&cardTall(),open=tall&&mapFirst();UI.mapOpen=mapFirst();
+  const short=innerWidth>innerHeight&&innerHeight<=520&&innerWidth<860,wide=innerWidth>=860||short,tall=!wide&&cardTall(),open=tall&&mapFirst();UI.mapOpen=mapShape();
   const availW=short?innerWidth*.5-20:wide?Math.min(innerWidth-32-410,760):$('app').clientWidth-32;
   const availH=short||tall?innerWidth*2:wide?innerHeight-150:innerHeight*.5;
   ts=Math.max(18,Math.floor(Math.min(availW/MW,availH/MH,60)*UI.zoom*2)/2);
   const dpr=Math.min(2,devicePixelRatio||1);cv.width=MW*ts*dpr;cv.height=MH*ts*dpr;cv.style.width=MW*ts+'px';cv.style.height=MH*ts+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(MH*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.round(innerHeight*(innerHeight<720?.24:.34))+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
+  const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(MH*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.round(innerHeight*(innerHeight<720?.24:.34)*(UI.tab==='lands'?.68:1))+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
   $('grip').style.visibility=open?'hidden':'';$('grip').textContent=tall?'▼ Map':'▲ Card';$('grip').title=tall?'Show the whole map':'Make the card bigger';if((tall||short)&&!keep)centreMap();
   $('mapnotes').style.width=Math.min(wrap.clientWidth,MW*ts)+'px';$('mapfort').style.top=Math.min(wrap.clientHeight,MH*ts)-54+'px';$('zoom').textContent=UI.zoom>1?'−':'+';$('zoom').title=UI.zoom>1?'Zoom out':'Zoom in';
 }
@@ -2525,9 +2541,15 @@ function paintBuilding(ctx,ts,b,cx,cy,owner){
 }
 // Small pictures for the card: the same buildings as on the map, and the crown's own soldiers.
 const THUMBS={};
+// A road winding over the fields, with its two wheel tracks and a milestone.
+function roadPicture(c){
+  c.fillStyle='#a9b184';c.fillRect(0,0,112,112);c.fillStyle='#98a374';c.beginPath();c.moveTo(0,46);c.quadraticCurveTo(50,30,112,48);c.lineTo(112,0);c.lineTo(0,0);c.fill();c.fillStyle='#c5cfd0';c.beginPath();c.moveTo(0,34);c.quadraticCurveTo(56,18,112,36);c.lineTo(112,0);c.lineTo(0,0);c.fill();
+  const way=(col,k)=>{c.fillStyle=col;c.beginPath();c.moveTo(38-k*17,112);c.bezierCurveTo(52-k*12,80,84-k*8,72,58-k*3,38);c.lineTo(58+k*3,38);c.bezierCurveTo(92+k*8,72,64+k*12,84,58+k*17,112);c.closePath();c.fill()};
+  way('#7a6442',1.25);way('#cdb283',1);c.strokeStyle='#a1845a';c.lineWidth=3;for(const x of[-9,9]){c.beginPath();c.moveTo(48+x*1.5,112);c.bezierCurveTo(60+x*1.2,80,88+x*.7,72,58+x*.12,40);c.stroke()}
+  c.fillStyle='#d8d2c2';c.strokeStyle='#5d5446';c.lineWidth=2;c.beginPath();c.moveTo(16,94);c.lineTo(16,76);c.quadraticCurveTo(22,68,28,76);c.lineTo(28,94);c.closePath();c.fill();c.stroke()}
 function thumb(b,owner=0){
   if(UI.headless||typeof document==='undefined')return'';const key=b+NF(owner??0).name;
-  if(THUMBS[key]===undefined){try{const c=document.createElement('canvas');c.width=c.height=112;const im=M3D.site(b,owner!=null?NF(owner):CITYNAT,150);if(im?.getContext)c.getContext('2d').drawImage(im,-19,80-im.height*im.ay);else paintBuilding(c.getContext('2d'),b==='town'?172:b==='capital'||b==='city'?205:b==='palisade'||b==='fort'?235:225,b,54,b==='town'?74:b==='capital'?68:b==='church'||b==='foundry'||b==='barracks'?72:b==='market'?58:60,owner);THUMBS[key]=c.toDataURL()}catch(e){THUMBS[key]=''}}
+  if(THUMBS[key]===undefined){try{const c=document.createElement('canvas');c.width=c.height=112;if(b==='road'){roadPicture(c.getContext('2d'));return THUMBS[key]=c.toDataURL(),thumb(b,owner)}const im=M3D.site(b,owner!=null?NF(owner):CITYNAT,150);if(im?.getContext)c.getContext('2d').drawImage(im,-19,80-im.height*im.ay);else paintBuilding(c.getContext('2d'),b==='town'?172:b==='capital'||b==='city'?205:b==='palisade'||b==='fort'?235:225,b,54,b==='town'?74:b==='capital'?68:b==='church'||b==='foundry'||b==='barracks'?72:b==='market'?58:60,owner);THUMBS[key]=c.toDataURL()}catch(e){THUMBS[key]=''}}
   return `<span class="pic">${THUMBS[key]?`<img src="${THUMBS[key]}" alt="">`:''}</span>`;
 }
 // Crowns without painted troops show their 3D soldiers on the cards and the map.
@@ -2715,12 +2737,12 @@ function contextualHelp(){
   return key&&!tips[key]?`<aside class="context-help"><p>${msg}</p><button class="btn sm" data-act="tipdone" data-tip="${key}">Got it</button></aside>`:'';
 }
 function render(){
-  if(!S||UI.headless)return;const P=S.fac[0],inc=income(0);if(UI.mapOpen!==mapFirst())sizeMap();
+  if(!S||UI.headless)return;const P=S.fac[0],inc=income(0);if(UI.mapOpen!==mapShape())sizeMap();
   $('date').textContent=`${S.fac[0].name} · ${dateStr()}`;
   $('res').innerHTML=`<span class="chip"><small>Gold</small><b>${P.gold}</b>${sign(inc.gold)}</span><span class="chip"><small>People</small><b>${P.pop}/${P.popCap}</b></span><span class="chip"><small>Popularity</small><b class="${P.popl<30?'neg':P.popl>=60?'pos':''}">${P.popl}</b>${sign(inc.popl)}</span>`;
   const tabs=[['tile','Orders'],['lands','Lands'],['realm','Realm'],['diplo','Diplomacy'],['council','Council']];
   $('tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-t="${k}">${n}${k==='diplo'&&S.inbox.length?' •':''}${k==='realm'&&S.merc?' •':''}</button>`).join('');
-  $('desk').classList.toggle('card-tile',UI.tab==='tile');$('panel').innerHTML=contextualHelp()+{tile:tilePanel,realm:realmPanel,diplo:diploPanel,council:councilPanel,lands:landsPanel}[UI.tab]();
+  $('desk').classList.toggle('card-tile',UI.tab==='tile');const strips=[...($('panel').querySelectorAll?.('[data-strip]')||[])].filter(x=>x.scrollLeft).map(x=>[x.dataset.strip,x.scrollLeft]);$('panel').innerHTML=contextualHelp()+{tile:tilePanel,realm:realmPanel,diplo:diploPanel,council:councilPanel,lands:landsPanel}[UI.tab]();for(const [p,x]of strips){const q=$('panel').querySelector(`[data-strip="${p}"]`);if(q)q.scrollLeft=x}
   $('recovery').hidden=!P.recovery;$('recovery').innerHTML=P.recovery?`<strong>The crown can still recover.</strong> ${recoveryText(0)} <button class="btn sm" data-act="recoverymap">Show lost capital</button>`:'';
   const a=S.sel!=null&&armyAt(S.sel);
   $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0?'Tap a bright land to march. Red means battle.':S.inbox.length?`${S.inbox.length} letter${S.inbox.length===1?'':'s'} waiting.`:S.sel!=null?'':'Tap a land or an army.';
@@ -2825,21 +2847,30 @@ function tilePanel(){
   if(a&&a.f!==0)h+=`<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>${fname(a.f)}</span></div>${intelligenceHtml(a)}</div>`;
   return h;
 }
-// Every land of the player in one list. Opening one shows the same Train and Build choices as its card.
-// Build shows the lands with a free place; lands where work goes on and full lands wait folded below.
+// Every land of the player in one list. Each row carries its own buttons, always in the same order, so one can build or train in one land,
+// go on to the next below it and never leave the list. A tap on the name opens the details and shows the land on the map.
 const LAND_SHOW={build:'Build',train:'Train'};
-const landOpen=p=>canGrow(p)&&!projectAt(p);
+const landOpen=p=>canGrow(p)&&!projectAt(p),canTrainAt=p=>UT.some(k=>recruitHere(0,p,k))&&!(armyAt(p)&&armyAt(p).f!==0);
+function landChips(p,mode){
+  const P=S.fac[0],chip=(attr,pic,n,cost,why,tally,say)=>`<button class="lchip" ${attr} data-p="${p}" ${why||P.gold<cost?'disabled':''} aria-label="${esc(say)}, ${cost} gold, ${esc(placeName(p))}">${pic}<span><b>${n}</b><em>${cost} gold</em></span>${tally?`<i class="tally">+${tally}</i>`:''}</button>`;
+  let h='';
+  if(mode==='train'){const count=k=>(S.recruitment||[]).filter(q=>q.f===0&&q.p===p&&q.type===k).length;h=UT.filter(k=>recruitHere(0,p,k)).map(k=>chip(`data-act="recruit" data-u="${k}"`,unitPic(k),UNIT[k].s,unitCost(0,k),P.pop<1||P.popl<(UNIT[k].popularity||0),count(k),'Train '+UNIT[k].n)).join('')}
+  else{const q=projectAt(p);if(q)return `<div class="landwork">${progressHtml(q,q.b==='road'?'Road':q.b==='town'?'Town':BLD[q.b].n)}</div>`;
+    h=Object.keys(BLD).filter(b=>b!=='fort'&&canBuild(p,b)).map(b=>chip(`data-act="build" data-b="${b}"`,thumb(b),BLD[b].n,buildCost(0,p,b),false,0,'Build '+BLD[b].n)).join('')+(T(p).road?'':chip('data-act="road"',thumb('road'),'Road',20,false,0,'Build a road'))}
+  return h?`<div class="landstrip" data-strip="${p}">${h}</div>`:''}
+// A button inside a row works for that land, and the map moves there.
+function landPick(d){if(d.p==null||S.sel===+d.p)return;S.sel=+d.p;UI.part=null;centreMap()}
 function landsPanel(){
-  const mode=UI.landShow==='train'?'train':'build',cap=capitalOf(0),train=p=>UT.some(k=>recruitHere(0,p,k))&&!(armyAt(p)&&armyAt(p).f!==0);
+  const mode=UI.landShow==='train'?'train':'build',cap=capitalOf(0);
   const rank=p=>(T(p).b==='capital'?0:T(p).b&&!BLD[T(p).b]?1:2),mine=S.prov.map((t,i)=>i).filter(i=>T(i).o===0).sort((a,b)=>rank(a)-rank(b)||hop(a,cap)-hop(b,cap)||a-b);
-  // The open land stays where it is until another one is opened, also when its last place has just been filled.
-  const stays=p=>p===S.sel&&UI.landFrom===p,main=mine.filter(p=>mode==='train'?train(p):landOpen(p)||stays(p)),rest=mode==='train'?[]:mine.filter(p=>!main.includes(p)),busy=rest.filter(projectAt),full=rest.filter(p=>!projectAt(p));
-  const row=p=>{const t=T(p),open=p===S.sel,a=armyAt(p),C=civilOf(t),walls=bldsOf(t).filter(x=>isWall(x.b)),tr=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,q=projectAt(p),kind={capital:'Capital',village:'Village',town:'Town',city:'City'}[t.b]||TER[t.t].n;
-    return `<div class="landrow ${open?'open':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:a?'enemy here':'',q?`building · ${seasonsText(Math.max(0,q.ready-S.turn))} left`:'',mode==='train'&&tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><span class="landpics">${walls.map(x=>thumb(x.b)).join('')}${C.map(x=>thumb(x.b)).join('')}${Array.from({length:Math.max(0,LAND_ROOM-C.length)},()=>'<i></i>').join('')}</span></button>
-    ${open?`<div class="landbody">${mode==='train'?trainHtml(p,a):buildHtml(p,true)}<div class="row"><button class="btn sm" data-act="landmap">Show on map</button></div></div>`:''}</div>`};
-  const fold=(k,n,L)=>{if(!L.length)return'';const open=UI.landFold===k||L.includes(S.sel);return`<button class="landfold" data-act="landfold" data-k="${k}" aria-expanded="${open}"><span>${n}</span><b>${L.length}</b></button>${open?L.map(row).join(''):''}`};
-  return `<div class="row landfilter">${Object.entries(LAND_SHOW).map(([k,n])=>`<button class="btn sm ${mode===k?'brass':''}" data-act="landshow" data-v="${k}" aria-pressed="${mode===k}">${n}</button>`).join('')}</div>`+
-    (main.length?main.map(row).join(''):`<p>${mode==='build'?'Every land is full or busy.':'No land here can train troops yet.'}</p>`)+fold('busy','Building now',busy)+fold('full','Full lands',full);
+  // Lands with work going on keep their place, so nothing jumps after a tap. Only full lands wait folded below.
+  const main=mine.filter(p=>mode==='train'?canTrainAt(p):landOpen(p)||projectAt(p)||UI.landX===p),rest=mode==='train'?[]:mine.filter(p=>!main.includes(p)),free=mine.filter(landOpen).length;
+  const row=p=>{const t=T(p),open=UI.landX===p,a=armyAt(p),C=civilOf(t),walls=bldsOf(t).filter(x=>isWall(x.b)),tr=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,kind={capital:'Capital',village:'Village',town:'Town',city:'City'}[t.b]||TER[t.t].n;
+    return `<div class="landrow ${open?'open':''} ${S.sel===p?'here':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:a?'enemy here':'',mode==='train'&&tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><span class="landpics">${walls.map(x=>thumb(x.b)).join('')}${C.map(x=>thumb(x.b)).join('')}${Array.from({length:Math.max(0,LAND_ROOM-C.length)},()=>'<i></i>').join('')}</span></button>
+    ${open?`<div class="landbody">${mode==='train'?trainHtml(p,a):buildHtml(p,true)}<div class="row"><button class="btn sm" data-act="landmap">Open its card</button></div></div>`:landChips(p,mode)}</div>`};
+  const fold=(k,n,L)=>{if(!L.length)return'';const open=UI.landFold===k;return`<button class="landfold" data-act="landfold" data-k="${k}" aria-expanded="${open}"><span>${n}</span><b>${L.length}</b></button>${open?L.map(row).join(''):''}`};
+  return `<div class="row landfilter">${Object.entries(LAND_SHOW).map(([k,n])=>`<button class="btn sm ${mode===k?'brass':''}" data-act="landshow" data-v="${k}" aria-pressed="${mode===k}">${n}${k==='build'&&free?` · ${free} with room`:''}</button>`).join('')}</div>`+
+    (main.length?main.map(row).join(''):`<p>${mode==='build'?'Every land is full.':'No land here can train troops yet.'}</p>`)+fold('full','Full lands',rest);
 }
 function realmPanel(){
   const P=S.fac[0],r=income(0),u=unitsOf(0),rt=routes().filter(x=>x.a===0||x.b===0);
@@ -3120,17 +3151,22 @@ document.addEventListener('click',async e=>{
       if(!selected)v.B.orders[v.ps][group]=d.v;
       v.moveMode=false;
       if(d.v==='ready')spreadLine(v.B,units);
-      for(const r of units){if(d.v==='ready'&&r.wallPost!=null){r.ord=selected?'garrison':null;r.autoPost=!selected;r.forced=r.focusMan=null;r.target=null;r.retarget=0;continue}leaveWallPost(r);r.wallTarget=r.houseTarget=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}else if(isFoot(r.type)&&r.formOrder)orderFormation(r,'auto');if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
-      if(units.length)v.B.fx.banner(`${units.length} formation${units.length===1?'':'s'}: ${ORDN[d.v]}`);
+      for(const r of units){if(d.v==='ready'&&r.wallPost!=null){r.ord=selected?'garrison':null;r.autoPost=!selected;r.forced=r.focusMan=null;r.target=null;r.retarget=0;continue}leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.ord=selected?d.v:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;if(d.v!=='dig'){r.dug=false;r.digT=0}if(d.v==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}else if(isFoot(r.type)&&r.formOrder)orderFormation(r,'auto');if(d.v==='charge'&&isFoot(r.type)&&!r.formOrder)changeFormation(r,'line')}
+      const shut=v.ps===0&&!!v.B.seg&&!v.B.breaches.length&&(group==='foot'?['charge','flank']:group==='horse'?['charge','flank','shoot']:[]).includes(d.v)&&v.B.regs.filter(e=>e.side===1&&e.n&&!e.broken).every(e=>inside(v.B,e.x,e.y));
+      if(units.length)v.B.fx.banner(shut?`No way in yet: ${group==='horse'?'the horse waits':'they shoot'} until the guns open the wall`:`${units.length} formation${units.length===1?'':'s'}: ${ORDN[d.v]}`);
       SND.command();if(d.v==='charge'){SND.bugle();SND.cheer(.42)}renderBattleUI(v)
     }    else if(act==='brally'){const g=v.B.general[v.ps];if(g?.alive&&v.B.t>=(v.rallyAt||0)){let n=0;for(const r of v.B.regs)if(r.side===v.ps&&r.type!=='gen'&&r.n&&Math.hypot(r.x-g.x,r.y-g.y)<150){r.mor=Math.min(100,r.mor+18);n++}v.rallyAt=v.B.t+25;battleInsight(v.B,`rally-${v.ps}-${Math.floor(v.B.t)}`,`${sideName(v.ps)} used Rally: ${n} nearby formations received up to 18 morale.`,2);v.B.fx.banner(`${n} nearby formations hear the rally`);SND.bugle()}else v.B.fx.banner(g?.alive?`Rally ready in ${Math.ceil(v.rallyAt-v.B.t)} seconds`:'A living commander is needed to rally troops');renderBattleUI(v)}
     else if(act==='bwallpoint'){v.wallAimMode=!v.wallAimMode;v.moveMode=false;renderBattleUI(v)}
-    else if(act==='bwall'){const troops=selOf(v),candidates=troops.length?troops:v.B.regs.filter(r=>r.side===v.ps),posted=[];for(const r of candidates)if(garrisonWalls(v.B,r))posted.push(r);if(posted.length){v.sel=posted;v.moveMode=false;SND.command()}v.B.fx.banner(posted.length?`${posted.length} formations ordered to garrison the walls`:'No intact wall positions available for these troops');renderBattleUI(v)}
+    else if(act==='bwall'){
+      // Whoever already stands on the wall stays there; the others climb up where the enemy is, as long as there is room.
+      const troops=selOf(v),list=(troops.length?troops:v.B.regs.filter(r=>r.side===v.ps)).filter(r=>isFoot(r.type)&&r.n&&!r.broken),up=list.filter(r=>r.wallPost!=null&&(r.ord='garrison',r.autoPost=false,true)),posted=list.filter(r=>r.wallPost==null&&garrisonWalls(v.B,r,true));
+      if(posted.length||up.length){v.sel=[...up,...posted];v.moveMode=false;SND.command()}
+      v.B.fx.banner(posted.length?`${posted.length} formation${posted.length===1?' climbs':'s climb'} the walls`:up.length?'The wall facing the enemy is fully manned; the others wait below':'No room on the wall facing the enemy');renderBattleUI(v)}
     else if(act==='bpersonnel'){v.wallAimMode=false;let count=0;const troops=troopsOf(v);if(d.again&&troops.length&&troops.every(r=>personnelTarget(r)?.role===d.v))d.v=d.again;for(const r of troops){if(d.v==='clear'){r.focusMan=null;r.forced=null;r.target=null;r.retarget=0;count++}else if(orderPersonnel(v.B,r,d.v))count++}v.moveMode=false;v.B.fx.banner(d.v==='clear'?'Normal formation targeting':count?`${count} formation${count===1?'':'s'} targeting ${PERSONNEL[d.v].toLowerCase()}`:'No living target available');SND.command();renderBattleUI(v)}
     else if(act==='bline'){lineAdvance(v);renderBattleUI(v)}
     else if(act==='bmove'){v.wallAimMode=false;v.moveMode=!v.moveMode;if(v.moveMode){v.sel=troopsOf(v);v.more=false;v.B.fx.banner('Tap the place to go to')}renderBattleUI(v)}
     else if(act==='ball'){if(d.v==='retreat'){if(UI.confirmRetreat!==v.B||v.B.t-(UI.confirmRetreatT||0)>4){UI.confirmRetreat=v.B;UI.confirmRetreatT=v.B.t;v.B.fx.banner('Tap Retreat again to leave the field');return}v.paused=false;rout(v.B,v.ps,`${sideName(v.ps)} withdrew on your retreat order.`)}else armyOrder(v,d.v);renderBattleUI(v)}
-    else if(act==='bvolley'){const n=massVolley(v.B,v.ps);v.B.fx.banner(n?`${n} battalion${n===1?'':'s'}: present… FIRE!`:'No line is loaded and in range yet');if(n)SND.command();renderBattleUI(v)}
+    else if(act==='bvolley'){orderVolley(v);renderBattleUI(v)}
     else if(act==='bmore'){v.more=!v.more;renderBattleUI(v)}
     else if(act==='bdesel'){v.wallAimMode=false;v.sel=[];v.moveMode=false;renderBattleUI(v)}
     else if(act==='bselg'){v.wallAimMode=false;v.moveMode=false;{const pick=v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken&&(d.g==='all'||grp(r.type)===d.g)),same=pick.length&&pick.length===v.sel.length&&pick.every(r=>v.sel.includes(r));v.sel=same?[]:pick}renderBattleUI(v);$('bctl').scrollTop=0}
@@ -3158,22 +3194,22 @@ document.addEventListener('click',async e=>{
     case'endturn':endTurn();break;
     case'mapdeselect':deselectMapArmy();break;
     case'landshow':UI.landShow=d.v;render();break;
-    case'landfold':UI.landFold=UI.landFold===d.k?null:d.k;if(!UI.landFold&&S.sel!=null&&UI.landFrom!==S.sel)S.sel=null;render();break;
+    case'landfold':UI.landFold=UI.landFold===d.k?null:d.k;render();break;
     case'landopen':{const p=+d.p;if(Date.now()-(UI.builtAt||0)<400)break; // the second tap of a double tap on a building
       // Rows may leave the list above this one; the tapped row stays under the finger.
-      const at=()=>$('panel').querySelector?.(`.landhead[data-p="${p}"]`)?.getBoundingClientRect?.().top,y=at();S.sel=S.sel===p?null:p;UI.landFrom=S.sel!=null&&landOpen(p)?p:null;UI.confirm=null;UI.part=null;render();
-      const z=at();if(y!=null&&z!=null)$('panel').scrollTop+=z-y;if(S.sel!=null){centreMap();$('panel').querySelector?.('.landrow.open')?.scrollIntoView?.({block:'nearest'})}break}
+      const at=()=>$('panel').querySelector?.(`.landhead[data-p="${p}"]`)?.getBoundingClientRect?.().top,y=at();UI.landX=UI.landX===p?null:p;S.sel=p;UI.confirm=null;UI.part=null;render();
+      const z=at();if(y!=null&&z!=null)$('panel').scrollTop+=z-y;centreMap();if(UI.landX!=null)$('panel').querySelector?.('.landrow.open')?.scrollIntoView?.({block:'nearest'});break}
     case'landmap':UI.tab='tile';UI.cardFor=null;UI.wantCard=null;render();centreMap();$('panel').scrollTop=0;break;
     case'choose':{const a=armyAt(S.sel);if(a?.f===0)UI.part=UI.part?.id===a.id?null:{id:a.id,u:{...a.u},gen:!!a.gen};render();break}
     case'pick':{const a=armyAt(S.sel);if(a?.f!==0||UI.part?.id!==a.id)break;if(d.u==='gen')UI.part.gen=!UI.part.gen;else UI.part.u[d.u]=d.n==='x'?(UI.part.u[d.u]?0:a.u[d.u]):clamp(UI.part.u[d.u]+ +d.n,0,a.u[d.u]);render();break}
     case'zoom':{const z=UI.zoom>1?1:1.8,q=$('mapwrap').getBoundingClientRect();zoomMap(z,q.left+q.width/2,q.top+q.height/2);if(z>1&&S.sel!=null)centreMap();break}
-    case'build':if(build(0,S.sel,d.b)){UI.builtAt=Date.now();save();render()}break;
-    case'road':if(buildRoad(0,S.sel)){save();render()}break;
+    case'build':landPick(d);if(build(0,S.sel,d.b)){UI.builtAt=Date.now();save();render()}break;
+    case'road':landPick(d);if(buildRoad(0,S.sel)){save();render()}break;
     case'site':S.sel=+d.p;UI.tab='tile';UI.cardFor=null;UI.wantCard=d.card||null;render();$('panel').scrollTop=0;if(cardTall()||UI.zoom>1)centreMap();break;
     case'spy':{const a=S.armies.find(a=>a.id===+d.a),result=spyArmy(a);if(result)toast(result==='caught'?'Spy captured: 20 gold lost, relations −15.':'Your spy is back with a report.');save();render();break}
     case'appoint':{const a=armyAt(S.sel);const n=a&&appointGeneral(0,a);if(n)toast(`General ${n} takes command.`);save();render();break}
     case'demolish':if(UI.confirm!=='demo'+d.b){UI.confirm='demo'+d.b;render();break}UI.confirm=null;if(T(S.sel)?.o!==0||projectAt(S.sel)||!lvlB(T(S.sel),d.b))break;dropB(T(S.sel),d.b);save();render();break;
-    case'recruit':if(recruit(0,S.sel,d.u)){save();render()}break;
+    case'recruit':landPick(d);if(recruit(0,S.sel,d.u)){save();render()}break;
     case'hire':{const n=hireHussars(0,+d.n);if(n)toast(`${n} squadrons of hussars ride to your capital.`);save();render();break}
     case'tax':S.fac[0].tax=+d.v;save();render();break;
     case'dip':diplo(d.op,+d.f);break;

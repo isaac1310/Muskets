@@ -62,11 +62,15 @@ function person(g,p){
   const ring=(y,rx,rz,z=0)=>({c:at(0,y,z),u:mul(right,rx),v:mul(fwd,rz)});
   loft([ring(-.09,.135,.1),ring(-.05,.185,.14),ring(.08,.168,.122),ring(.26,.2,.14),ring(.41,.205,.128),ring(.5,.13,.085),ring(.54,.06,.05)],coat,10);
   loft([ring(-.07,.075,.05,.09),ring(.0,.088,.07,.088),ring(.2,.095,.075,.09),ring(.4,.075,.05,.085)],vest,6);
-  if(!g.mil){for(const s of[1,-1])path([at(s*.075,.45,.105),at(s*.115,.27,.135),at(s*.105,.05,.118)],[.036,.044,.03],lap,6);limb(at(-.075,.505,.0),at(.075,.505,.0),.062,.062,lap,6);const lc=rgb(g.lace||K.trim,g.lace?.8:.05);for(const s of[1,-1])path([at(s*.112,.45,.1),at(s*.158,.27,.115),at(s*.14,.05,.105)],g.lace?.017:.012,lc,4)}
+  if(!g.mil&&!g.cuirass){for(const s of[1,-1])path([at(s*.075,.45,.105),at(s*.115,.27,.135),at(s*.105,.05,.118)],[.036,.044,.03],lap,6);limb(at(-.075,.505,.0),at(.075,.505,.0),.062,.062,lap,6);const lc=rgb(g.lace||K.trim,g.lace?.8:.05);for(const s of[1,-1])path([at(s*.112,.45,.1),at(s*.158,.27,.115),at(s*.14,.05,.105)],g.lace?.017:.012,lc,4)}
   if(g.wings)for(const s of[1,-1]){const c=at(s*.215,.475,0);loft([{c:add(c,mul(t,.035)),u:mul(right,.05),v:mul(fwd,.06)},{c:add(c,add(mul(t,-.05),mul(right,s*.03))),u:mul(right,.075),v:mul(fwd,.105)}],rgb(K.lapel),7);limb(add(c,add(mul(t,-.055),add(mul(right,s*.05),mul(fwd,-.1)))),add(c,add(mul(t,-.055),add(mul(right,s*.05),mul(fwd,.1)))),.016,.016,rgb(K.trim),5)}
   if(g.waist){loft([ring(-.02,.192,.147),ring(.055,.182,.136)],rgb(g.waist),10);path([at(.16,.02,.08),at(.2,-.14,.09),at(.2,-.3,.07)],[.03,.034,.045],rgb(g.waist),5)}
   if(g.gorget){limb(at(-.045,.44,.142),at(0,.415,.155),.012,.024,GOLD,5);limb(at(0,.415,.155),at(.045,.44,.142),.024,.012,GOLD,5)}
   if(g.band){limb(at(-.05,.52,.05),at(.05,.52,.05),.05,.05,rgb(g.band),6);path([at(0,.5,.09),at(.03,.4,.14)],[.035,.02],rgb(g.band),5)}
+  if(g.cuirass){const C=rgb(g.cuirass,.95),E=rgb('#d9b04e',.7);loft([ring(.0,.19,.155),ring(.12,.198,.168),ring(.28,.228,.192),ring(.4,.212,.162),ring(.475,.13,.1)],C,12);for(const [y,a,c]of[[.015,.196,.162],[.445,.17,.128]])loft([ring(y-.014,a,c),ring(y+.014,a,c)],E,12);for(const s of[1,-1])path([at(s*.11,.45,.13),at(s*.14,.53,.0),at(s*.11,.45,-.13)],.024,LEATHER,5)}
+  if(g.apron){const A=rgb(g.apron);loft([ring(.27,.13,.05,.125),ring(.05,.17,.06,.13),{c:at(0,-.22,.16),u:mul(right,.19),v:mul(fwd,.06)},{c:at(0,-.48,.19),u:mul(right,.2),v:mul(fwd,.04)}],A,8);path([at(-.1,.24,.12),at(-.07,.5,.05),at(.07,.5,.05),at(.1,.24,.12)],.014,A,4)}
+  if(g.satchel){path([at(.13,.48,.03),at(0,.26,.165),at(-.17,.0,.06)],.026,rgb('#efe6cf'),5);const c=at(-.215,-.1,.02);limb(add(c,mul(fwd,-.09)),add(c,mul(fwd,.1)),.1,.1,rgb('#d9c79c'),7,.8)}
+  if(g.horn){path([at(-.13,.46,.05),at(.02,.24,.165),at(.17,.02,.07)],.013,LEATHER,4);path([at(.2,.0,.1),at(.225,-.09,.12),at(.2,-.17,.17)],[.045,.034,.012],rgb('#cdbb92',.3),6)}
   // skirts swing with the stride
   const sw=p.swing||0,fl=p.flare||0;for(const s of[1,-1]){
     loft([{c:at(s*.1,.0,-.06),u:mul(right,.1),v:mul(fwd,.075)},{c:add(at(s*.13,-.2,-.1-fl*.5),[0,0,s*sw*.35]),u:mul(right,.125),v:mul(fwd,.065)},{c:add(at(s*.145,-.42+fl*.25,-.12-fl),[0,0,s*sw]),u:mul(right,.12),v:mul(fwd,.05)}],coat,7);
@@ -112,7 +116,7 @@ function head(g,hair,hat){const K=g.k,trim=rgb(g.gold?'#e8c050':K.trim,g.gold?.6
   if(FINE)features(hair);
   if(g.beard||g.tash)path([[-.05,-.055,.1],[0,-.045,.13],[.05,-.055,.1]],.016,hair,5);
   ell([0,.035,-.035],[.112,.12,.1],hair,8);for(const s of[1,-1])ell([s*.1,-.02,-.02],[.03,.05,.045],hair,6);path([[0,-.03,-.13],[0,-.15,-.155],[0,-.26,-.15]],[.03,.024,.012],hair,5);ell([0,-.05,-.142],[.04,.018,.018],BLACK,5);
-  if(hat==='tri'){const F=rgb('#26211e',.12),n=24,R=k=>{const a=TAU*k/n,cs=Math.cos(3*a);return{a,r:.205+.06*cs,h:.115-.075*cs}},dir=a=>[Math.sin(a),Math.cos(a)];
+  if(hat==='tri'){const F=rgb('#26211e',.12),n=24,R=k=>{const a=TAU*k/n,cs=Math.cos(3*a);return{a,r:.2+.048*cs,h:.118-.052*cs}},dir=a=>[Math.sin(a),Math.cos(a)];
     ell([0,.115,0],[.122,.095,.128],F,10);
     for(let k=0;k<n;k++){const A=R(k),B=R(k+1),da=dir(A.a),db=dir(B.a),i0=[da[0]*.115,.085,da[1]*.12],i1=[db[0]*.115,.085,db[1]*.12],o0=[da[0]*A.r,.06+A.h,da[1]*A.r],o1=[db[0]*B.r,.06+B.h,db[1]*B.r];
       for(const [q,nn]of[[i0,0],[o0,0],[o1,1],[i0,0],[o1,1],[i1,1]]){const dd=nn?db:da;put(q,norm([dd[0]*.45,.75,dd[1]*.45]),F)}for(const [q,nn]of[[i0,0],[o1,1],[o0,0],[i0,0],[i1,1],[o1,1]]){const dd=nn?db:da;put(add(q,[0,-.006,0]),norm([dd[0],-.35,dd[1]]),F)}
@@ -122,6 +126,10 @@ function head(g,hair,hat){const K=g.k,trim=rgb(g.gold?'#e8c050':K.trim,g.gold?.6
   else if(hat==='bear'){const F=rgb('#2b211b',.08),B=rgb(K.bag||K.lapel);loft([{c:[0,.05,.0],u:[.122,0,0],v:[0,0,.128]},{c:[0,.15,.0],u:[.148,0,0],v:[0,0,.148]},{c:[0,.28,-.01],u:[.14,0,0],v:[0,0,.13]},{c:[0,.38,-.02],u:[.09,0,0],v:[0,0,.085]},{c:[0,.42,-.025],u:[.012,0,0],v:[0,0,.012]}],F,11);
     loft([{c:[0,.1,.118],u:[.075,0,0],v:[0,0,.03]},{c:[0,.18,.128],u:[.066,0,0],v:[0,0,.028]},{c:[0,.25,.118],u:[.012,0,0],v:[0,0,.012]}],GOLD,8);ell([0,.31,-.115],[.075,.085,.04],B,8);path([[-.14,.26,.03],[-.07,.21,.13],[.05,.2,.14],[.14,.3,.02]],.013,WHITE,5);path([[.12,.24,.05],[.15,.34,.03],[.14,.44,.0]],[.024,.036,.014],rgb(K.lapel),6)}
   else if(hat==='busby'){const F=rgb('#3a281c');loft([{c:[0,.06,0],u:[.13,0,0],v:[0,0,.135]},{c:[0,.16,0],u:[.142,0,0],v:[0,0,.145]},{c:[0,.29,-.01],u:[.128,0,0],v:[0,0,.13]},{c:[0,.32,-.01],u:[.02,0,0],v:[0,0,.02]}],F,10);path([[-.1,.3,0],[-.17,.22,-.02],[-.19,.1,-.02]],[.05,.05,.02],rgb(g.bag||'#b9352d'),6);path([[.06,.3,.08],[.06,.44,.07],[.05,.52,.03]],[.022,.034,.012],WHITE,6)}
+  else if(hat==='helm'){const S=rgb('#c3c9ce',.95),E=rgb('#d9b04e',.8);loft([{c:[0,.045,0],u:[.122,0,0],v:[0,0,.13]},{c:[0,.13,0],u:[.126,0,0],v:[0,0,.134]},{c:[0,.2,-.005],u:[.092,0,0],v:[0,0,.1]},{c:[0,.235,-.01],u:[.02,0,0],v:[0,0,.03]}],S,11);loft([{c:[0,.05,0],u:[.13,0,0],v:[0,0,.139]},{c:[0,.078,0],u:[.13,0,0],v:[0,0,.139]}],E,11);limb([-.07,.055,.15],[.07,.055,.15],.022,.022,E,5);
+    path([[0,.2,.12],[0,.28,.05],[0,.29,-.06],[0,.2,-.16],[0,.05,-.2],[0,-.08,-.19]],[.03,.046,.05,.046,.036,.012],rgb(g.plume||'#2a2320'),7)}
+  else if(hat==='cap'){const F=rgb('#241f1c',.15);loft([{c:[0,.05,0],u:[.122,0,0],v:[0,0,.128]},{c:[0,.15,0],u:[.13,0,0],v:[0,0,.135]},{c:[0,.225,0],u:[.122,0,0],v:[0,0,.126]},{c:[0,.24,0],u:[.02,0,0],v:[0,0,.02]}],F,11);loft([{c:[0,.05,.1],u:[.1,0,0],v:[0,0,.03]},{c:[0,.05,.19],u:[.075,0,0],v:[0,0,.02]}],F,9);
+    loft([{c:[0,.075,0],u:[.13,0,0],v:[0,0,.137]},{c:[0,.1,0],u:[.131,0,0],v:[0,0,.138]}],trim,11);ell([0,.16,.133],[.036,.042,.012],BRASS,7);path([[.11,.16,.05],[.13,.3,.03],[.1,.4,-.03]],[.022,.036,.012],rgb(g.plume||'#4f8a3e'),6)}
   else if(hat==='slouch'){const F=rgb('#5a4330');ell([0,.1,0],[.12,.1,.125],F,9);loft([{c:[0,.085,0],u:[.11,0,0],v:[0,0,.115]},{c:[0,.07,0],u:[.235,0,0],v:[0,0,.235]},{c:[0,.062,0],u:[.11,0,0],v:[0,0,.115]}],F,14);if(g.band)loft([{c:[0,.078,0],u:[.126,0,0],v:[0,0,.13]},{c:[0,.115,0],u:[.124,0,0],v:[0,0,.128]}],rgb(g.band),12)}
   else if(hat==='none')ell([0,.075,-.01],[.108,.085,.11],hair,8)}
 // ---- weapons ----
@@ -188,6 +196,15 @@ const POSE={
   // Behind the parapet a man loads bent low, then peers over it before he rises.
   duck:u=>{const p=DRILL[[1,3,5,8,11,13,12,14][Math.floor(u*8+.01)]](),low=q=>q&&[q[0],q[1]-.44,q[2]];return{...p,hip:[0,.47,-.08],lean:.34,hl:low(p.hl),hr:low(p.hr),gun:p.gun.map(q=>[q[0],Math.max(.05,q[1]-.44),q[2]]),ram:p.ram&&p.ram.map(low),fl:[.15,0,.3],fr:[-.14,-.02,-.5],headPitch:.1}},
   rammer:u=>{const z=.42+.34*Math.sin(u*TAU);return{hip:[0,.85,0],lean:.22,twist:.1,fl:[.14,0,.2],fr:[-.16,0,-.2],hl:[.02,1.12,z+.22],hr:[-.1,1.05,z-.22],rammer:[[-.08,1.06,z-.5],[.02,1.14,z+1.1]],headPitch:.1}},
+  // The work at the gun. sponge and rammer: the tool goes down the barrel and comes out again; tote: walking with a tool or a load.
+  sponge:u=>{const z=.42+.32*Math.sin(u*TAU),t=.05*Math.cos(u*TAU);return{hip:[0,.84,0],lean:.26,twist:.08+t,fl:[.16,0,.24],fr:[-.17,0,-.22],hl:[.02,1.1,z+.22],hr:[-.1,1.04,z-.22],rammer:[[-.08,1.04,z-.5],[.02,1.12,z+1.1]],mop:1,headPitch:.12}},
+  hold:(u,v)=>v===1?{hip:[0,.905,0],fl:[.12,0,.05],fr:[-.12,0,-.03],hl:[.11,1.1,.3],hr:[-.11,1.1,.3],load:[0,1.13,.38],headYaw:u>.4?.35:0}:v===2?{hip:[0,.905+(u>.4?.01:0),0],fl:[.12,0,.05],fr:[-.12,0,-.03],hl:[.24,.84,.05],hr:[-.24,.86,.08],headYaw:u>.4?.4:-.1}:{hip:[0,.905,0],fl:[.12,0,.06],fr:[-.12,0,-.04],hl:[.24,.86,.06],hr:[-.25,1.2,.2],rammer:[[-.27,.05,.2],[-.24,1.95,.16]],flip:1,headYaw:u>.4?-.35:0},
+  tote:(u,v)=>({...POSE.march(u),gun:null,...(v===1?{hl:[.11,1.1,.31],hr:[-.11,1.1,.31],load:[0,1.13,.39],lean:-.02}:{hl:[.12,1.08,.26],hr:[-.17,1.02,.2],rammer:[[-.36,.72,-.42],[.3,1.62,.66]]})}),
+  insert:u=>{const k=.5-.5*Math.cos(u*TAU);return{hip:[0,.84,.03*k],lean:.24+.1*k,twist:-.12,fl:[.13,0,.22],fr:[-.14,0,-.18],hl:[.08,1.06,.42+.16*k],hr:[-.08,1.06,.42+.18*k],load:k<.7?[0,1.07,.52+.16*k]:null,headPitch:.2}},
+  prime:u=>{const f=Math.floor(u*6+.01),y=[0,.03,.05,.05,.02,0][f],q=f===2||f===3?.2:0;return{hip:[0,.82,0],lean:.42,twist:-.15,fl:[.14,0,.18],fr:[-.15,0,-.16],hl:[.1,1.02,.46],hr:[-.05,1.14+y,.5],vial:[[-.05,1.17+y,.5],[.02-q*.2,1.1+y-q*.2,.6]],headPitch:.3}},
+  touch:u=>{const k=[0,.6,1,1][Math.floor(u*4+.01)];return{hip:[0,.88,0],lean:-.04,twist:.32*k,fl:[.13,0,-.08],fr:[-.14,0,.16],hl:[.28,1.0,-.1],hr:mix([-.22,1.08,.36],[-.16,1.12,.52],k),rammer:[mix([-.2,.6,.3],[-.24,1.1,.1],k),mix([-.2,1.62,.72],[-.04,1.13,1.42],k)],match:1,headPitch:.1,headYaw:-.15}},
+  // Hands over the ears, half turned away from the shot.
+  ears:u=>{const d=u>.4?.04:0;return{hip:[0,.84-d,-.03],lean:.16+d,twist:.45,fl:[.15,0,.1],fr:[-.15,0,-.14],hl:[.14,1.56-d,.06],hr:[-.14,1.56-d,.06],elbow:[[1,.1,.1],[-1,.1,.1]],headPitch:.3,headYaw:.25}},
   linstock:u=>({fl:[.12,0,.1],fr:[-.12,0,-.08],hl:[.26,.86,.05],hr:[-.22,1.08,.36],rammer:[[-.2,.6,.3],[-.2,1.62+.05*Math.sin(u*TAU),.72]],match:1}),
   push:u=>({...POSE.march(u),lean:.5,gun:null,hip:[0,.82,0],hl:[.17,1.0,.52],hr:[-.17,1.0,.52],headPitch:-.3})
 };
@@ -212,7 +229,9 @@ function props(g,p,u,yaw,N){
   if(p.ram)limb(p.ram[0],p.ram[1],.014,.014,STEEL,5);
   if(p.cart){const c=add(p.hr,[.03,.03,.04]);limb(c,add(c,p.cart>1?[.03,-.1,-.01]:[.02,.09,.02]),.02,.018,WHITE,5)}
   if(p.sword)sabre(p.hr,p.sword,.78);
-  if(p.rammer){rod(p.rammer[0],p.rammer[1],.022,WOOD);if(p.match)ell(p.rammer[1],[.035,.035,.035],rgb('#ff9a3c'),5);else limb(mix(p.rammer[0],p.rammer[1],.88),p.rammer[1],.055,.055,rgb('#8f8268'),6)}
+  if(p.rammer){rod(p.rammer[0],p.rammer[1],.022,WOOD);if(p.match)ell(p.rammer[1],[.035,.035,.035],rgb('#ff9a3c'),5);else {const a=p.flip?.0:.88;limb(mix(p.rammer[0],p.rammer[1],p.flip?.97:a),mix(p.rammer[0],p.rammer[1],p.flip?.85:1),p.mop?.075:.055,p.mop?.075:.055,rgb(p.mop?'#e4dcc8':'#8f8268'),6);if(p.flip||p.mop)limb(p.rammer[0],mix(p.rammer[0],p.rammer[1],.1),.065,.065,rgb(p.mop?'#8f8268':'#e4dcc8'),6)}}
+  if(p.load){ell(add(p.load,[0,.02,.02]),[.085,.085,.085],IRON,8);limb(add(p.load,[-.09,-.06,-.01]),add(p.load,[.09,-.06,-.01]),.06,.06,rgb('#e2d6b6'),6)}
+  if(p.vial)limb(p.vial[0],p.vial[1],.034,.01,rgb('#cdbb92',.3),6)
   if(p.drum){const c=[.12,.9,.34],tilt=pitch(.2,c),turn=rollZ(.14,c);
     withXf((q,w)=>turn(tilt(q,w),w),()=>{
       const ring=(y,r)=>({c:add(c,[0,y,0]),u:[r,0,0],v:[0,0,r]});loft([ring(-.13,.165),ring(.13,.165)],rgb(N.col),14);
@@ -397,24 +416,37 @@ function rubble(kind,v){
   for(let i=0;i<11;i++){const a=rnd()*TAU,l=.7+rnd()*1.1,x=(rnd()-.5)*W*1.5,z=(rnd()-.5)*Z*1.5,up=.35+rnd()*.75;limb([x,.12,z],[x+Math.cos(a)*l,up,z+Math.sin(a)*l*.7],.055,.045,tint(i%3?'#2a1f18':'#4a3423',.3),5)}}
 const HOUSE_YAW=[.5,-.5,.32,-.32];
 // ---- outfits ----
-function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'};switch(key){
+// The second regiment's facings, the artillery coat and the green or grey of the light infantry, crown by crown.
+const FACING={Prussia:'#d9b33c',Britain:'#e2c146',France:'#a8324c',Austria:'#3a62a4',Russia:'#2f4f8e',Sweden:'#eee8d8',Spain:'#3a7a4e',Poland:'#3a62a4','Free City':'#a33c30'},
+  GUNCOAT={Prussia:'#27406e',Britain:'#274079',France:'#2c4a86',Austria:'#8f6a45',Russia:'#b23a30',Sweden:'#33507c',Spain:'#2f4f86',Poland:'#3f6b48'},
+  LIGHT={Prussia:'#3d6a42',Britain:'#3d6a42',France:'#3f7a68',Austria:'#7c8a92',Russia:'#8a7f5c',Sweden:'#6f7a5a',Spain:'#6b4a34',Poland:'#4a7a52','Free City':'#4c6a44'},FOOT3=new Set(['inf','inf2','gren','light','mil','mil2','milt']),PACKED=new Set(['inf','inf2','gren','light']),CREW=['crewr','crewl','crewc'];
+function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'},gc=GUNCOAT[N.name]||K.coat;switch(key){
+  case'inf2':return{...base,k:{...K,lapel:FACING[N.name]||K.lapel,cockade:FACING[N.name]||K.cockade}};
+  case'light':return{...base,coat:LIGHT[N.name]||'#4c6a44',k:{...K,lapel:K.lapel===K.coat?K.trim:K.lapel,vest:LIGHT[N.name]||'#4c6a44',belt:'#2b2522',breeches:'#d9cba6',gaiter:'#25211e',trim:'#2b2522'},hat:'cap',plume:'#4f8a3e'};
+  case'mil2':return{...base,mil:true,hat:'slouch',coat:'#7f8078',band:N.col,smock:true};
+  case'milt':return{...base,mil:true,hat:'tri',coat:'#4d5a63',band:N.col,waist:N.col};
+  case'cuir':return{...base,hat:'helm',plume:K.lapel,boots:true,coat:'#e6d9b4',noGun:true,cuirass:N.name==='Austria'||N.name==='Prussia'?'#3a3d42':'#c3c9ce',waist:K.lapel,belts:false,k:{...K,vest:'#e6d9b4'}};
+  // The gun's crew: one rams in his shirt sleeves and apron, one brings powder and ball, and the captain primes and fires.
+  case'crewr':return{...base,noGun:true,belts:false,coat:'#ece3cf',k:{...K,lapel:'#ece3cf',trim:'#d8ccb0',vest:gc},hat:'none',apron:'#8a6238',shirt:true};
+  case'crewl':return{...base,noGun:true,belts:false,coat:gc,k:{...K,lapel:K.lapel===gc?K.trim:K.lapel},satchel:true};
+  case'crewc':return{...base,noGun:true,belts:false,coat:gc,k:{...K,lapel:K.lapel===gc?K.trim:K.lapel},gold:true,lace:'#e8c050',waist:K.waist||'#e8e4d4',plume:K.lapel,horn:true};
   case'inf':return base;case'gren':return{...base,hat:K.cap,wings:K.wings,tash:true};case'mil':return{...base,mil:true,hat:'slouch',coat:'#6b5136',band:N.col};
   case'officer':return{...base,noGun:true,belts:false,sash:N.name==='Britain'?'#b8263a':N.name==='Austria'?'#d9a93a':N.name==='Sweden'?'#e8cf6a':N.name==='Spain'?'#c23b36':N.name==='Poland'?'#7fb2e0':'#e8e4d4',gold:true,lace:'#e8c050',gorget:true,waist:K.waist||'#e8e4d4',cane:1,boots:true};
-  case'sergeant':return{...base,noGun:true,halberd:true,gold:true,lace:'#e8c050',waist:K.waist};case'flag':return{...base,noGun:true};
+  case'sergeant':return{...base,noGun:true,halberd:true,gold:true,lace:'#e8c050',waist:K.waist};case'flag':return{...base,noGun:true,gold:true,sash:K.lapel===K.coat?K.trim:K.lapel,wings:1,plume:K.trim};
   case'drum':return{...base,noGun:true,coat:K.lapel,k:{...K,lapel:K.coat},hat:K.cap==='mitre'?'mitre':'tri',plume:K.cap==='mitre'?'':K.coat,chevrons:K.trim,wings:1};case'crew':return{...base,noGun:true,belts:false,coat:N.name==='Prussia'||N.name==='France'?'#2c4470':N.name==='Austria'?'#8f6a45':N.name==='Russia'?'#b23a30':K.coat};
   case'cav':return{...base,boots:true,coat:N.name==='Prussia'?'#e9e4d6':K.coat,noGun:true,sash:K.lapel};case'cavofficer':case'aide':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:'#e8d9a0'};
   case'cavflag':return{...base,boots:true,noGun:true,role:'flag'};
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
+const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
-if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,fall:8});
+if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,tote:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
 const RISE={stand:.06,ready:.05,aim:.035,load:.045,march:.045,drum:.06,drumMarch:.045,pole:.06,poleMarch:.045,sword:.06,swordMarch:.045,command:.045};
 function taller(p,pose){const k=RISE[pose];if(!k)return p;const up=a=>a&&[a[0],a[1]+k,a[2]],o={...p,hip:up(p.hip||[0,.9,0]),hl:up(p.hl),hr:up(p.hr)};if(p.gun)o.gun=pose==='load'&&p.gun[0][1]<.1?[p.gun[0],up(p.gun[1])]:p.gun.map(up);if(p.ram)o.ram=p.ram.map(up);return o}
 const isHouse=k=>k[0]==='@';FRAMES.whole=1;FRAMES.ruin=1;FRAMES.rubble=1;
-const mounted=k=>/^(cav|hus|general|aide)/.test(k);
+const mounted=k=>/^(cav|cuir|hus|general|aide)/.test(k);
 const paintOf=N=>(KIT[N.name]||KIT['Free City']).paint;
 function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
   if(key[1]==='~')scene(key.slice(2),N);
@@ -426,7 +458,7 @@ function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
   else if(mounted(key)){const h={colour,cloth:key==='hus'?(g.pelisse):(KIT[N.name]||KIT['Free City']).lapel===undefined?'#345':N.name==='Prussia'?'#2a4688':(KIT[N.name]||KIT['Free City']).coat==='#eeebe1'?'#b92c32':(KIT[N.name]||KIT['Free City']).coat,edge:g.gold||key==='hus'?'#e8c050':(KIT[N.name]||KIT['Free City']).trim,roll:'#b9b19c'};
     if(pose==='fall')fallenHorse(g,h,(u*10+.4)/9.4,v,N);else rider(g,h,pose,u,yaw,N,v)}
   else if(pose==='fall')fallen(g,(u*10+.4)/9.4,v,N);
-  else{const p=taller(POSE[pose](u,v),pose);p.pack=(key==='inf'||key==='gren')&&pose!=='flee'?1:0;person(g,p);props(g,p,u,yaw,N)}
+  else{const p=taller(POSE[pose](u,v),pose);p.pack=PACKED.has(key)&&pose!=='flee'&&key!=='light'?1:0;person(g,p);props(g,p,u,yaw,N)}
   return V.slice(0,vn)}
 // ---- renderer ----
 let gl=null,glc=null,prog=null,buf=null,dead=false;
@@ -512,12 +544,32 @@ function blit(c,s,f,x,y,k){k*=s.q||1;f=((f%s.n)+s.n)%s.n;c.drawImage(s.c,(f%s.co
 // ---- choosing the pose ----
 const hash=m=>{const x=Math.sin((m.ox||0)*12.9898+(m.rank||0)*78.233+(m.oy||0)*3.7)*43758.5453;return x-Math.floor(x)};
 const seed=m=>m.seed3??(m.seed3=hash(m));
-function modelOf(m,r){const t=r.type;if(t==='gen')return m.role==='general'?'general':'aide';if(isHorse(t))return m.role==='flag'?'cavflag':m.role==='officer'?'cavofficer':t==='hus'?'hus':'cav';if(isGun(t))return m.role==='officer'?'officer':m.role==='crew'?'crew':t;
-  return m.role==='drum'?'drum':m.role==='officer'?'officer':m.role==='sergeant'?'sergeant':m.role==='flag'?'flag':t==='mil'?'mil':/, I Bn$/.test(r.label||'')&&r.row===0?'gren':'inf'}
+function modelOf(m,r){const t=r.type;if(t==='gen')return m.role==='general'?'general':'aide';if(isHorse(t))return m.role==='flag'?'cavflag':m.role==='officer'?'cavofficer':t==='hus'?'hus':r.look||'cav';if(isGun(t))return m.role==='officer'?'officer':m.role==='crew'?CREW[Math.max(0,m.gun?.crew?.indexOf(m)??1)]||'crewl':t;
+  return m.role==='drum'?'drum':m.role==='officer'?'officer':m.role==='sergeant'?'sergeant':m.role==='flag'?'flag':r.look||t}
 const colourOf=(r,key)=>key==='general'?3:key==='aide'||key==='cavflag'||key==='cavofficer'?0:r.type==='hus'?1:(r.id||0)%2*2;
 const clothing=(key,N)=>key==='gren'&&!(KIT[N.name]||{}).cap?'inf':key;
 function turn(m,want,dt){let a=m.face3;if(a==null)return m.face3=want;let d=want-a;d-=Math.round(d/TAU)*TAU;return m.face3=a+Math.max(-7*dt,Math.min(7*dt,d))}
 function dirOf(m,a){const x=a/(Math.PI/4);if(m.dir3==null||Math.abs(x-m.dir3-Math.round((x-m.dir3)/8)*8)>.62)m.dir3=((Math.round(x)%8)+8)%8;return m.dir3}
+// ---- serving the gun ----
+// q runs from one shot (0) to the next (1). Places are measured from the gun: a to the side, b towards the muzzle; M is the muzzle (depth is drawn half as large again for the crew, so it is less than the length of the barrel).
+const smooth=(q,a,b)=>{const u=Math.max(0,Math.min(1,(q-a)/(b-a)));return u*u*(3-2*u)};
+function walkOf(way,q){// way: [when, a, b] in order; between two different places he walks
+  let k=0;while(k<way.length-1&&q>=way[k+1][0])k++;const A=way[k],B=way[Math.min(k+1,way.length-1)],u=B===A?0:Math.min(1,(q-A[0])/Math.max(.001,B[0]-A[0])),dx=B[1]-A[1],dy=B[2]-A[2],L=Math.hypot(dx,dy);
+  return{a:A[1]+dx*u,b:A[2]+dy*u,go:L>1.5&&u<1,L:L*u,face:[dx,dy]}}
+function crewWork(i,q,idle,M,T,back){
+  const rest=[[-9.5,5],[9.5,1],[6.5,-15]][i],look=Math.floor(T/1.7+i*1.3)%4===1?1:0,step=w=>Math.floor(w.L*1.15);
+  if(idle)return i===0?{a:rest[0],b:rest[1],pose:'hold',f:look}:i===1?{a:rest[0],b:rest[1],pose:'hold',v:2,f:look}:{a:rest[0],b:rest[1],pose:'linstock',f:Math.floor(T*3)};
+  if(i===2){if(q<.05)return{a:rest[0],b:rest[1],pose:'touch',f:3};
+    if(q<.19)return{a:2,b:-19-back,pose:'push',f:Math.floor(q*90)};
+    const w=walkOf([[.19,2,-19],[.25,...rest],[.7,...rest],[.75,5.5,-9],[.88,5.5,-9],[.93,...rest],[1,...rest]],q);if(w.go)return{...w,pose:'march',f:step(w)};
+    return q>.74&&q<.9?{...w,face:null,pose:'prime',f:Math.floor((q-.75)*46)}:q>.95?{...w,face:null,pose:'touch',f:Math.min(3,Math.floor((q-.95)*80))}:{...w,face:null,pose:'linstock',f:Math.floor(T*3)}}
+  if(q<.05||q>.92)return{a:rest[0],b:rest[1],pose:'ears',f:q>.96||q<.03?1:0};
+  if(q<.17)return{a:i?8.5:-8.5,b:-8-back,pose:'push',f:Math.floor(q*90)+i*3};
+  if(i===0){const w=walkOf([[.17,-8.5,-8],[.25,-6,M+8],[.41,-6,M+8],[.45,-12,M+6],[.57,-12,M+6],[.6,-6,M+8],[.79,-6,M+8],[.89,...rest],[1,...rest]],q);if(w.go)return{...w,pose:'tote',f:step(w)};
+    return q<.43?{...w,face:[6,-8],pose:'sponge',f:Math.floor(T*7)}:q<.58?{...w,face:[8,-5],pose:'hold',f:0}:q<.8?{...w,face:[6,-8],pose:'rammer',f:Math.floor(T*10)}:{...w,face:null,pose:'hold',f:look}}
+  const w=walkOf([[.17,8.5,-8],[.24,10,-24],[.29,10,-24],[.44,9,M+4],[.56,9,M+4],[.68,...rest],[1,...rest]],q);
+  if(w.go)return q<.3?{...w,pose:'march',f:step(w)}:q<.5?{...w,pose:'tote',v:1,f:step(w)}:{...w,pose:'march',f:step(w)};
+  return q<.3?{...w,face:[0,1],pose:'hold',v:1,f:0}:q<.57?{...w,face:[-9,-2],pose:'insert',f:Math.floor((q-.44)*100)}:{...w,face:null,pose:'hold',v:2,f:look}}
 let lastT=0,frameDt=.016;
 function begin(T,scale=0){near3=UNITS*scale*.85>PPM*1.3;if(!near3&&sharp.size){if(!wantSharp.size&&clock%240===0)trimSharp(SHARP_LIMIT*.6);wantSharp.clear()}spent=0;clock++;if(clock%60===0)trim();frameDt=Math.max(0,Math.min(.1,T-lastT));lastT=T}
 // Where the drummer's arms are: exactly on the strokes that are sounding, or on a steady beat when the sound is off.
@@ -534,13 +586,15 @@ function draw(c,m,r,N,side,T,px,py,s){
   const hit=m.hitT==null?99:T-m.hitT;if(hit>=0&&hit<.3){const q=Math.sin(Math.PI*hit/.3);ox+=(m.hitDX||0)*q*2*s;oy+=(m.hitDY||0)*q*s}
   if(gun&&m.hitch>.5&&!fleeing){// on the road: the trail hangs on the limber, the barrel looks back, and the crew walks beside it
     const d4=(dir+4)%8,fwd=[Math.sin(dir*Math.PI/4),Math.cos(dir*Math.PI/4)],sh=sheet(key,'roll',d4,N),spots=[[-10,2],[10,-4],[-10,-13]],me=()=>sh&&blit(c,sh,-Math.floor(dist/2.2),px+ox,y+oy,k);let done=false;
-    for(const q of spots.map((q,i)=>[fwd[1]*q[0]+fwd[0]*q[1],-fwd[0]*q[0]+fwd[1]*q[1],i]).sort((a,b)=>a[1]-b[1])){if(m.crew&&!m.crew[q[2]].alive)continue;if(!done&&q[1]>0){me();done=true}const cs=sheet('crew',moving?'march':'stand',dir,N);if(cs)blit(c,cs,moving?Math.floor(dist*FRAMES.march/13.76)+q[2]*3:0,px+q[0]*s,y+q[1]*s*SE*1.5,k*.97)}
+    for(const q of spots.map((q,i)=>[fwd[1]*q[0]+fwd[0]*q[1],-fwd[0]*q[0]+fwd[1]*q[1],i]).sort((a,b)=>a[1]-b[1])){if(m.crew&&!m.crew[q[2]].alive)continue;if(!done&&q[1]>0){me();done=true}const cs=moving?sheet(CREW[q[2]],'march',dir,N):sheet(CREW[q[2]],'hold',dir,N,2);if(cs)blit(c,cs,moving?Math.floor(dist*FRAMES.march/13.76)+q[2]*3:0,px+q[0]*s,y+q[1]*s*SE*1.5,k*.97)}
     if(!done)me();return true}
-  if(gun){pose='roll';f=Math.floor(dist/2.2);const back=since<.9?Math.exp(-since*5)*(1-Math.exp(-since*60))*6.5:0,fwd=[Math.sin(dir*Math.PI/4),Math.cos(dir*Math.PI/4)],crew=[];
-    const push=moving,spots=push?[[-6,-9],[6,-9],[0,-19]]:[[-8.5,8],[8.5,3],[7,-13]];
-    for(let i=0;i<3;i++){if(m.crew&&!m.crew[i].alive)continue;const [a,b]=spots[i],x=-fwd[1]*a+fwd[0]*b,z=fwd[0]*a+fwd[1]*b;crew.push([x*-1*-1,z,i])}
-    const me=()=>{const sh=sheet(key,pose,dir,N);if(sh)blit(c,sh,f,px+ox-fwd[0]*back*s,y+oy-fwd[1]*back*s*SE,k*1.0)};let done=false;const reload=(t==='how'?BT.howReload:BT.artReload)*1.2,busy=since<reload&&since>.7;
-    for(const [x,z,i]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const p=push?'push':i===0&&busy?'rammer':i===2?'linstock':busy&&i===1?'rammer':'stand',cs=sheet('crew',p,dir,N);if(cs)blit(c,cs,p==='push'?Math.floor(dist/1.2)+i*3:p==='rammer'?Math.floor(T*8+i*3):p==='linstock'?Math.floor(T*3):0,px+x*s,y+z*s*SE*1.5,k*.97)}
+  if(gun){pose='roll';f=Math.floor(dist/2.2);const fwd=[Math.sin(dir*Math.PI/4),Math.cos(dir*Math.PI/4)],crew=[],push=moving,idle=m.shotT==null||!m.cd0||since>60,q=idle?1:Math.min(1,Math.max(0,1-m.cd/m.cd0));
+    // The shot throws the gun back; the crew rolls it forward again.
+    const kick=since<.18?(1-Math.exp(-since*40))*7:q<.05?7:7*(1-smooth(q,.05,.17)),back=push||idle?0:kick;
+    for(let i=0;i<3;i++){if(m.crew&&!m.crew[i].alive)continue;const w=push?{a:[-6,6,0][i],b:[-9,-9,-19][i],pose:'push',f:Math.floor(dist/1.2)+i*3,face:null}:crewWork(i,q,idle,t==='how'?6:10,T,back),x=-fwd[1]*w.a+fwd[0]*w.b,z=fwd[0]*w.a+fwd[1]*w.b;
+      let d=dir;if(w.face){const[a,b]=w.face,gx=-fwd[1]*a+fwd[0]*b,gz=fwd[0]*a+fwd[1]*b;d=((Math.round(Math.atan2(gx,gz)/(Math.PI/4))%8)+8)%8}crew.push([x,z,i,w,d])}
+    const me=()=>{const sh=sheet(key,pose,dir,N);if(sh)blit(c,sh,f,px+ox-fwd[0]*back*s,y+oy-fwd[1]*back*s*SE,k*1.0)};let done=false;
+    for(const [x,z,i,w,d]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const cs=sheet(CREW[i],w.pose,d,N,w.v||0);if(cs)blit(c,cs,w.f||0,px+x*s,y+z*s*SE*1.5,k*.97)}
     if(!done)me();return true}
   if(horseman){const charge=r.mode==='charge'&&moving,fast=sp/Math.max(1/30,1/30)>15||charge;v=h>.5?1:0;
     if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
@@ -558,9 +612,9 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim';f=m.shotT-T>.48?0:m.shotT-T>.38?1:2}
   else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
   // Under fire behind a wall: down to load and to wait, up only to fire or for a quick look.
-  else if(hiding(r)&&!(m.role&&m.role!=='')&&!(r.reload<.95&&r.reload>-1&&m.rank===((r.rankTurn||0)+1)%3&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<=firingRange(r))){const look=(T/(6+h*5)+h*7)%1;
+  else if(hiding(r)&&!inRuin(BV.B,m)&&!(m.role&&m.role!=='')&&!(r.reload<.95&&r.reload>-1&&m.rank===((r.rankTurn||0)+1)%3&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<=firingRange(r))){const look=(T/(6+h*5)+h*7)%1;
     if(m.post&&look<.11&&since>2){pose='ready';f=2}else{pose='duck';f=since<BT.infReload*1.5?Math.floor((since-.6)*1.35+h*5):h>.5?7:0;low=m.post&&m.post.ny>.3&&m.high>.8?3+Math.min(12,Math.hypot(m.x-m.post.x,m.y-m.post.y))*.5:0}}
-  else if(hiding(r)&&!m.role){pose='aim';f=2}
+  else if(hiding(r)&&!inRuin(BV.B,m)&&!m.role){pose='aim';f=2}
   else if(since<reload&&r.reload>0){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1?'ready':'load';f=p>=1?idle(4):drillFrame(p)}
   else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
   else{pose='stand';f=idle(6)}
@@ -579,10 +633,11 @@ let plan=null;
 function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=[],later=[],urgentLater=[],seen=new Set();plan={v,first,later,t:0};
     for(const r of v.B.regs){const N=nats[r.side],face=r.side?0:4,sides=[(face+1)%8,(face+7)%8],away=(face+4)%8;
       for(const m of r.men){const key=clothing(modelOf(m,r),N),col=mounted(key)?colourOf(r,key):0,id=key+r.side+col;if(seen.has(id))continue;seen.add(id);const a=(list,pose,dirs,vs=[0])=>{for(const d of dirs)for(const q of vs)list.push([key,pose,d,N,q,col])};
-        if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);later.push(['crew','march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}for(const p of['stand','linstock','rammer','push'])first.push(['crew',p,face,N,0,0]);continue}
-        if(key==='crew')continue;
+        if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);for(const k of CREW)later.push([k,'march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}const back=(face+4)%8;first.push(['crewr','hold',face,N,0,0],['crewl','hold',face,N,2,0],['crewc','linstock',face,N,0,0]);for(const k of CREW)urgentLater.push([k,'push',face,N,0,0]);
+          urgentLater.push(['crewr','sponge',back,N,0,0],['crewr','rammer',back,N,0,0],['crewr','ears',face,N,0,0],['crewl','ears',face,N,0,0],['crewc','prime',face,N,0,0],['crewc','touch',face,N,0,0]);for(const d of[face,back])urgentLater.push(['crewr','tote',d,N,0,0],['crewl','tote',d,N,1,0],['crewl','march',d,N,0,0]);for(const d of[(face+1)%8,(face+7)%8,(face+2)%8,(face+6)%8])later.push(['crewl','insert',d,N,0,0],['crewl','hold',d,N,1,0]);continue}
+        if(CREW.includes(key))continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
-        const line=key==='inf'||key==='mil'||key==='gren';
+        const line=FOOT3.has(key);
         if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg)a(urgentLater,'duck',[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
     const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}

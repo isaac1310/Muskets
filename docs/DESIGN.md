@@ -651,3 +651,14 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 ## Version 1.18.1: flags on the walls
 
 - **Flags** (`wallFlags`, `drawWallFlag`): every tower and a row of poles along the walls fly the flag of the crown that holds the place, and long cloths in its colours with a crown hang down the front of a city wall. A flag goes down with its wall section, and a place that is taken flies the winner's flag.
+
+## Version 1.19.1: ruins, volleys, gun drill, uniforms and the list of lands
+
+- **Ruined walls** (`RUIN`, `inRuin`, `shotChance`): within 30 of a gap nothing protects the defenders any more, and a battered parapet protects less than a whole one. Balls that land at a gap roll on through it. On Bombard and Hit walls, half of the shots go at the men in the nearest gap (`BT.gapShare`, `gapMan`); a tap on a gap in "Aim at wall" picks that gap (`orderGap`). In test sieges cannons kill about three times as many men beside a gap as before and howitzers four times. The attacker wins as often as before (300 sieges of a capital with cannons only: 39%, was 37%).
+- **Houses** (`houses`, `nextHouse`, `BT.houseRange`): "Hit houses" sets the guns on one house after another. A house is large, so it can be hit from farther away than men. About one shot in three goes wide and falls among the garrison. On Bombard a shot sometimes flies over the wall into a house.
+- **Volley** (`readyVolley`, `armedVolleys`, `followVolley`): the button always works while there is foot. With nobody in reach the men hold their fire ("Ready…") and shoot when the enemy is close. A battalion that has nobody in reach yet keeps its volley for up to 15 seconds. A second tap cancels it.
+- **Orders before closed walls** (`shutOut`): Attack and All charge set the guns on the walls first. The horse waits for a gap, foot told to charge goes up and shoots, and the banner says so. "To the walls" leaves the men who already stand there in place and uses only the side that faces the enemy.
+- **Serving the gun** (`crewWork`, `walkOf`): the shot throws the gun back, the crew rolls it forward, one man sponges, one brings powder and ball, one rams, the captain primes, all cover their ears, and he fires. The steps follow the real reload time (`g.cd` / `g.cd0`), so the crew is ready when the gun is. A step is missing when its man has fallen.
+- **Uniforms** (`r.look`, `outfit`): grenadiers, line, second regiment with other facings, light infantry, two kinds of militia, town guard, heavy cavalry with breastplate and helmet, and three gunners. Only the looks differ, not the strength.
+- **Lands tab** (`landChips`, `landPick`): all your lands in one list, each with its buildings, free places and a row of build or train buttons. One tap builds and the list stays where it is. A tap on the name opens the full card in the list and shows the land on the map.
+- The version line no longer shows a date.
