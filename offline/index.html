@@ -391,7 +391,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.21.0 \u00b7 ae4d6dc";
+const GAME_VERSION="1.21.0 \u00b7 0f9bc81";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -5508,12 +5508,22 @@ const ptrEnd=e=>{const v=BV;
     for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.goal={x:clamp(g.x+r.x-lead.x,10,FW-10),y:clamp(g.y+r.y-lead.y,10,FH-10)};r.forced=null;r.focusMan=null;r.dug=false;heed(v.B,r)}
     v.sel=sel;obeyed(v,sel,'move');orderBanner(v,`${sel.length>1?sel.length+' units move':lead.label+' moves'} to the new position`);SND.command();renderBattleUI(v)}
   if(v){v.dragUnit=null;v.dragTo=null}PTR.delete(e.pointerId);if(PTR.size<2){pinch0=0;pinchMid=null}};
-bcv.addEventListener('pointerup',ptrEnd);bcv.addEventListener('pointercancel',ptrEnd);bcv.addEventListener('lostpointercapture',e=>PTR.delete(e.pointerId));
+// While a battle keeps the phone busy it can drop the "click" of a tap that is followed quickly by another one.
+// So a finger counts the moment it lifts, on the field and on the battle buttons, and the click that may still follow is ignored.
+let finger=null,lifted=[];
+const counted=e=>{lifted=lifted.filter(q=>performance.now()-q.t<700);lifted.push({x:e.clientX,y:e.clientY,t:performance.now()})};
+const sameButton=(a,b)=>a&&b&&a.dataset.act===b.dataset.act&&a.dataset.v===b.dataset.v&&a.dataset.g===b.dataset.g;
+document.addEventListener('pointerdown',e=>{finger=null;if(e.pointerType!=='touch'||!BV||BV.closed||!e.isPrimary)return;const b=e.target.closest?.('#bbar button[data-act],#bquick button[data-act]');if(b)finger={b,x:e.clientX,y:e.clientY}});
+document.addEventListener('pointercancel',()=>{finger=null});
+document.addEventListener('pointerup',e=>{const f=finger;finger=null;if(!f||e.pointerType!=='touch'||Math.hypot(e.clientX-f.x,e.clientY-f.y)>14)return;const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-act]');if(!sameButton(f.b,b)||b.disabled)return;counted(e);b.click()});
+addEventListener('click',e=>{if(!e.isTrusted||!lifted.length)return;const i=lifted.findIndex(q=>performance.now()-q.t<700&&Math.hypot(q.x-e.clientX,q.y-e.clientY)<16);if(i>=0){lifted.splice(i,1);e.stopImmediatePropagation();e.preventDefault()}},true);
+bcv.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&PTR.size===1&&PTR.has(e.pointerId)&&!dragged&&BV&&!BV.closed){counted(e);ptrEnd(e);tapField(e)}else ptrEnd(e)});bcv.addEventListener('pointercancel',ptrEnd);bcv.addEventListener('lostpointercapture',e=>PTR.delete(e.pointerId));
 // Phones must leave the two-finger touch to the battle, not zoom the whole page.
 for(const k of['touchstart','touchmove'])bcv.addEventListener(k,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 bcv.addEventListener('wheel',e=>{if(!BV)return;e.preventDefault();camZoom(BV,e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
 bcv.style.touchAction='none';
-bcv.addEventListener('click',e=>{
+bcv.addEventListener('click',e=>tapField(e));
+function tapField(e){
   if(dragged){dragged=false;return}
   const v=BV;if(!v||v.closed||v.resolving||v.ps<0||!v.view||v.B.routing>=0)return;
   const tap=hitUnit(v,e.clientX,e.clientY),{vx,vy}=tap,sel=selOf(v);let best=tap.best;
@@ -5537,7 +5547,7 @@ bcv.addEventListener('click',e=>{
   }else{const h=tappedHouse(v,vx,vy),guns=h?v.B.regs.filter(r=>r.side===v.ps&&orderHouse(v.B,r,h)):[];if(guns.length){obeyed(v,guns,'houses');orderBanner(v,`The guns fire on the ${HOUSE_NAME[h.kind]||'house'}`);SND.command()}}
   if(v.expanded&&selOf(v).length){v.ordersOpen=true;$('battle').classList.add('orders-open')}
   renderBattleUI(v);
-});
+}
 document.addEventListener('click',e=>{const v=BV;if(!v||v.closed||!selOf(v).length||e.target===bcv||e.target.closest('#bctl,#bquick,#bbar,#bzoom,#bres,button,input,select,details'))return;pickUnits(v,[]);renderBattleUI(v)});
 function liveBattle(o){
   startBattleArt();
