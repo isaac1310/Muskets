@@ -419,6 +419,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   dismay(gain=.42){if(this.ok('dismay',1500))this.play('dismay',{gain,near:.7,vary:.05,echo:.4,must:true})},
   ambience(){if(this.bank.wind)return;if(!this.ok('ambience',3000))return;const t=this.ctx.currentTime;
     this.noise(t,2.7,'lowpass',180,.018,.35);this.noise(t+.2,1.9,'bandpass',680,.012,.3)},
+  // A body strikes the ground.
+  thud(pan=0,near=.8){if(!this.ok('thud',130))return;const t=this.ctx.currentTime;this.noise(t,.16,'lowpass',210,.2*near);this.tone(t,82,.17,'sine',.16*near,40);this.noise(t+.03,.09,'bandpass',900,.03*near)},
   clash(pan=0,near=.8){if(!this.ok('clash',70))return;if(this.play('steel',{gain:.2,near,pan,vary:.16,echo:.15}))return;const t=this.ctx.currentTime,f=780+Math.random()*350;
     this.noise(t,.045,'highpass',3200,.11);this.tone(t,f,.18,'sine',.085);this.tone(t,f*1.49,.12,'sine',.045)},
   chargeHit(pan=0,near=.9){if(!this.ok('chargeHit',260))return;this.combatPulse(.3);this.duckMusic(.4);if(this.play('crush',{gain:1,near,pan,echo:.35,must:true})){for(let i=0;i<4;i++)this.play('steel',{gain:.2,near,pan:pan+(Math.random()-.5)*.8,delay:.08+Math.random()*.5,vary:.18,echo:.2});this.play('whinny',{gain:.24,near,pan:pan*.7,delay:.12});this.play('cry',{gain:.16,near:.7,pan,delay:.25});return}

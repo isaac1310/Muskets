@@ -194,6 +194,9 @@ const POSE={
   command:u=>({hip:[0,.87,0],lean:.12,twist:.2,fl:[.12,0,.24],fr:[-.14,0,-.2],hl:[.3,.98,-.1],hr:[-.3,1.72+.06*Math.sin(u*TAU),.34],sword:[-.1,.72,.6],headPitch:-.1}),
   swordCharge:u=>({...POSE.charge(u),gun:null,hl:[.3,1.0,-.15],hr:[-.3,1.75,.36],sword:[-.05,.5,.8]}),
   // Behind the parapet a man loads bent low, then peers over it before he rises.
+  // On a wall: the barrel points down at the men below, the elbow rests on the stone; and a look over the edge between two shots.
+  aimdown:u=>{const p=POSE.aim(u);return{...p,hip:[0,.87,.06+p.hip[2]],lean:p.lean+.2,hl:[p.hl[0],p.hl[1]-.09,p.hl[2]+.02],hr:[p.hr[0],p.hr[1]-.03,p.hr[2]+.05],gun:[[p.gun[0][0],p.gun[0][1]+.02,p.gun[0][2]+.05],[p.gun[1][0],p.gun[1][1]-.3,p.gun[1][2]-.02]],headPitch:(p.headPitch||0)+.22}},
+  peek:u=>{const f=Math.floor(u*4+.01);return{hip:[0,.88,.08],lean:.42+(f===1?.05:0),twist:f===3?.2:-.1,fl:[.13,0,.24],fr:[-.14,0,-.2],hl:[.24,1.02,.52],hr:[-.27,.84,.1],headPitch:.2,headYaw:[0,.4,-.5,-.1][f],gun:[[-.3,.2,.16],[-.22,1.72,-.02]]}},
   duck:u=>{const p=DRILL[[1,3,5,8,11,13,12,14][Math.floor(u*8+.01)]](),low=q=>q&&[q[0],q[1]-.44,q[2]];return{...p,hip:[0,.47,-.08],lean:.34,hl:low(p.hl),hr:low(p.hr),gun:p.gun.map(q=>[q[0],Math.max(.05,q[1]-.44),q[2]]),ram:p.ram&&p.ram.map(low),fl:[.15,0,.3],fr:[-.14,-.02,-.5],headPitch:.1}},
   rammer:u=>{const z=.42+.34*Math.sin(u*TAU);return{hip:[0,.85,0],lean:.22,twist:.1,fl:[.14,0,.2],fr:[-.16,0,-.2],hl:[.02,1.12,z+.22],hr:[-.1,1.05,z-.22],rammer:[[-.08,1.06,z-.5],[.02,1.14,z+1.1]],headPitch:.1}},
   // The work at the gun. sponge and rammer: the tool goes down the barrel and comes out again; tote: walking with a tool or a load.
@@ -327,6 +330,16 @@ function fallen(g,k,v,N){const back=v===0,a=(back?-1:1)*Math.min(1,k*1.12)*1.5,e
   withXf((q,w)=>{const r=pitch(-a*-1,[0,.06,0])(q,w);return w?add(r,[0,.12*e,(back?.75:-.75)*e*.9]):r},()=>person(g,{hip:[0,.9-bend*.25,0],lean:back?-.12*e:.1*e,fl:[.14+.16*e,bend*.3,.05+(back?.12:-.05)*e],fr:[-.12-.05*e,bend*.55+.0,-.05+(back?.3*e:.05)],hl:mix([.2,.95,.2],[.62,1.55,back?-.05:.16],e),hr:mix([-.2,.95,.2],[-.6,1.2,back?.02:.12],e),headYaw:.6*e,hat:k<.45,twist:.2*e}));
   if(k<.5){if(!g.noGun)musket([-.4-.4*k,.8-.9*k,.2],[-.3-.5*k,1.7-2.4*k,.6+.5*k],!g.mil)}else{if(!g.noGun)musket([-.62,.05,back?-.5:.5],[-.5,.05,back?.8:-.8],!g.mil);withXf((q,w)=>w?add(q,[.5,.02,back?-1.0:1.0]):q,()=>head({...g,k:g.k},rgb('#000'),'__hat'))}
   void N}
+// From the wall: 0 dives over the parapet, 1 goes over backwards, 2 clings to the edge by his hands, kicks, and drops.
+function plunge(g,f,v){
+  const W=(i,s)=>Math.sin(f*1.35+i*1.9)*s;
+  if(v===2){const drop=f>7,k=f*1.5,y=drop?0:.0;withXf(pitch(drop?-.12*(f-7):.05*Math.sin(k),[0,1,0]),()=>person(g,{hip:[.03*Math.sin(k),.98+y,0],lean:.02,side:.12*Math.sin(k),fl:[.13,.1+.16*Math.max(0,Math.sin(k)),.1+.34*Math.sin(k)],fr:[-.13,.1+.16*Math.max(0,-Math.sin(k)),.1-.34*Math.sin(k)],hl:drop?[.5+W(1,.1),1.75+W(2,.25),.1]:[.2,2.08,.12],hr:drop?[-.5+W(3,.1),1.75+W(4,.25),.1]:[-.2,2.08,.12],headYaw:f%4<2?.3:-.3,headPitch:drop?-.2:-.35,hat:false}));return}
+  const turn=v?[0,-.35,-.8,-1.2,-1.5,-1.75,-1.95,-2.1,-2.25,-2.4,-2.5,-2.6]:[-.2,.15,.6,1.05,1.45,1.8,2.1,2.35,2.55,2.7,2.82,2.92],reel=f<3,flail=reel?.5:1;
+  withXf(pitch(turn[f],[0,.95,0]),()=>person(g,{hip:[0,.95-(reel?.04:0),0],lean:v?-.16:reel?.25:.12,side:W(0,.12)*flail,twist:W(5,.3)*flail,
+    fl:[.17,.06+Math.max(0,W(1,.34))*flail,.05+W(2,.38)*flail],fr:[-.17,.06+Math.max(0,-W(1,.34))*flail,-.05-W(2,.38)*flail],
+    hl:[.42+W(3,.14)*flail,1.5+W(4,.38)*flail,.18+W(6,.22)],hr:[-.42-W(3,.14)*flail,1.5-W(4,.38)*flail,.18-W(6,.22)],headYaw:W(7,.4),headPitch:v?-.25:.2,hat:reel&&f<2}))}
+// Shot at the parapet: he hangs over it on his belly, arms down the outside.
+function slumped(g,v){const s=v?-1:1;person(g,{hip:[0,1.0,-.12],lean:1.72,twist:.16*s,fl:[.12,.62,-.62],fr:[-.13,.7,-.58],hl:[.2,.42,.62],hr:[-.17,.36,.56],headYaw:.3*s,headPitch:.45,hat:false})}
 function fallenHorse(g,h,k,v,N){const e=Math.min(1,k*1.25),s=v?1:-1;
   withXf((q,w)=>{const r=rollZ(s*e*1.42,[0,.32,0])(q,w);return w?add(r,[-s*.5*e,.02*e-.0,0]):r},()=>horse(h,{hooves:[[.15,.1+.35*e,.72],[-.15,.0+.1*e,.86],[.15,.05*e,-.62],[-.15,.28*e,-.85]],pitch:-.22*Math.sin(Math.min(1,k)*Math.PI),dy:-.16*Math.sin(Math.min(1,k)*Math.PI),neck:.5+.5*e,stream:.3,wave:1}));
   withXf((q,w)=>{const r=pitch(1.45*e,[0,.1,0])(q,w);return w?add(r,[s*(.2+.75*e),lerp(.75,.14,e),.15+.2*e]):r},()=>person(g,{hip:[0,.9,0],fl:[.25,.1*(1-e),.15],fr:[-.25,.0,.0],hl:[.55,1.5,.1],hr:[-.5,1.45,.15],hat:k<.4,twist:.2}));void N}
@@ -439,11 +452,11 @@ function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
+const FRAMES={plunge:12,slump:1,aimdown:6,peek:4,duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
 if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,tote:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
-const RISE={stand:.06,ready:.05,aim:.035,load:.045,march:.045,drum:.06,drumMarch:.045,pole:.06,poleMarch:.045,sword:.06,swordMarch:.045,command:.045};
+const RISE={aimdown:.035,stand:.06,ready:.05,aim:.035,load:.045,march:.045,drum:.06,drumMarch:.045,pole:.06,poleMarch:.045,sword:.06,swordMarch:.045,command:.045};
 function taller(p,pose){const k=RISE[pose];if(!k)return p;const up=a=>a&&[a[0],a[1]+k,a[2]],o={...p,hip:up(p.hip||[0,.9,0]),hl:up(p.hl),hr:up(p.hr)};if(p.gun)o.gun=pose==='load'&&p.gun[0][1]<.1?[p.gun[0],up(p.gun[1])]:p.gun.map(up);if(p.ram)o.ram=p.ram.map(up);return o}
 const isHouse=k=>k[0]==='@';FRAMES.whole=1;FRAMES.ruin=1;FRAMES.rubble=1;
 const mounted=k=>/^(cav|cuir|hus|general|aide)/.test(k);
@@ -458,6 +471,7 @@ function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
   else if(mounted(key)){const h={colour,cloth:key==='hus'?(g.pelisse):(KIT[N.name]||KIT['Free City']).lapel===undefined?'#345':N.name==='Prussia'?'#2a4688':(KIT[N.name]||KIT['Free City']).coat==='#eeebe1'?'#b92c32':(KIT[N.name]||KIT['Free City']).coat,edge:g.gold||key==='hus'?'#e8c050':(KIT[N.name]||KIT['Free City']).trim,roll:'#b9b19c'};
     if(pose==='fall')fallenHorse(g,h,(u*10+.4)/9.4,v,N);else rider(g,h,pose,u,yaw,N,v)}
   else if(pose==='fall')fallen(g,(u*10+.4)/9.4,v,N);
+  else if(pose==='plunge')plunge(g,Math.round(u*12),v);else if(pose==='slump')slumped(g,v);
   else{const p=taller(POSE[pose](u,v),pose);p.pack=PACKED.has(key)&&pose!=='flee'&&key!=='light'?1:0;person(g,p);props(g,p,u,yaw,N)}
   return V.slice(0,vn)}
 // ---- renderer ----
@@ -511,7 +525,7 @@ function bakeSharp(id,key,pose,dir,N,v,colour){
   if(glc.width<W||glc.height<ch){glc.width=Math.max(glc.width,W);glc.height=Math.max(glc.height,ch)}if(!tmp)tmp=document.createElement('canvas');if(tmp.width<W||tmp.height<ch){tmp.width=Math.max(tmp.width,W);tmp.height=Math.max(tmp.height,ch)}
   const GW=glc.width,GH=glc.height,tg=tmp.getContext('2d');gl.viewport(0,0,GW,GH);gl.uniform2f(prog.u.yaw,Math.cos(yaw),Math.sin(yaw));
   const each=fn=>{for(let i=0;i<m;i++){const f=from+i,X=(f%cols)*cw,Y=Math.floor(f/cols)*ch;fn(i*cw,X,Y)}};
-  for(const pass of[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);
+  for(const pass of pose==='plunge'||pose==='slump'?[0]:[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);
     for(let i=0;i<m;i++){const mesh=parts[from+i];gl.scissor(i*cw,GH-ch,cw,ch);gl.uniform4f(prog.u.cell,(i*cw+ax)/GW*2-1,1-ay/GH*2,PPMH*2/GW,PPMH*2/GH);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,mesh.length/10)}gl.disable(gl.SCISSOR_TEST);
     if(pass)each((x,X,Y)=>q.g.drawImage(glc,x,0,cw,ch,X,Y,cw,ch));
     else{tg.globalCompositeOperation='source-over';tg.clearRect(0,0,tmp.width,tmp.height);tg.drawImage(glc,0,0,W,ch,0,0,W,ch);tg.globalCompositeOperation='source-in';tg.fillStyle='#1c150e';tg.fillRect(0,0,tmp.width,tmp.height);
@@ -525,7 +539,7 @@ function bake(id,key,pose,dir,N,v,colour){
   for(const m of parts)meshes.push(m);
   const out=document.createElement('canvas');out.width=W;out.height=Hh;const g=out.getContext('2d');g.imageSmoothingQuality='high';
   if(!tmp)tmp=document.createElement('canvas');if(tmp.width<W||tmp.height<Hh){tmp.width=Math.max(tmp.width,W);tmp.height=Math.max(tmp.height,Hh)}const tg=tmp.getContext('2d');tg.imageSmoothingQuality='high';
-  for(const pass of[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);
+  for(const pass of pose==='plunge'||pose==='slump'?[0]:[1,0]){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(prog.u.flat_,pass);if(pass)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);
     meshes.forEach((m,f)=>{const cx=((f%cols)*cw+ax)*S,cy=(Math.floor(f/cols)*ch+ay)*S;gl.enable(gl.SCISSOR_TEST);gl.scissor((f%cols)*cw*S,GH-(Math.floor(f/cols)+1)*ch*S,cw*S,ch*S);gl.uniform4f(prog.u.cell,cx/GW*2-1,1-cy/GH*2,PPM*S*2/GW,PPM*S*2/GH);gl.bufferData(gl.ARRAY_BUFFER,m,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,m.length/10)});gl.disable(gl.SCISSOR_TEST);
     if(pass)g.drawImage(glc,0,0,W*S,Hh*S,0,0,W,Hh);
     else{tg.globalCompositeOperation='source-over';tg.clearRect(0,0,tmp.width,tmp.height);tg.drawImage(glc,0,0,W*S,Hh*S,0,0,W,Hh);tg.globalCompositeOperation='source-in';tg.fillStyle='#1c150e';tg.fillRect(0,0,tmp.width,tmp.height);
@@ -613,18 +627,21 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
   // Under fire behind a wall: down to load and to wait, up only to fire or for a quick look.
   else if(hiding(r)&&!inRuin(BV.B,m)&&!(m.role&&m.role!=='')&&!(r.reload<.95&&r.reload>-1&&m.rank===((r.rankTurn||0)+1)%3&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<=firingRange(r))){const look=(T/(6+h*5)+h*7)%1;
-    if(m.post&&look<.11&&since>2){pose='ready';f=2}else{pose='duck';f=since<BT.infReload*1.5?Math.floor((since-.6)*1.35+h*5):h>.5?7:0;low=m.post&&m.post.ny>.3&&m.high>.8?3+Math.min(12,Math.hypot(m.x-m.post.x,m.y-m.post.y))*.5:0}}
+    if(m.post&&m.high>.8&&look<.16&&since>2){pose='peek';f=Math.floor(look*25)}else if(m.post&&look<.11&&since>2){pose='ready';f=2}else{pose='duck';f=since<BT.infReload*1.5?Math.floor((since-.6)*1.35+h*5):h>.5?7:0;low=m.post&&m.post.ny>.3&&m.high>.8?3+Math.min(12,Math.hypot(m.x-m.post.x,m.y-m.post.y))*.5:0}}
   else if(hiding(r)&&!inRuin(BV.B,m)&&!m.role){pose='aim';f=2}
   else if(since<reload&&r.reload>0){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1?'ready':'load';f=p>=1?idle(4):drillFrame(p)}
   else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
   else{pose='stand';f=idle(6)}
+  if(pose==='aim'&&m.post&&m.high>.8&&m.rank===0)pose='aimdown';
   const sh=sheet(key,pose,dir,N,v)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0):null);if(!sh)return false;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,frameDt*(low?6:11));blit(c,sh,f,px+ox,y+oy+m.low*s,k);return true}
 // Defending foot with a wall in front of them take cover as soon as the guns have opened fire.
 const hiding=r=>{const B=BV.B;return r.side===1&&!!B.seg&&B.t>12&&!r.moving&&!r.melee&&!B.done&&(r.wallPost!=null||inside(B,r.x,r.y))};
 function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(isGun(r.type)&&!m.role)return false;const sh=sheet(key,'fall',m.dir3||0,N,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,true);if(!sh||sh.n!==FRAMES.fall)return false;
   const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
   c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
-function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==FRAMES.fall)return false;blit(c,sh,FRAMES.fall-1,px,py+3*s,UNITS*s/PPM);return true}
+// A man on his way down from the wall: he turns in the air, so there is no shadow under his feet.
+function drawPlunge(c,f,px,py,s,n,v,lift,about){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(mounted(key)||isGun(r.type)&&!m.role)return false;const sh=sheet(key,'plunge',((m.dir3||0)+(about?4:0))%8,N,v,0,true);if(!sh||sh.n!==FRAMES.plunge)return false;blit(c,sh,n,px,py-lift*s,UNITS*s/PPM);return true}
+function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;if(d.slump){const[key,dir,v,,N]=d.m3,sh=sheet(key,'slump',dir,N,v,0,true);if(sh&&sh.n===1){blit(c,sh,0,px,py,UNITS*s/PPM);return true}}const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==FRAMES.fall)return false;blit(c,sh,FRAMES.fall-1,px,py+3*s,UNITS*s/PPM);return true}
 const remember=(m,r,N)=>{const key=clothing(modelOf(m,r),N);return[key,m.dir3||0,seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,N]};
 const ready=d=>!!(d.m3&&start());
 // Before the first shot, render what this battle is certain to need; the rest is made in quiet moments.
@@ -638,7 +655,7 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
         if(CREW.includes(key))continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=FOOT3.has(key);
-        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg)a(urgentLater,'duck',[face]);a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
+        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg){for(const p of['duck','aimdown','peek','plunge'])a(urgentLater,p,[face]);a(later,'plunge',[face],[1]);a(later,'slump',[face],[0,1])}a(urgentLater,'fall',[face],[0,1]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
     const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}
   plan.t+=dt;const urgent=plan.first.length,soon=plan.later.length>plan.soon,limit=urgent?plan.t>4?12:24:soon?dt>.04?6:9:dt>.03?2.5:4,t=now();
@@ -659,5 +676,5 @@ function site(kind,N,w){w=Math.max(8,Math.round(w));const id=kind+'|'+N.name+'|'
   c=document.createElement('canvas');c.width=w;c.height=Math.round(w*src.ch/src.cw);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,fw,fh,0,0,c.width,c.height);c.ax=.5;c.ay=src.ay/src.ch;if(stamps.size>260)stamps.clear();stamps.set(id,c);return c}
 // Horses, limbers, wagons, loose wheels and wrecks: one picture at a place on the field, looking along (fx,fy).
 function piece(c,key,pose,o,f,N,px,py,s,colour=0,v=0){if(dead||!start())return false;const sh=sheet(key,pose,dirOf(o,turn(o,Math.atan2(o.fx,o.fy),frameDt)),key==='draft'?NOBODY:N,v,colour);if(!sh)return false;const n=FRAMES[pose];blit(c,sh,sh.n===n?f:0,px,py+3*s,UNITS*s/PPM);return true}
-return{piece,ready,prepare,house,site,draw,drawFall,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
+return{piece,ready,prepare,house,site,draw,drawFall,drawPlunge,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
 })();

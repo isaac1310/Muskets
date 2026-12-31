@@ -662,3 +662,11 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Uniforms** (`r.look`, `outfit`): grenadiers, line, second regiment with other facings, light infantry, two kinds of militia, town guard, heavy cavalry with breastplate and helmet, and three gunners. Only the looks differ, not the strength.
 - **Lands tab** (`landChips`, `landPick`): all your lands in one list, each with its buildings, free places and a row of build or train buttons. One tap builds and the list stays where it is. A tap on the name opens the full card in the list and shows the land on the map.
 - The version line no longer shows a date.
+
+## Version 1.20.0: stone walls, falls and units that go in
+
+- **Units that did not go** (`foot`, `stormsGap`, `sallies`): "Advance in line" stopped in front of a gap, now the men go in with the bayonet once it is open. A unit whose target stood off to one side stopped for good, now it walks up to three quarters of its range. A line that stands masked behind another line for nine seconds goes closer. The defender's sheltered men leave the wall when told to advance, charge or flank.
+- **The fabric of the walls** (`fabricOf`, `wallPanel`, `breastPanel`, `merlonPanel`, `logPanel`, `towerFabric`, `gateFabric`): each piece is painted once, for five strengths of light, and then set into the picture with one stroke (`setPiece`). Courses of cut stone, a sloping foot, buttresses, arrow slits, corner stones, a ledge on brackets, capped merlons, tiled tower roofs, and a gate with iron straps and the arms of the crown. The palisade has trunks with bark, splintered heads, beams and rope.
+- **A gap** keeps the torn ends of the wall on both sides, stepping down to the rubble.
+- **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
+- **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.

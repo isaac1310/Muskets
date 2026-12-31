@@ -200,6 +200,8 @@ function shelter(B){
       r.sheltered={x:r.x,y:r.y};place(r,row?200+(k?1:-1)*(38+lane/2):200+(k-(some.length-1)/2)*lane,y)});
     back=y-deep;y=back-13}
   const horse=B.regs.filter(r=>r.side===1&&isHorse(r.type)&&r.n);for(const r of horse){const lead=Math.max(...r.men.map(m=>m.oy)),tail=Math.min(...r.men.map(m=>m.oy)),want=Math.min(r.y,back-24-lead);if(want+tail>44)place(r,r.x,want)}}
+// The player may send the garrison out through the gate: whoever is told to go forward leaves his shelter behind the wall.
+const sallies=(B,r)=>!!gateFor(B,r)&&['advance','charge','flank','shoot'].includes(ordOf(B,r));
 function leaveShelter(r,back){if(!r.sheltered)return;if(back&&r.wallPost==null&&!r.goal&&!r.broken){r.goal=r.sheltered;r.escort=true}r.sheltered=null;for(const m of r.men)if(m.l0){m.l=m.l0;delete m.l0}if(r.wallPost==null){r.forming=true;r.formT=0}}
 // A man's height on the wall, from 0 on the ground to 1 on the walkway.
 function climb(B,r,m,dt){const s=m.post,up=s&&r.wallPost!=null&&B.seg[s.i]>0&&Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<7;m.high=clamp((m.high||0)+(up?1.3:-2.2)*dt,0,1)}
@@ -610,6 +612,9 @@ function masked(B,r,tg){const dx=tg.x-r.x,dy=tg.y-r.y,L=Math.hypot(dx,dy)||1;
 function lineFactor(B,r){const back=r.side===0?1:-1;let s=0,k=0;for(const o of B.regs)if(o.side===r.side&&o.n&&isFoot(o.type)&&!o.broken&&!o.gar&&o.row===r.row){s+=o.y;k++}
   if(k<2)return 1;const ahead=(s/k-r.y)*back;return ahead>8?.25:ahead>3?.6:ahead<-6?1.25:1}
 function waypoint(r,tg,w){const out=tg.x<FW/2?-1:1;return{x:clamp(tg.x+out*w,14,FW-14),y:tg.y}}
+// Through an open wall: each line gets its own moment, a few seconds after it has come up to the wall.
+function stormsGap(B,r,tg){if(r.side!==0||!B.breaches.length||!inside(B,tg.x,tg.y)||inside(B,r.x,r.y)){r.stormT=null;return false}
+  const q=nearestBreach(B,r.x,r.y);if(r.stormT==null&&Math.hypot(q.x-r.x,q.y-r.y)<firingRange(r)*1.35)r.stormT=B.t+5+Math.random()*9;return r.stormT!=null&&B.t>=r.stormT}
 function foot(B,r,tg,d,dt){
   if(r.sheltered){r.reload=Math.max(0,r.reload-dt);return} // the wall is in the way, for them and for the enemy
   let o=ordOf(B,r),cavNear=false;
@@ -625,9 +630,13 @@ function foot(B,r,tg,d,dt){
       if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
       else if(o==='advance'){const dy=Math.abs(tg.y-r.y);
         // In line they win the ground by fire: walk, halt a rank at a time to shoot, and leave the cold steel to a charge.
-        if(r.formOrder==='line'&&d>=45){const close=firingRange(r)*.6;if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r)*(d<firingRange(r)?.8:1),dt,close)}
+        // Once the wall is open they shoot for a moment, and then every line goes in. A line that stands behind another one waits for its turn, then passes through and goes closer.
+        const R=firingRange(r),storm=stormsGap(B,r,tg);
+        if(storm){r.bayonet=true;moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.6,dt,18)}
+        else if(r.formOrder==='line'&&d>=45){const behind=d<R*1.25&&masked(B,r,tg);r.behindT=behind?(r.behindT||0)+dt:Math.max(0,(r.behindT||0)-dt*.25);const close=R*(r.behindT>9?.33:.6);
+          if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r)*(d<R&&!behind?.8:1),dt,close);else if(d>R*.92)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,R*.75)}
         else if(d<45||(B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
-        else{const close=firingRange(r)*(B.t>26?.62:.88);if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,close)}}
+        else{const close=firingRange(r)*(B.t>26?.62:.88);if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,close);else if(d>R*.92)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,R*.75)}}
       else if(o==='flank'){if(!r.flanked){const w=waypoint(r,tg,90);if(moveToward(B,r,w.x,w.y,BT.infSpeed*1.2,dt,20))r.flanked=true}
         else if(d<60)moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);else if(d>firingRange(r)*.7)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.7)}
       else if(o==='hold'&&d>firingRange(r)*.9&&!shutIn(B,r)){if(Math.abs(tg.x-r.x)>30)moveToward(B,r,tg.x,r.y,BT.infSpeed,dt,0);else if(B.t>14&&!r.ord)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.8)}
@@ -802,7 +811,7 @@ function stepBattle(B,dt){
   B.t+=dt;B.pairs=new Set();armedVolleys(B);
   for(const r of B.regs)for(const m of r.men){m.px=m.x;m.py=m.y}
   feedWalls(B,dt);
-  if(B.seg)for(const r of B.regs)if(r.sheltered&&(B.breaches.length||r.goal||r.moving||r.wallPost!=null||r.broken||B.routing===1))leaveShelter(r,B.breaches.length&&B.routing<0);
+  if(B.seg)for(const r of B.regs)if(r.sheltered&&(B.breaches.length||r.goal||r.moving||r.wallPost!=null||r.broken||B.routing===1||sallies(B,r)))leaveShelter(r,B.breaches.length&&B.routing<0);
   if(B.t-(B.lastVolley||-99)<4)B.fireT=(B.fireT||0)+dt;
   if((B.cmdT=(B.cmdT||0)-dt)<=0){B.cmdT=2;for(const sd of[0,1])if(B.player!==sd)aiCommand(B,sd)}
   if(B.t>4&&B.player!==1&&!B.fortKind&&B.orders[1].foot==='hold'&&!B.aiMet&&B.regs.some(r=>r.side===1&&r.n&&(isHorse(r.type)||isGun(r.type))&&!r.gar)){B.aiMet=true;B.orders[1].foot='advance';if(B.fx)B.fx.banner('The defenders advance to meet the attack')}
