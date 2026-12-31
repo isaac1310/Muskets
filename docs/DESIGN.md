@@ -660,7 +660,7 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Orders before closed walls** (`shutOut`): Attack and All charge set the guns on the walls first. The horse waits for a gap, foot told to charge goes up and shoots, and the banner says so. "To the walls" leaves the men who already stand there in place and uses only the side that faces the enemy.
 - **Serving the gun** (`crewWork`, `walkOf`): the shot throws the gun back, the crew rolls it forward, one man sponges, one brings powder and ball, one rams, the captain primes, all cover their ears, and he fires. The steps follow the real reload time (`g.cd` / `g.cd0`), so the crew is ready when the gun is. A step is missing when its man has fallen.
 - **Uniforms** (`r.look`, `outfit`): grenadiers, line, second regiment with other facings, light infantry, two kinds of militia, town guard, heavy cavalry with breastplate and helmet, and three gunners. Only the looks differ, not the strength.
-- **Lands tab** (`landChips`, `landPick`): all your lands in one list, each with its buildings, free places and a row of build or train buttons. One tap builds and the list stays where it is. A tap on the name opens the full card in the list and shows the land on the map.
+- **Lands tab** (replaced in 1.21.0): all your lands in one list, each with its buildings, free places and a row of build or train buttons. One tap builds and the list stays where it is. A tap on the name opens the full card in the list and shows the land on the map.
 - The version line no longer shows a date.
 
 ## Version 1.20.0: stone walls, falls and units that go in
@@ -670,3 +670,13 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **A gap** keeps the torn ends of the wall on both sides, stepping down to the rubble.
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
+
+## Version 1.21.0: lands, orders, choosing units, guns in rows
+
+- **Lands tab** (`landsPanel`, `showLand`, `openLand`, `landPick`): every land you hold, always, without pictures. The land that is open in the list is the land chosen on the map (`S.sel`), both ways. A dim button says why it cannot be used (`data-why`). While the tab is open a tap on the map only picks a land, no army marches.
+- **People** (`peopleGrowth`, `peopleText`): the number shows next season's growth, and a tap says how much room is left and what brings more people.
+- **Orders** (`heed`, `prompt`, `obeyed`, `drawAcks`): the player's units drop what they were doing and go at once. They light up with an arrow (go) or a bar (hold), and the button of the current order stays lit. The computer's units keep their old pace, so the balance is the same.
+- **Choosing units** (`pickUnits`, `commandBar`, `whoIs`): a tap chooses that unit alone, a second tap or a tap on empty ground lets it go. "+ Add" collects several. The first row always says who gets the next order: All, Foot, Horse, Guns, or the chosen unit by name with its men. When the chosen unit breaks or falls, the choice ends and the next tap does not reach the whole army by surprise (`lostPick`).
+- **Guns in rows** (`gunPlaces`, `GUN_ROW`): at most eight to a row, further rows stand in the gaps. The lines of foot leave a lane for them and their horses. With more than one row only the last keeps its horses, the crews in front haul by hand.
+- **Torn limbs** (`fallen`, `stump`, `remember`): what a ball takes off (`tearApart`) is missing on the falling man and on the body: a leg, or a leg and an arm.
+- **Poland** is turquoise.

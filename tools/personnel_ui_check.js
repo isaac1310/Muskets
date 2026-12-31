@@ -13,6 +13,8 @@ const click=async(act,extra={})=>handlers.click({target:{closest:()=>({dataset:{
  t.newGame('normal',0);const B=t.makeBattle({att:{...t.zeroU(),inf:2,cav:1,art:1},def:{...t.zeroU(),inf:2},terrain:'plains'});B.player=0;
  const banners=[],v={B,o:{af:0,df:1},ps:0,sel:[],paused:true,speed:1};B.fx={banner:s=>banners.push(s)};t.BV=v;
  await click('bselg',{g:'foot'});assert.equal(v.sel.length,2);assert.equal(els.bctl.scrollTop,0);
+ await click('bdesel');assert.equal(v.sel.length,0);v.sel=[B.regs.find(r=>r.side===0&&r.type==='inf')];v.group=null;t.renderBattleUI(v);assert(els.bbar.innerHTML.includes(v.sel[0].label)&&!els.bbar.innerHTML.includes('data-act="bselg"'),'One unit: its name, not the whole selection row');
+ v.sel[0].broken=true;await click('bo',{g:'all-foot',v:'charge'});assert.equal(v.sel.length,0);assert(!B.regs.some(r=>r.ord==='charge'),'An order meant for a lost unit reaches nobody');B.regs.find(r=>r.broken).broken=false;v.lostAt=null;await click('bselg',{g:'foot'});
  await click('bpersonnel',{v:'general'});assert(v.sel.every(r=>r.focusMan?.role==='general'));
  await click('bo',{g:'sel-foot',v:'ready'});assert(v.sel.every(r=>!r.focusMan&&!r.forced));
  await click('bselg',{g:'guns'});await click('bpersonnel',{v:'general'});assert(v.sel.every(r=>r.ord==='fire'&&r.focusMan.role==='general'));
