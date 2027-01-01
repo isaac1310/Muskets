@@ -58,6 +58,8 @@ function makeBattle(o){
   // same representation scale to both sides, then place supporting troops outside.
   if(['fort','palisade'].includes(B.fortKind)){const k=180/Math.max(1,menOfU(addU(d,g)));B.k=Math.min(B.k,k);full=Math.min(full,k)}
   const city=B.fortKind==='capital'&&o.city;if(city){const k=270/Math.max(1,menOfU(addU(d,g)));B.k=Math.min(B.k,k);full=Math.min(full,k);B.city=true}
+  // A tired army starts with less breath, a little less heart, and never fights quite as well as a fresh one. Garrisons are always fresh.
+  B.health=(o.health||[100,100]).map(h=>clamp(h??100,0,100));B.winter=!!o.winter;
   B.each=full/B.k; // men in the count for every man in the picture
   B.groves=B.terrain==='forest'?[[52,190,42,68],[348,190,42,68],[52,710,42,68],[348,710,42,68],[125,450,43,40],[275,450,43,40]].filter(g=>!B.river||Math.abs(g[1]-B.river)>55):[];
   deploy(B,0,a,null);deploy(B,1,d,g);
@@ -77,6 +79,7 @@ function makeBattle(o){
     for(const m of men){clearOfHouses(B,m);m.px=m.x;m.py=m.y}for(const r of B.regs)for(const c of r.crews){c.x=c.gun.x+c.ox;c.y=c.gun.y+c.oy}}
   mountWalls(B);shelter(B);
   if(B.town)for(const r of B.regs)if(r.wallPost!=null)for(const m of r.men)if(!m.post){clearOfHouses(B,m);m.px=m.x;m.py=m.y}
+  for(const r of B.regs){r.worn=r.gar?0:1-B.health[r.side]/100;if(r.worn&&r.type!=='gen'){r.fat=22*r.worn;r.mor-=10*r.worn}}
   B.start=[sideStr(B,0),sideStr(B,1)];
   return B;
 }
@@ -187,7 +190,7 @@ function manStations(r,S,ranks,dest){
   // The officer, colours, drummer and sergeant stand in the second rank.
   const order=[...plain.slice(0,files),...lead,...plain.slice(files)],seats=files*ranks;
   for(let q=0;q<order.length;q+=files){const row=order.slice(q,q+files).sort((a,c)=>along(a)-along(c)),rank=q/files;
-    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],gaps=S[0].gap,back=up?rank*(gaps?6.4:5.6):21+(rank-ranks)*8.6,step=gaps&&up&&rank%2?CRENEL/2*(s.x<200?-1:1):0;m.wallOffset=[s.x-s.nx*back+Math.abs(s.ny)*step-dest.x,s.y-s.ny*back+Math.abs(s.nx)*step-dest.y];m.post=up?s:null})}
+    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],gaps=S[0].gap,back=up?rank*(gaps?8:7.2):(gaps?28:26)+(rank-ranks)*8.6,step=gaps&&up&&rank%2?CRENEL/2*(s.x<200?-1:1):0;m.wallOffset=[s.x-s.nx*back+Math.abs(s.ny)*step-dest.x,s.y-s.ny*back+Math.abs(s.nx)*step-dest.y];m.post=up?s:null;m.edge0=up?back*Math.max(0,s.ny):0;m.beat=up&&rank===1&&(m.role==='sergeant'||!m.role&&(gaps||j%3!==1))?S.indexOf(s):null})}
   for(const m of r.men){m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]}}
 // At the start of a siege the foot inside already stand on the walls that face the enemy.
 function mountWalls(B){
@@ -216,14 +219,24 @@ function shelter(B){
 const sallies=(B,r)=>!!gateFor(B,r)&&['advance','charge','flank','shoot'].includes(ordOf(B,r));
 function leaveShelter(r,back){if(!r.sheltered)return;if(back&&r.wallPost==null&&!r.goal&&!r.broken){r.goal=r.sheltered;r.escort=true}r.sheltered=null;for(const m of r.men)if(m.l0){m.l=m.l0;delete m.l0}if(r.wallPost==null){r.forming=true;r.formT=0}}
 // A man's height on the wall, from 0 on the ground to 1 on the walkway.
-function climb(B,r,m,dt){const s=m.post,up=s&&r.wallPost!=null&&B.seg[s.i]>0&&Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<7;m.high=clamp((m.high||0)+(up?1.3:-2.2)*dt,0,1)}
+// The garrison is on its guard while the enemy is near or shot is striking; otherwise part of the second rank walks its beat along the wall.
+function watchWalls(B,dt){if(!B.seg||(B.watchT=(B.watchT||0)-dt)>0)return;B.watchT=.5;const cy=B.fortKind==='palisade'?125:120,hp=B.seg.reduce((a,c)=>a+Math.max(0,c),0),n=B.regs.reduce((a,r)=>a+(r.side?r.n:0),0);
+  if(B.watch0!=null&&(hp<B.watch0||n<B.watchN))B.hotT=B.t;B.watch0=hp;B.watchN=n;
+  const near=B.regs.some(e=>e.side===0&&e.n&&!e.broken&&(B.fortKind==='capital'?Math.hypot(Math.max(0,Math.abs(e.x-200)-160),Math.max(0,Math.abs(e.y-120)-90)):Math.hypot(e.x-200,e.y-cy)-95)<235);
+  B.alarm=near||B.t-(B.hotT??-99)<14}
+// Where a guard is on his beat: along the places of his battalion and back, on the inner side of the walkway, with a halt at each end to look out.
+function patrol(B,r,m){const A=r.wallAt,N=A.length,span=Math.min(N-1,7),lo=clamp(m.beat-Math.floor(span/2),0,N-1-span),T=span*1.5,rest=3.2,cyc=2*(T+rest),t=(B.t+manHash(m,7)*cyc)%cyc,k=t<T?t/T:t<T+rest?1:t<2*T+rest?1-(t-T-rest)/T:0,p=lo+k*span,i=Math.min(N-1,Math.floor(p)),f=p-i,a=B.stations[A[i]],b=B.stations[A[Math.min(N-1,i+1)]],back=B.fortKind==='capital'?16.5:13;
+  // How far he is from the outer edge, towards the viewer's back: the picture needs it to draw him on top of the walkway.
+  m.edge=back*Math.max(0,a.ny);
+  return[a.x+(b.x-a.x)*f-(a.nx+(b.nx-a.nx)*f)*back-r.x,a.y+(b.y-a.y)*f-(a.ny+(b.ny-a.ny)*f)*back-r.y]}
+function climb(B,r,m,dt){const s=m.post,up=s&&r.wallPost!=null&&B.seg[s.i]>0&&(m.patrol&&m.high>.9||Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<7);m.high=clamp((m.high||0)+(up?1.3:-2.2)*dt,0,1)}
 function leaveWallPost(r){
   if(r.wallPost==null)return;
   // Step back from the parapet, so that the new line has room in front of it.
   if(r.wallDest&&Math.hypot(r.x-r.wallDest.x,r.y-r.wallDest.y)<3){r.x-=Math.cos(r.facing)*9;r.y-=Math.sin(r.facing)*9}
   r.wallPost=null;r.wallEntry=null;r.wallDest=null;r.wallAt=null;r.autoPost=false;r.manualFace=false;
   if(r.ord==='garrison')r.ord='stand';r.forming=true;r.formT=0;
-  for(const m of r.men){delete m.wallOffset;m.post=null;const q=formationOffset(r,m.l);m.ox=q[0];m.oy=q[1]}
+  for(const m of r.men){delete m.wallOffset;m.post=null;m.beat=null;m.patrol=false;const q=formationOffset(r,m.l);m.ox=q[0];m.oy=q[1]}
 }
 // Behind closed walls nobody presses against the stone: whoever has no place on the walkway waits under cover until there is a gap.
 // The besieger's side of the same thing: an enemy behind closed walls cannot be reached yet.
@@ -239,7 +252,7 @@ function feedWalls(B,dt){
     const from=free.filter(r=>r.type===w.type&&r.n>8).sort((a,c)=>Math.hypot(a.x-gone.post.x,a.y-gone.post.y)-Math.hypot(c.x-gone.post.x,c.y-gone.post.y))[0];if(!from)continue;
     const m=from.men.filter(m=>m.alive&&!m.role).sort((a,c)=>Math.hypot(a.x-gone.post.x,a.y-gone.post.y)-Math.hypot(c.x-gone.post.x,c.y-gone.post.y))[0];if(!m)continue;
     from.men.splice(from.men.indexOf(m),1);from.n--;from.n0--;from.hp0-=1;w.men.push(m);w.n++;w.n0++;w.hp0+=1;
-    delete m.l0;Object.assign(m,{reg:w,rank:gone.rank,l:gone.l,c:gone.c,post:gone.post,wallOffset:gone.wallOffset,ox:gone.ox,oy:gone.oy,shotT:null});gone.post=null}}
+    delete m.l0;Object.assign(m,{reg:w,beat:null,edge0:gone.edge0,rank:gone.rank,l:gone.l,c:gone.c,post:gone.post,wallOffset:gone.wallOffset,ox:gone.ox,oy:gone.oy,shotT:null});gone.post=null}}
 function wallSlots(B,r){return !B.done&&B.routing<0&&B.seg&&r.side===1&&isFoot(r.type)&&r.n&&!r.broken?B.seg.map((hp,i)=>hp>0&&!B.regs.some(o=>o!==r&&o.n&&!o.broken&&o.wallPost===i)&&wallStations(B).some(s=>s.i===i&&openStation(B,r,s))?i:-1).filter(i=>i>=0):[]}
 function garrisonWalls(B,r,facing=false){
   let slots=wallSlots(B,r);if(!slots.length)return false;
@@ -357,6 +370,7 @@ function battleAdvice(B,r){
   if(r.melee)out.push('In melee: troops cannot rest until they disengage.');
   else if(isFoot(r.type)&&tg&&d<=firingRange(r)&&masked(B,r,tg))out.push('Cannot fire: a friendly formation is ahead. Move the reserve sideways for a clear shot.');
   if(isFoot(r.type)&&r.form==='column')out.push('Marching in column: muskets cannot fire until the formation deploys into line.');
+  if(r.worn>=.2)out.push(`Tired from earlier battles: fights ${Math.round(20*r.worn)}% weaker. The army recovers when it rests on the map.`);
   if(r.fat>=40)out.push(`Fatigue ${Math.round(r.fat)}: fighting efficiency −${Math.round(r.fat*.4)}%, speed −${Math.round(r.fat*.3)}%. Rest out of melee to recover.`);
   if(r.mor<30)out.push('Wavering: fighting efficiency is reduced by 40%. Rally nearby or withdraw toward the commander.');
   if(r.wallPost!=null)out.unshift(r.moving?'Moving into a wall position; fire resumes when the ranks settle.':'Garrisoning an intact wall section. The ranks face outward and hold position. New movement or combat orders leave this post.');
@@ -417,7 +431,7 @@ function attackVictim(B,r,tg,range,meleeAttack=false){
 }
 function genInfo(B,side){const g=B.general[side],gi=B.gen[side];return{m:g,lvl:gi?gi.lvl:0,rad:gi?150+10*gi.lvl:100,rec:gi?1+.2*gi.lvl:.6}}
 function inAura(B,r){const G=genInfo(B,r.side);return G.m&&G.m.alive&&Math.hypot(G.m.x-r.x,G.m.y-r.y)<G.rad?G:null}
-function eff(B,r){const G=inAura(B,r);return(r.officer?(r.officer.alive?1.1:.86):1)*(r.mor<30?.6:1)*(1-r.fat*.004)*(G&&G.lvl?1+.04*G.lvl:1)}
+function eff(B,r){const G=inAura(B,r);return(r.officer?(r.officer.alive?1.1:.86):1)*(r.mor<30?.6:1)*(1-r.fat*.004)*(1-.14*(r.worn||0))*(G&&G.lvl?1+.04*G.lvl:1)}
 function kill(B,m,shock,source){if(!m.alive)return;m.hitT=B.t;const sx=source?.x??source?.reg?.x??m.x,sy=source?.y??source?.reg?.y??(m.y+(m.reg.side?-10:10)),hd=Math.hypot(m.x-sx,m.y-sy)||1;m.hitDX=(m.x-sx)/hd;m.hitDY=(m.y-sy)/hd;recordHit(B,m,source);if(m.role==='crew'){m.alive=false;if(!m.gun.crew.some(c=>c.alive))battleInsight(B,`crew-${m.reg.id}`,`${formationName(m.reg)} lost a gun's last crew member: that gun can no longer fire.`,3);if(B.fx?.crewDeath)B.fx.crewDeath(m,source);return}m.hp--;if(m.hp>0){if(B.fx&&isGun(m.reg.type))B.fx.spark(m.x,m.y);return}m.alive=false;const r=m.reg;r.n--;if(B.fx){B.fx.death(m,source)}if(m.crew)for(const c of m.crew)if(c.alive)kill(B,c,shock,{...source,kind:'shell',x:m.x,y:m.y});
   if(r.type==='gen'&&m.role!=='general')return;
   if(r.type==='gen'){const gi=B.gen[r.side];for(const o of B.regs)if(o.side===r.side)o.mor-=gi?25:12;if(B.routing<0)(B.genFell=B.genFell||[null,null])[r.side]=B.t;if(gi)B.genDied[r.side]=true;battleInsight(B,`general-${r.side}`,`${formationName(r)} fell: every friendly formation lost ${gi?25:12} morale and its commander support.`,5);return}
@@ -830,7 +844,7 @@ function rout(B,s,reason){if(B.routing<0){B.end={t:B.t,ran:B.regs.filter(r=>r.si
 function stepBattle(B,dt){
   B.t+=dt;B.pairs=new Set();armedVolleys(B);
   for(const r of B.regs)for(const m of r.men){m.px=m.x;m.py=m.y}
-  feedWalls(B,dt);
+  watchWalls(B,dt);feedWalls(B,dt);
   if(B.seg)for(const r of B.regs)if(r.sheltered&&(B.breaches.length||r.goal||r.moving||r.wallPost!=null||r.broken||B.routing===1||sallies(B,r)))leaveShelter(r,B.breaches.length&&B.routing<0);
   if(B.t-(B.lastVolley||-99)<4)B.fireT=(B.fireT||0)+dt;
   if((B.cmdT=(B.cmdT||0)-dt)<=0){B.cmdT=2;for(const sd of[0,1])if(B.player!==sd)aiCommand(B,sd)}
@@ -870,14 +884,14 @@ function stepBattle(B,dt){
     if(isFoot(r.type))foot(B,r,tg,d,dt);else if(isHorse(r.type))horse(B,r,tg,d,dt);else guns(B,r,tg,d,dt);
   }
   for(const r of B.regs){
-    if(r.wallPost!=null){r.formT+=dt;for(const m of r.men){m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]}}
+    if(r.wallPost!=null){r.formT+=dt;const quiet=!B.alarm&&!r.moving&&r.wallAt?.length>2;for(const m of r.men){if(quiet&&m.beat!=null&&m.high>.95&&m.alive){[m.ox,m.oy]=patrol(B,r,m);m.patrol=true}else{m.ox=m.wallOffset[0];m.oy=m.wallOffset[1];if(m.patrol&&Math.hypot(m.x-r.x-m.ox,m.y-r.y-m.oy)<2)m.patrol=false}}}
     else if(isFoot(r.type)&&r.men[0]&&r.men[0].l){
       const far=!r.target||Math.hypot(r.target.x-r.x,r.target.y-r.y)>firingRange(r)*1.3,want=r.formOrder||(ordOf(B,r)==='ready'?'line':r.forming?r.form:r.moving&&!fixedGuard(B,r)&&!r.bayonet&&!r.melee&&!r.broken&&far?'column':'line');
       if(want!==r.form){r.formSw+=dt;if(r.formSw>(want==='line'?.4:1)){changeFormation(r,want)}}else r.formSw=0;
       r.formT+=dt;for(const m of r.men){const q=formationOffset(r,r.form==='column'?m.c:m.l);m.ox=q[0];m.oy=q[1]}}
     if(r.moving&&r.dug){r.dug=false;r.digT=0}
     const load=r.melee?10:r.moving?(isHorse(r.type)&&r.mode==='charge'?6:r.bayonet?4:1.2):r.fired?.3:-3;
-    r.fat=clamp(r.fat+load*dt,0,100);
+    r.fat=clamp(r.fat+load*dt,15*(r.worn||0),100);
     if(r.type!=='gen'&&r.fat>=60&&(r.melee||r.fired))battleInsight(B,`fatigue-${r.id}`,`${formationName(r)} fought with high fatigue: fighting efficiency was reduced by ${Math.round(r.fat*.4)}% at that moment. Resting out of melee restores fatigue.`,3);
     const flight=(r.broken||B.routing===r.side)&&r.moving&&!B.done,rush=isHorse(r.type)&&r.mode==='charge'?r.rush||0:0;
     // Marching through their own gate, the men close up and file between the doors.
@@ -891,6 +905,7 @@ function stepBattle(B,dt){
       if(r.formOrder==='line'&&r.moving&&m.shotT!=null&&B.t-m.shotT<.9&&!r.melee&&!flight&&!r.forming){m.halt=B.t+1.6;tx=m.x;ty=m.y}
       if(flight)runAway(B,r,m,dt);
       else if(isFoot(r.type)&&r.form&&(r.forming||r.formT<4)&&!r.melee&&!r.broken){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(BT.infSpeed*1.7+(r.moving?BT.infSpeed:0)));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
+      else if(m.patrol){const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy),st=Math.min(dd,dt*(B.alarm?30:11));if(dd>.01){m.x+=dx/dd*st;m.y+=dy/dd*st}}
       else{const k=1-Math.exp(-dt*(isHorse(r.type)?4:2.4));m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k}
       if(r.wallPost!=null||m.high>0)climb(B,r,m,dt);
       if(B.town&&m.y<224&&m.x>30&&m.x<370&&!m.crew)clearOfHouses(B,m);

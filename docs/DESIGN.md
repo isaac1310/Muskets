@@ -671,6 +671,16 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
 
+## Version 1.24.0: tired armies, winter, the garrison, the throne room
+
+- **Health** (`health`, `wearArmy`, `restArmies`, `vigour`): every army has a health from 5 to 100, with a bar on the map and on its card. A battle costs 12 when won and 20 when lost, and more with the share of men lost. An army that stands still heals 26 in a season in a town, city, capital or fort of its own, 20 in a village, 15 on other own land and 9 abroad; a marching one a quarter of that, and one that fought nothing. Strength on the map is `.7 + .3 × health`. In the battle a worn army starts tired, with lower morale, and never gets quite fresh (`r.worn`). Rivals follow the same rules and rest when worn out (`stayToHeal`, `wayHome`).
+- **Bandages** (`hurtOf`, `headBand`): the more worn the army, the more of its foot have a dressing on head and arm, some without their hat.
+- **Voices** (`scream`, `groan`): men who are hit cry out, never more than one voice at a time.
+- **Winter** (`isWinter`, `B.winter`): the fourth season. Farms give half their gold and help growth less, armies heal at half speed. The map, the buildings (`SNOW` in the model builder), trees (`treeImage`), walls (`snowCap`) and the battlefield are white, and light snow falls (`drawSnowfall`). Practice battles can be set in winter and with tired soldiers.
+- **Garrison** (`watchWalls`, `patrol`, `m.beat`): the walkway is wider. While the enemy is far away and no shot has struck, part of the second rank walks its beat along the wall and halts at each end to look out. When the alarm goes they run to their places. Most men stay on their feet in plain view and duck only when shot strikes home.
+- **Throne room** (`court`, `courtMesh`, `lady`, `COURT`, `hallScene`): the fallen crown page and the end pages show a hall with a full court, built and lit on the device like the soldiers. In mourning: the portrait in black crepe, the crown on the empty throne, candles, bowed heads. In victory: the ruler in robe and crown, and a cheering court. Without 3D the drawn halls take its place.
+- **Checks**: `tools/health_check.js`.
+
 ## Version 1.23.0: the end game and the crowns' letters
 
 - **A crown falls** (`eliminate`, `S.mourning`, `fallenHtml`, `stateScene`): a full page with the ruler lying in state, last words, who holds the seat, and what remains of Europe. One page for each fallen crown, before any news.

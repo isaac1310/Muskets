@@ -98,6 +98,9 @@ const BANK={
   cheer:[2,2.1,d=>throat(d,20,{lo:112,hi:235,spread:.16,env:u=>u<.16?Math.min(1,u*22):u<.2?.12:u<1?Math.min(1,(u-.2)*14)*Math.pow(1-u,.55):0,pitch:u=>u<.18?.86:1.12+.16*Math.sin(Math.min(1,(u-.18)*2.2)*Math.PI*.5)-.3*u},[{f:OO,at:u=>u<.2?1:0},{f:AH,at:u=>u<.2?0:1}],.05)],
   dismay:[2,1.7,d=>throat(d,13,{lo:115,hi:220,spread:.35,env:u=>u<1?Math.min(1,u*7)*Math.pow(1-u,.9):0,pitch:u=>1.16-.42*u},[{f:AH,at:u=>1-u},{f:OO,at:u=>u}],.06)],
   cry:[4,.55,d=>{const top=1.05+Math.random()*.3;throat(d,1,{lo:165,hi:250,spread:.01,env:u=>u<1?Math.min(1,u*16)*Math.pow(1-u,1.2):0,pitch:u=>top-.45*u},[{f:Math.random()<.5?AH:AY,at:()=>1}],.09)}],
+  // A man who is hit: the voice leaps up, tears and sinks into a groan.
+  scream:[6,1.15,d=>{const top=1.5+Math.random()*.5,brk=.16+Math.random()*.1,long=.75+Math.random()*.25;throat(d,1,{lo:215,hi:330,spread:.01,env:u=>{u/=long;return u<1?Math.min(1,u*20)*Math.pow(1-u,.75)*(1-.25*Math.max(0,Math.sin(u*34))*(u>.3?1:0)):0},pitch:u=>u<brk?.95+(top-.95)*u/brk:top-(top-.72)*Math.pow((u-brk)/(1-brk),1.25)},[{f:AH,at:u=>u<.5?1:1-(u-.5)},{f:AY,at:u=>u<.12?.8:0},{f:OO,at:u=>u>.55?(u-.55)*1.6:0}],.16)}],
+  groan:[3,1,d=>throat(d,1,{lo:105,hi:150,spread:.01,env:u=>u<1?Math.min(1,u*8)*Math.pow(1-u,.9)*(.75+.25*Math.sin(u*19)):0,pitch:u=>1.12-.34*u},[{f:OO,at:u=>.5+u*.5},{f:AH,at:u=>.7-u*.6}],.1)],
   order:[4,.62,d=>throat(d,1,{lo:140,hi:185,spread:.01,env:u=>u<.3?Math.min(1,u*30)*(1-u*1.8):u<.38?.04:u<1?Math.min(1,(u-.38)*24)*Math.pow(1-u,.6)*1.3:0,pitch:u=>u<.34?1:1.42-.34*u},[{f:AY,at:u=>u<.35?1:0},{f:AH,at:u=>u<.35?0:1}],.08)],
   whinny:[2,1.35,d=>throat(d,1,{lo:560,hi:680,spread:.01,env:u=>u<1?Math.min(1,u*18)*Math.pow(1-u,.8)*(.72+.28*Math.sin(u*78)):0,pitch:u=>(u<.2?.9+u*2.4:1.38-.85*(u-.2))*(1+.09*Math.sin(u*78))},[{f:[1250,2350,3700],at:()=>1}],.05)],
   // A rope-tension field drum: a tight calfskin over a deep wooden shell, gut snares rattling against the lower head.
@@ -408,7 +411,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   hooves(){if(this.bank.gallop)return;if(!this.ok('hooves',340))return;const t=this.ctx.currentTime;
     for(let i=0;i<4;i++){this.noise(t+i*.075,.065,'lowpass',220+i*35,.11,.7);this.tone(t+i*.075,95+i*8,.06,'triangle',.07,45)}},
   neigh(){if(!this.ok('neigh',7000))return;if(this.play('whinny',{gain:.2,near:.7,pan:Math.random()*1.4-.7}))return;const t=this.ctx.currentTime;this.tone(t,420,.34,'sawtooth',.025,760);this.tone(t+.3,760,.55,'sawtooth',.022,340)},
-  wounded(pan=0){if(!this.ok('wounded',1100))return;if(this.play('cry',{gain:.13,near:.65,pan}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
+  // Near the camera every few hits bring a scream, further off a cry or a groan. Never a chorus: one voice at a time with a breath between.
+  wounded(pan=0,near=.65){if(!this.ok('wounded',near>.75?520:900))return;const r=Math.random(),k=r<.55?'scream':r<.8?'cry':'groan';if(this.play(k,{gain:k==='scream'?.3:k==='cry'?.18:.24,near,pan,vary:.13,echo:.4}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
   command(all){if(!this.ok('command',900))return;const nation=typeof BV==='undefined'?'':this.tongue(BV);
     if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,must:true});return}}
     if(this.play('order',{gain:.34,near:1,vary:.05,echo:.2}))return;const t=this.ctx.currentTime;

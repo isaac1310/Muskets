@@ -14,7 +14,7 @@ const TER={plains:{n:'Plains',def:1,c:'#b7b07c',gold:1.2},forest:{n:'Forest',def
 const SIZEN=['','Small','Middling','Large'];
 // Each building has one purpose. Discounts add up across the realm, to 30% at most.
 const BLD={
-  farm:{n:'Farm',cost:20,on:['plains'],d:'People grow faster',gold:(sz,t)=>2+(t.r?2:0)},
+  farm:{n:'Farm',cost:20,on:['plains'],d:'People grow faster, half the gold in winter',gold:(sz,t)=>2+(t.r?2:0)},
   sawmill:{n:'Sawmill',cost:20,on:['forest'],d:'All building 10% cheaper',gold:()=>1},
   mine:{n:'Iron mine',cost:30,on:['hills'],d:'Troops and guns 10% cheaper',gold:()=>2},
   market:{n:'Market',cost:45,on:['plains','hills'],d:'Most gold, more with trade',gold:sz=>3+sz},
@@ -196,7 +196,25 @@ function strength(u,en){
   return p;
 }
 const GENERIC={mil:1,inf:1,cav:1,hus:1,art:1,how:1};
-function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))}
+// ---- the health of an army ----
+// 100 is fresh. Battles wear it down, standing still brings it back, and a worn army fights less well. The same for every crown.
+const health=a=>a?.health??100;
+const vigour=a=>.7+.3*health(a)/100;
+const HEALTH_WORDS=[[80,'Fresh'],[60,'Tired'],[35,'Worn out'],[0,'Exhausted']];
+const healthWord=h=>HEALTH_WORDS.find(([k])=>h>=k)[1];
+const healthCol=h=>h>=80?'#7fae52':h>=60?'#d9b24c':h>=35?'#e08a3c':'#d2452f';
+const isWinter=()=>season()===3;
+// What a battle costs: more for the beaten side and with every loss.
+function wearArmy(a,won,lost,had){if(!a)return;a.health=clamp(Math.round(health(a)-(won?12:20)-45*Math.min(1,lost/Math.max(1,had))),5,100);a.fought=S.turn}
+// New arrivals share their health with the army they join.
+function mixHealth(a,u,h=100){const n=cnt(a.u),m=cnt(u);a.health=n+m?Math.round((health(a)*n+h*m)/(n+m)):100}
+// What standing still gives at the end of this season: most in an own town or city, less on foreign land and in the snow.
+function restGain(a,p=a.p){const t=T(p),own=t.o===a.f||t.o!=null&&allied(a.f,t.o),g=own?['capital','city','town'].includes(t.b)||fortIn(t)?26:t.b==='village'?20:15:9;return Math.round(g*(isWinter()?.5:1))}
+// The bar on an army's card: how it is, what that does in battle, and what rest gives.
+function healthHtml(a,own=true){const h=health(a),less=Math.round((1-vigour(a))*100),pic=own&&h<80?woundedPic(h):'';
+  return`<div class="health">${pic?`<img src="${pic}" alt="">`:''}<div><span><b>${healthWord(h)}</b><small>Health ${h}</small></span><i role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h}"><u style="width:${h}%;background:${healthCol(h)}"></u></i>${h<100?`<small>${less>1?`Fights ${less}% weaker. `:''}${own?a.fought===S.turn?'Fought this season, so no rest yet.':a.marched?'Marched: little rest this season.':`Standing still: +${Math.min(100-h,restGain(a))} this season${isWinter()?', half because of the snow':''}.`:''}</small>`:''}</div></div>`}
+function restArmies(){for(const a of S.armies){if(a.fought===S.turn)continue;const g=a.marched?Math.round(restGain(a)*.25):restGain(a);if(health(a)<100)a.health=Math.min(100,health(a)+g)}}
+function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))*vigour(a)}
 function armyPower(f){return S.armies.filter(a=>a.f===f).reduce((s,a)=>s+armyStr(a),0)}
 function facPower(f){return armyPower(f)+land(f)*.3}
 // A fort may stand beside a village, a town or the capital; its guns join whatever guard the place has.
@@ -416,15 +434,15 @@ async function battle(af,attA,df,defA,gar,p){
   const attU=attA.u,defArmyU=defA?defA.u:null;
   if(watchBattle(af,df)){const t=T(p),wk=gar?wallsOf(t):'';
     const gi=a=>a&&a.gen?{name:a.gen.name,lvl:lvlOf(a.gen)}:null;
-    return await liveBattle({att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
+    return await liveBattle({winter:isWinter(),health:[health(attA),health(defA)],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
   }
   // Rivals against each other: settled at once from strength, ground, walls and generals.
   if(af!==0&&df!==0){
-    const base=defA&&gar?addU(defA.u,gar):defA?{...defA.u}:{...gar},lv=a=>1+.06*lvlOf(a?.gen),o=fight(attU,base,p,lv(attA),lv(defA)),aL=applyLoss(attU,o.attLoss);
+    const base=defA&&gar?addU(defA.u,gar):defA?{...defA.u}:{...gar},lv=a=>1+.06*lvlOf(a?.gen),o=fight(attU,base,p,lv(attA)*vigour(attA),lv(defA)*(defA?vigour(defA):1)),aL=applyLoss(attU,o.attLoss);
     const dL=defA?applyLoss(defA.u,o.defLoss):applyLoss({...gar},1),risk=x=>!!x?.gen&&Math.random()<.08;
     return{aw:o.aw,aL,dL,genDied:[risk(attA),risk(defA)],explanation:[]};
   }
-  const tl=T(p),B=makeBattle({perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
+  const tl=T(p),B=makeBattle({health:[health(attA),health(defA)],perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
     gen:[attA.gen?{name:attA.gen.name,lvl:lvlOf(attA.gen)}:null,defA?.gen?{name:defA.gen.name,lvl:lvlOf(defA.gen)}:null]});
   if(UI.headless)runToEnd(B);else await runToEndAsync(B)
   return{aw:B.loser===1,aL:battleLosses(B,attU,0),dL:defArmyU?battleLosses(B,defArmyU,1):garLoss(B,gar),genDied:B.genDied,explanation:battleExplanation(B)};
@@ -442,7 +460,7 @@ function intelligenceHtml(a,button=true){const r=spyReport(a),age=r?S.turn-r.tur
 function safeRetreats(a,from){if(!a)return[];return nbrs(a.p).filter(p=>p!==from&&T(p).o===a.f&&T(p).t!=='water'&&!armyAt(p))}
 function preBattleHtml(a,p,part){const attacking=a.f===0,enemy=attacking?armyAt(p):a,mine=attacking?a:armyAt(p),safe=attacking?[]:safeRetreats(mine,a.p);
  const force=part||a.u,siege=attacking&&hostileGar(a.f,p)&&wallsOf(T(p));
- return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
+ return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${mine&&health(mine)<80?healthHtml(mine):''}${enemy&&health(enemy)<80?`<p class="note">The enemy looks ${healthWord(health(enemy)).toLowerCase()}.</p>`:''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
 }
 function preBattleChoice(a,p,part){return new Promise(resolve=>{UI.preBattle={resolve,a,p,part};openModal(preBattleHtml(a,p,part))})}
 function moveCost(a,p){return T(a.p).road&&T(p).road&&!needsFight(a.f,p)?0.5:1}
@@ -458,22 +476,23 @@ async function moveArmy(a,p,part){
   const live=needsFight(a.f,p)&&!abandoned&&(a.f===0||armyAt(p)?.f===0||T(p).o===0)&&!UI.headless;
   if(live){S.pending={a:a.id,p,part:part||null,f:a.f};save()}
   let m=a;
-  if(part&&cnt(part)>0&&cnt(part)<cnt(a.u)){armyRecord(a);for(const t of UT)a.u[t]-=part[t];m={id:S.nextId++,f:a.f,p:a.p,u:zeroU(),mv:a.mv,marched:a.marched||0,gen:part.gen?a.gen:null};for(const t of UT)m.u[t]=part[t];if(part.gen)a.gen=null;armyRecord(m);m.name=`${fname(a.f)} Detachment ${m.id}`}
+  if(part&&cnt(part)>0&&cnt(part)<cnt(a.u)){armyRecord(a);for(const t of UT)a.u[t]-=part[t];m={id:S.nextId++,f:a.f,p:a.p,u:zeroU(),mv:a.mv,marched:a.marched||0,gen:part.gen?a.gen:null,health:health(a)};for(const t of UT)m.u[t]=part[t];if(part.gen)a.gen=null;armyRecord(m);m.name=`${fname(a.f)} Detachment ${m.id}`}
   const tl=T(p),other=armyAt(p);
   const cost=abandoned?1:moveCost(m,p);m.mv-=cost;m.marched=(m.marched||0)+cost;if(abandoned)m.mv=0;
-  if(other&&other.f===m.f){armyRecord(other);for(const t of UT)other.u[t]+=m.u[t];other.marched=Math.max(other.marched||0,m.marched);other.mv=tl.r?0:Math.max(0,Math.min(other.mv,m.mv,movementAllowance(other)-other.marched));mergeGen(other,m);m.gen=null;if(m.f===0)campaignEffect(p,'Joined forces');if(m===a)removeArmy(a,`Joined ${other.name}`);return true}
+  if(other&&other.f===m.f){armyRecord(other);mixHealth(other,m.u,health(m));if(m.fought===S.turn)other.fought=S.turn;for(const t of UT)other.u[t]+=m.u[t];other.marched=Math.max(other.marched||0,m.marched);other.mv=tl.r?0:Math.max(0,Math.min(other.mv,m.mv,movementAllowance(other)-other.marched));mergeGen(other,m);m.gen=null;if(m.f===0)campaignEffect(p,'Joined forces');if(m===a)removeArmy(a,`Joined ${other.name}`);return true}
   const gar=abandoned?null:hostileGar(m.f,p);
   if(live)S.pending=null;
   if(other||gar){
     const defF=other?other.f:tl.o==null?CITYF:tl.o;
-    m.mv=0;const res=await battle(m.f,m,defF,other||null,gar,p);
+    m.mv=0;const had=[cnt(m.u),other?cnt(other.u):0],res=await battle(m.f,m,defF,other||null,gar,p);
+    wearArmy(m,res.aw,cnt(res.aL),had[0]);if(other)wearArmy(other,!res.aw,had[1]-cnt(other.u),had[1]);
     recordEngagement(m,p,res.aw,false,res.genDied?.[0]);recordEngagement(other,p,!res.aw,true,res.genDied?.[1]);
     noteBattle(m.f,defF,p,res.aw,res.aL,res.dL,!other);
     if(res.genDied){if(res.genDied[0]&&m.gen){log(`General ${m.gen.name} of ${fname(m.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);m.gen=null}
       if(res.genDied[1]&&other&&other.gen){log(`General ${other.gen.name} of ${fname(other.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);other.gen=null}}
     const winner=res.aw?m:other;if(winner&&winner.gen)winner.gen.xp++;
     if(defF===CITYF&&!res.aw){const c=cityAt(p);for(const t of UT)c.g[t]=Math.max(t==='mil'?1:0,(c.g[t]||0)-(res.dL?.[t]||0));cityGrudge(c,m.f,15)}
-    if(!res.aw){m.mv=0;if(m!==a){for(const t of UT)a.u[t]+=m.u[t];if(m.gen){mergeGen(a,m);m.gen=null}archiveArmy(m,`Rejoined ${a.name}`)}if(cnt(a.u)===0)removeArmy(a);return true}
+    if(!res.aw){m.mv=0;if(m!==a){mixHealth(a,m.u,health(m));if(cnt(m.u)>=cnt(a.u))a.fought=S.turn;for(const t of UT)a.u[t]+=m.u[t];if(m.gen){mergeGen(a,m);m.gen=null}archiveArmy(m,`Rejoined ${a.name}`)}if(cnt(a.u)===0)removeArmy(a);return true}
     if(other){if(cnt(other.u)>0)retreat(other);else removeArmy(other)}
   }
   if(cnt(m.u)===0){if(m===a)removeArmy(a);return true}
@@ -601,7 +620,7 @@ function ownIncome(f){
   const F=S.fac[f],r={gold:0,popCap:0,popl:0,food:0,vpop:0,villages:0,towns:0,land:0,bld:0,cities:0};
   S.prov.forEach((t,i)=>{if(t.o!==f)return;const sz=G.size[i];
     r.land+=TER[t.t].gold*sz+(t.r?1:0);
-    for(const x of bldsOf(t)){r.bld+=BLD[x.b].gold(sz,t)*(x.level>1?1.5:1);if(x.b==='house')r.popCap+=houseRoom(t)*x.level;else if(x.b==='farm')r.food+=x.level;else if(x.b==='church')r.popl+=3*x.level}
+    for(const x of bldsOf(t)){r.bld+=BLD[x.b].gold(sz,t)*(x.level>1?1.5:1)*(x.b==='farm'&&isWinter()?.5:1);if(x.b==='house')r.popCap+=houseRoom(t)*x.level;else if(x.b==='farm')r.food+=x.level;else if(x.b==='church')r.popl+=3*x.level}
     switch(t.b){case'capital':r.bld+=8;r.popCap+=12;break;
       case'village':r.bld+=3;r.popCap+=4;r.vpop++;r.villages++;break;case'town':r.bld+=7;r.popCap+=8;r.vpop++;r.towns++;break;
       case'city':r.bld+=8;r.popCap+=8;r.vpop++;break}});
@@ -626,7 +645,7 @@ function desert(f,frac,why){
 }
 // How many people come or go this season: popularity sets the pace, a village and up to three farms add to it, and the room for people is the limit.
 function peopleGrowth(F,r,popl=F.popl){
-  const vb=(r.vpop?1:0)+Math.min(3,r.food),pace=popl>=60?2+vb:popl>=40?1+vb:popl>=30&&vb?1:0;
+  const vb=(r.vpop?1:0)+Math.min(isWinter()?1:3,r.food),pace=popl>=60?2+vb:popl>=40?1+vb:popl>=30&&vb?1:0;
   return F.pop>r.popCap?-1:pace?Math.min(pace,r.popCap-F.pop):popl<25&&F.pop>2?-1:0}
 // The People number in one or two short lines: what is free, what comes next season, and what would raise it.
 function peopleText(){
@@ -699,7 +718,7 @@ function tickRecruitment(){
     if(!S.fac[q.f]?.alive||T(q.p).o!==q.f){if(q.f===0)log(`Recruitment at ${placeName(q.p)} was lost when the province changed hands.`,true);continue}
     let a=armyAt(q.p);if(q.ready>S.turn||a&&a.f!==q.f){waiting.push(q);continue}
     if(!a){a={id:S.nextId++,f:q.f,p:q.p,u:zeroU(),mv:0,gen:null};S.armies.push(a)}
-    a.u[q.type]++;armyRecord(a);if(!isHorse(q.type))a.mv=Math.min(a.mv,Math.max(0,1-(a.marched||0)));
+    mixHealth(a,{...zeroU(),[q.type]:1});a.u[q.type]++;armyRecord(a);if(!isHorse(q.type))a.mv=Math.min(a.mv,Math.max(0,1-(a.marched||0)));
     log(`${UNIT[q.type].n} finish training at ${placeName(q.p)} and join ${a.name}.`,q.f===0);
   }S.recruitment=waiting;
 }
@@ -717,7 +736,7 @@ function hireHussars(f,n){
   n=Math.min(n,S.merc.n,Math.floor(F.gold/S.merc.price));if(n<=0)return 0;
   F.gold-=n*S.merc.price;S.merc.n-=n;
   if(!a){a={id:S.nextId++,f,p:cap,u:zeroU(),mv:0,gen:null};S.armies.push(a)}
-  a.u.hus+=n;if(f===0)S.pmix.hus+=n;
+  mixHealth(a,{...zeroU(),hus:n});a.u.hus+=n;if(f===0)S.pmix.hus+=n;
   log(`${n} squadrons of Russian hussars enter ${F.name}'s pay.`,f!==0&&atWar(f,0));
   if(!S.merc.n)S.merc=null;return n;
 }
@@ -805,7 +824,7 @@ function bfs(f,src){
 function firstStep(g,goal){let c=goal;while(g.prev[c]!==g.src){c=g.prev[c];if(c<0)return null}return c}
 // What an attacking force needs, compared with its paper strength. Intact walls stop everyone without guns.
 function assaultOdds(f,a,i,defU){
-  const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,as=1+.06*lvlOf(a.gen);let need=1.15;
+  const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,foe=armyAt(i),as=(1+.06*lvlOf(a.gen))*vigour(a)/(foe&&foe.f!==f?vigour(foe):1);let need=1.15;
   if(wall&&garrisonOf(t)){if(guns<(wall==='palisade'?1:2))return 0;need=t.o!==0&&armyAt(i)?.f!==0?1.1:wall==='palisade'?1.3:guns>=5?1.4:1.75}
   return strength(a.u,defU)*as/(strength(defU,a.u)*defMult(i,a.u)*need||1);
 }
@@ -833,7 +852,7 @@ async function aiMilitary(f){
   const fear=earlyAggressor()&&S.turn<15&&bordering(f,0)?2:0,war=anyWar(f);
   const gt=STRATS[F.strat].garrison+Dz().garrison+(threat(f)?3:0)+fear+Math.round((F.genome.fort-1)*3)+Math.floor(S.turn/20);
   const ca=armyAt(cap);
-  if(ca&&ca.f===f&&ca.mv>0&&cnt(ca.u)>gt+1&&!threat(f)){
+  if(ca&&ca.f===f&&ca.mv>0&&cnt(ca.u)>gt+1&&!threat(f)&&!stayToHeal(f,ca)){
     const part=zeroU();let left=cnt(ca.u)-gt;
     for(const t of['hus','cav','how','art','inf','mil']){const k=Math.min(left,t==='inf'||t==='mil'?ca.u[t]:Math.ceil(ca.u[t]*.8));part[t]=k;left-=k}
     const step=aiTarget(f,{...ca,u:part})??(war?aiJoin(f,{...ca,u:part}):null);if(step!=null){const moved=await moveArmy(ca,step,part);if(moved&&ca.gen&&S.armies.includes(ca)){const na=S.armies.find(x=>x.f===f&&x.p===step);if(na&&!na.gen&&cnt(na.u)>cnt(ca.u)){na.gen=ca.gen;ca.gen=null}}}
@@ -841,10 +860,15 @@ async function aiMilitary(f){
   // At war the smaller armies march to the main one, unless there is an easy prize next door.
   const field=S.armies.filter(a=>a.f===f&&a.p!==cap).sort((a,b)=>armyStr(b)-armyStr(a)),main=field[0];
   for(const a of field){let guard=4;
+    if(stayToHeal(f,a)){const home=wayHome(f,a);if(home!=null)await moveArmy(a,home);continue}
     while(guard--&&a.mv>0&&S.armies.includes(a)&&S.fac[f].alive&&!S.over){
       const s=war&&a!==main?aiTarget(f,a,1)??aiJoin(f,a):aiTarget(f,a);
       if(s==null||!(await moveArmy(a,s)))break;checkOver()}}
 }
+// A worn army of a rival rests until it is fit again, unless its capital is in danger. In the snow it is more careful.
+function stayToHeal(f,a){const h=health(a);if(threat(f)){a.rests=false;return false}if(h<(isWinter()?55:45))a.rests=true;else if(h>=75)a.rests=false;return !!a.rests}
+// One step back to own land, if it stands outside it.
+function wayHome(f,a){if(T(a.p).o===f)return null;return nbrs(a.p).find(q=>T(q).o===f&&canStep(f,q)&&!needsFight(f,q)&&!armyAt(q))??null}
 function aiJoin(f,a){
   const main=S.armies.filter(x=>x.f===f&&x.id!==a.id&&x.p!==capitalOf(f)).sort((x,y)=>armyStr(y)-armyStr(x))[0];if(!main||armyStr(main)<strength(a.u,GENERIC))return null;
   const g=bfs(f,a.p);if(g.dist[main.p]<=0||g.dist[main.p]>8)return null;const s=firstStep(g,main.p);return s!=null&&!needsFight(f,s)?s:null;
@@ -929,7 +953,7 @@ async function endTurn(from=1){
       S.armies.forEach(a=>{const t=T(a.p);if(t.o==null&&t.b!=='city'){t.o=a.f;if(t.b==='village')log(`${cap1(fname(a.f))} claims the village of ${placeName(a.p)}.`,a.f===0)}});
       relationDrift();courtsTurn();citiesTurn();mercSeason();
       tickRecoveries();checkOver();tickGoals();
-      S.turn++;growTowns();tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);crownsSpeak();
+      restArmies();S.turn++;growTowns();tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);crownsSpeak();
     }
     checkOver();save();
   }finally{UI.busy=false}
@@ -1132,15 +1156,23 @@ function drawHouse(c,v,h,px,py,s){
   const T=v.B.t,falling=h.gone?Math.min(1,(T-h.goneT)/.8):1;if(!M3D.house(c,h,px,py,s))return false;
   if(falling<1){c.save();c.translate(px,py);c.scale(1+falling*.12,Math.max(.04,1-falling*falling));c.globalAlpha=1-falling*.35;M3D.house(c,h,0,0,s,'ruin');c.restore()}
   if(h.fire)drawHouseFire(c,h,px,py,s,T);return true}
+// Snow on the field: white ground with the grass showing faintly through, drifts, slush on the road.
+const baseGround=o=>o.winter?'#e6ebef':o.terrain==='forest'?'#6a7b45':o.terrain==='hills'?'#86814f':'#7c8a4c';
+const groundTint=o=>o.winter?o.terrain==='hills'?'rgba(232,237,242,.80)':'rgba(236,241,246,.82)':o.terrain==='forest'?'rgba(32,62,26,.28)':o.terrain==='hills'?'rgba(113,91,48,.18)':'rgba(71,91,39,.12)';
+// A tree under snow: the light leaves and everything near the top turn white.
+const snowTrees={};function treeImage(kind,winter){const im=TREE_IMAGES?.[kind];if(!winter||!im?.complete||!im.naturalWidth)return im;if(snowTrees[kind])return snowTrees[kind];
+  const c=document.createElement('canvas'),k=Math.min(1,420/im.naturalHeight);c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+  try{const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const y=(i/4/c.width|0)/c.height,l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)/255,w=clamp((l-(.13+y*.2))*5.2,0,1)*clamp((1.02-y)*3,0,1)*.96,gray=l*190+22;a[i]=(a[i]*.55+gray*.45)*(1-w)+(214+l*60)*w;a[i+1]=(a[i+1]*.55+gray*.45)*(1-w)+(222+l*56)*w;a[i+2]=(a[i+2]*.5+gray*.55)*(1-w)+(232+l*50)*w}g.putImageData(d,0,0)}catch(e){return im}
+  c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;return snowTrees[kind]=c}
 function drawGround(v){
   const g=v.g,o=v.o,r=rng(o.p*977+S.turn);
   v.terrainDirty=true;
   v.trees=[];
-  g.fillStyle=o.terrain==='forest'?'#6a7b45':o.terrain==='hills'?'#86814f':'#7c8a4c';g.fillRect(0,0,FW,FH);
+  g.fillStyle=baseGround(o);g.fillRect(0,0,FW,FH);
   const textured=BATTLE_PAINTING&&BATTLE_PAINTING.complete&&BATTLE_PAINTING.naturalWidth;
   if(textured){g.globalAlpha=o.terrain==='forest'?.84:.91;g.drawImage(BATTLE_PAINTING,0,0,FW,FH);g.globalAlpha=1;
-    g.fillStyle=o.terrain==='forest'?'rgba(32,62,26,.28)':o.terrain==='hills'?'rgba(113,91,48,.18)':'rgba(71,91,39,.12)';g.fillRect(0,0,FW,FH)}
-  for(let k=0;k<(textured?35:200);k++){g.fillStyle=r()<.5?'rgba(255,245,200,.045)':'rgba(30,40,10,.05)';g.beginPath();g.ellipse(r()*FW,r()*FH,10+r()*40,5+r()*16,r()*3,0,7);g.fill()}
+    g.fillStyle=groundTint(o);g.fillRect(0,0,FW,FH)}
+  for(let k=0;k<(textured?35:200);k++){g.fillStyle=o.winter?r()<.5?'rgba(255,255,255,.35)':'rgba(120,150,178,.1)':r()<.5?'rgba(255,245,200,.045)':'rgba(30,40,10,.05)';g.beginPath();g.ellipse(r()*FW,r()*FH,10+r()*40,5+r()*16,r()*3,0,7);g.fill()}
   v.skirt=v.skirt||document.createElement('canvas');v.skirt.width=FW;v.skirt.height=FH;v.skirt.getContext('2d').drawImage(v.ground,0,0,FW,FH);
   const road=()=>{g.beginPath();g.moveTo(190,FH);g.bezierCurveTo(230,FH*.68,160,FH*.3,205,0)};
   g.strokeStyle='rgba(54,42,27,.36)';g.lineWidth=14;road();g.stroke();g.strokeStyle='rgba(170,144,95,.31)';g.lineWidth=10;road();g.stroke();
@@ -1159,7 +1191,7 @@ function drawGround(v){
   for(let k=0;k<nt;k++){const side=r()<.5;tree(side?7+r()*60:FW-7-r()*60,28+r()*(FH-56),4+r()*5,r()<.3?'pine':'oak')}
   if(o.terrain==='forest'){
     for(const[cx,cy,rx,ry]of v.B.groves||[]){
-      g.fillStyle='rgba(24,62,20,.24)';g.strokeStyle='rgba(222,232,155,.38)';g.lineWidth=1;
+      g.fillStyle=o.winter?'rgba(88,118,136,.09)':'rgba(24,62,20,.24)';g.strokeStyle=o.winter?'rgba(255,255,255,.25)':'rgba(222,232,155,.38)';g.lineWidth=1;
       g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.fill();g.stroke();
       for(let k=0;k<18;k++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.88,x=cx+Math.cos(a)*rx*d,y=cy+Math.sin(a)*ry*d;
         if(!(o.fortKind&&Math.hypot(x-200,y-120)<132))tree(x,y,4+r()*4,r()<.34?'pine':'oak')}
@@ -1167,11 +1199,12 @@ function drawGround(v){
   }else grove(r()<.5?110:290,312,4,40);
   if(o.terrain!=='forest')for(let k=0;k<7;k++){const side=k%2===0,x=side?48+r()*42:FW-48-r()*42,y=105+k*(FH-180)/7+r()*24;tree(x,y,5+r()*3,r()<.25?'pine':'oak')}
   if(o.river){
-    g.fillStyle='#4f6b45';g.beginPath();for(let x=0;x<=FW;x+=10)g.lineTo(x,286+Math.sin(x/37)*6);for(let x=FW;x>=0;x-=10)g.lineTo(x,316+Math.sin(x/41)*6);g.fill();
-    g.fillStyle='#5d88a6';g.beginPath();for(let x=0;x<=FW;x+=10)g.lineTo(x,290+Math.sin(x/37)*6);for(let x=FW;x>=0;x-=10)g.lineTo(x,312+Math.sin(x/41)*6);g.fill();
+    g.fillStyle=o.winter?'#c3d0d9':'#4f6b45';g.beginPath();for(let x=0;x<=FW;x+=10)g.lineTo(x,286+Math.sin(x/37)*6);for(let x=FW;x>=0;x-=10)g.lineTo(x,316+Math.sin(x/41)*6);g.fill();
+    g.fillStyle=o.winter?'#86a9bf':'#5d88a6';g.beginPath();for(let x=0;x<=FW;x+=10)g.lineTo(x,290+Math.sin(x/37)*6);for(let x=FW;x>=0;x-=10)g.lineTo(x,312+Math.sin(x/41)*6);g.fill();
     g.strokeStyle='rgba(216,207,163,.53)';g.lineWidth=1.4;for(const yy of[287,317]){g.beginPath();for(let x=0;x<=FW;x+=10){const y=yy+Math.sin(x/(yy===287?37:41))*6;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
     g.fillStyle='rgba(158,137,94,.45)';g.fillRect(185,287,26,28);
     g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=.8;for(let k=0;k<30;k++){const x=r()*FW,y=294+r()*18;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+4,y-1.1,x+8+r()*5,y);g.stroke()}
+    if(o.winter)for(let k=0;k<26;k++){const x=r()*FW,y=293+r()*18,w=3+r()*9;g.fillStyle=k%3?'rgba(240,247,251,.82)':'rgba(206,225,236,.8)';g.beginPath();for(let i=0;i<6;i++){const a=i*1.05,q=.7+r()*.45;g.lineTo(x+Math.cos(a)*w*q,y+Math.sin(a)*w*.34*q)}g.closePath();g.fill()}
     for(let k=0;k<38;k++){const x=r()*FW,y=(r()<.5?286:317)+(r()-.5)*6;g.strokeStyle=k%3?'#68784a':'#a4a775';g.lineWidth=.65;g.beginPath();g.moveTo(x,y+3);g.lineTo(x+(r()-.5)*3,y-2-r()*4);g.stroke()}
   }
   for(let k=0;k<(o.terrain==='forest'?46:26);k++){const left=k%2===0,x=left?-12-r()*330:FW+12+r()*330;tree(x,30+r()*(FH-50),5+r()*4,r()<.35?'pine':'oak')}
@@ -1179,7 +1212,7 @@ function drawGround(v){
   v.houses=[];if(!o.fortKind)for(const [x,y,tile]of [[-62,205,true],[-108,232,false],[452,330,true],[-80,560,true],[470,600,false]])if(!o.river||Math.abs(y-300)>45)v.houses.push({x,y,w:26,h:12,tile});
   if(!o.fortKind)for(const [x,y,kind,yaw,vv]of [[-15,455,'stack',0,0],[-6,484,'stack',1,1],[414,452,'fence',2,1],[424,402,'barn',1,0],[412,640,'cart',1,0],[-12,300,'fence',3,2],[-48,420,'church',0,0],[-14,690,'fence',0,3]])if(!o.river||Math.abs(y-450)>70)v.houses.push({x:x-6,y,w:12,h:6,tile:true,kind,yaw,v:vv,prop:true});
   v.houses.forEach((h,i)=>{if(!h.kind){const k=Math.abs(Math.round(h.x*7+h.y*3))+i;h.kind=h.tile?(k%5===4?'barn':'cottage'):(k%7===3&&!v.houses.some(o=>o.kind==='church')?'church':'town');h.v=k%4;h.yaw=k%4}});
-  if(o.fortKind)drawSiegeSite(g,o.fortKind,r,v.houses,v.B.regs,v.B.town);
+  if(o.fortKind){drawSiegeSite(g,o.fortKind,r,v.houses,v.B.regs,v.B.town);if(o.winter){const q=g.createLinearGradient(0,0,0,300);q.addColorStop(0,'rgba(236,241,246,.5)');q.addColorStop(.72,'rgba(236,241,246,.5)');q.addColorStop(1,'rgba(236,241,246,0)');g.fillStyle=q;g.fillRect(0,0,FW,300);for(let k=0;k<70;k++){g.fillStyle=k%3?'rgba(255,255,255,.3)':'rgba(110,128,144,.1)';g.beginPath();g.ellipse(40+r()*320,26+r()*186,5+r()*16,2+r()*6,0,0,7);g.fill()}}}
 }
 function drawSiegeSite(g,kind,r,houses=[],regs=[],town=null){
   const roof=(x,y,w,h,tile)=>{
@@ -1457,7 +1490,7 @@ function fxOf(v){
       const y=r.y-8*back,mid=(x0+x1)/2;g.fillStyle='rgba(28,24,15,.3)';g.beginPath();g.moveTo(x0-5,y+3);g.quadraticCurveTo(mid,y+1,x1+5,y+3);g.lineTo(x1+5,y+8);g.quadraticCurveTo(mid,y+6,x0-5,y+8);g.fill();
       g.strokeStyle='#5f4a2c';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x0-4,y);g.quadraticCurveTo(mid,y-3,x1+4,y);g.stroke();
       g.strokeStyle='#ad8d5d';g.lineWidth=1.25;g.stroke();for(let x=x0;x<x1;x+=7){const yy=y-2.5+Math.abs(x-mid)/Math.max(1,x1-x0)*3;g.strokeStyle='rgba(41,34,23,.5)';g.lineWidth=.6;g.beginPath();g.moveTo(x,yy+1);g.lineTo(x+.5,yy-2);g.stroke();g.fillStyle='rgba(110,125,66,.62)';g.fillRect(x+1,yy-1,2,.8)}g.lineCap='butt';v.terrainDirty=true;v.banners.push({t:`${r.label} has dug in`,l:0,max:2})},
-    death(m,source){body(v,m,source);if(!isGun(m.reg.type))SND.wounded(SND.at(m.x,m.y)[0]);if(isGun(m.reg.type)&&!m.role){v.boom.push({x:m.x,y:m.y,l:0,max:1.7,r:24});v.smoke.push({x:m.x,y:m.y,r:8,g:22,a:.85,l:0,max:8});SND.explosion(1);splinters(v,m.x,m.y,v.low?7:20,1.1,5);for(let k=0;k<(v.low?3:6);k++)v.smoke.push({x:m.x+(Math.random()-.5)*8,y:m.y,up:3+k*3,r:6,g:17+k*2,a:.75,l:-.05*k,max:4+k*.3,vx:(Math.random()-.5)*8,vy:0,rise:12+k*4,fade:.45,thick:1,dark:k%3!==2});
+    death(m,source){body(v,m,source);if(!isGun(m.reg.type))SND.wounded(...SND.at(m.x,m.y));if(isGun(m.reg.type)&&!m.role){v.boom.push({x:m.x,y:m.y,l:0,max:1.7,r:24});v.smoke.push({x:m.x,y:m.y,r:8,g:22,a:.85,l:0,max:8});SND.explosion(1);splinters(v,m.x,m.y,v.low?7:20,1.1,5);for(let k=0;k<(v.low?3:6);k++)v.smoke.push({x:m.x+(Math.random()-.5)*8,y:m.y,up:3+k*3,r:6,g:17+k*2,a:.75,l:-.05*k,max:4+k*.3,vx:(Math.random()-.5)*8,vy:0,rise:12+k*4,fade:.45,thick:1,dark:k%3!==2});
       impactFragments(v,m.x,m.y,'wood',v.low?12:26);impactFragments(v,m.x,m.y,'metal',v.low?4:10);if(!gunWrecked(v,m))paintDestroyedGun(v.g,m.x,m.y,m.reg.type==='how');v.terrainDirty=true;
       for(let k=0;k<22;k++){const a=Math.random()*7,sp=40+Math.random()*90;v.spray.push({x:m.x,y:m.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.5,fire:true})}}},
     banner(t){const said=t;t=t.split(' — ')[0].replace(/\.$/,'');v.banners.push({t,l:0,max:3.4});if(/breached/i.test(said))SND.signal('breach');else if(/breaks|wavering/i.test(t))SND.signal('morale');else if(/deployed and ready/i.test(t))SND.signal('ready')},
@@ -1952,7 +1985,7 @@ function drawHillCrest(c,v){
 function drawRiverBanks(c,left,right){
   const bank=(x,y,far,amp)=>P(x,y+Math.sin(x/far)*amp),strip=(x0,x1,y0,y1,col)=>{c.fillStyle=col;c.beginPath();for(let x=x0;x<=x1;x+=8){const q=bank(x,y0,37,6);x===x0?c.moveTo(q[0],q[1]):c.lineTo(q[0],q[1])}for(let x=x1;x>=x0;x-=8){const q=bank(x,y1,41,6);c.lineTo(q[0],q[1])}c.closePath();c.fill()};
   const reach=Math.ceil(Math.max(FW/2-left,right-FW/2)/P(FW/2,286)[2]/PHX/8)*8+16;
-  for(const [x0,x1]of[[FW/2-reach,8],[FW-8,FW/2+reach]])if(x1>x0){strip(x0,x1,286,316,'#4f6b45');strip(x0,x1,290,312,'#5d88a6')}
+  for(const [x0,x1]of[[FW/2-reach,8],[FW-8,FW/2+reach]])if(x1>x0){strip(x0,x1,286,316,BV?.o.winter?'#c3d0d9':'#4f6b45');strip(x0,x1,290,312,BV?.o.winter?'#86a9bf':'#5d88a6')}
 }
 function drawRiverMotion(c,v){
   if(!v.o.river)return;const t=v.B.t;c.save();c.lineWidth=.55;
@@ -1973,7 +2006,7 @@ function wallPlan(kind){
   if(kind==='fort')for(let k=0;k<=40;k++){const a=Math.PI/2+k/40*Math.PI*2,kk=k/4,f=kk-Math.floor(kk),rr=80+29*Math.abs(1-2*f);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}
   else if(kind==='palisade')for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;pts.push([cx+Math.cos(a)*96,cy+Math.sin(a)*96])}
   else for(const [a,b,n]of[[[40,30],[360,30],16],[[360,30],[360,210],9],[[360,210],[40,210],16],[[40,210],[40,30],9]])for(let j=0;j<n+(a[0]===40&&a[1]===210?1:0);j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
-  const inner=([x,y])=>kind==='capital'?[clamp(x,54,346),clamp(y,44,y>209?192:197)]:kind==='fort'?[cx+(x-cx)*.83,cy+(y-cy)*.83]:[cx+(x-cx)*.86,cy+(y-cy)*.86];
+  const inner=([x,y])=>kind==='capital'?[clamp(x,54,346),clamp(y,44,y>209?183:189)]:kind==='fort'?[cx+(x-cx)*.75,cy+(y-cy)*.75]:[cx+(x-cx)*.77,cy+(y-cy)*.77];
   for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=b[1]-a[1],ny=a[0]-b[0];const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
     segs.push({a,b,ia:inner(a),ib:inner(b),mx,my,nx,ny,front:ny>.05,len:L,k})}
   return cache[kind]=segs;
@@ -2009,9 +2042,17 @@ const quad=(c,...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i
 // ---- the fabric of the walls: painted once, then set into the picture like stickers ----
 // Every piece is kept for a few strengths of light, so a frame needs only one stroke for a whole stretch of wall.
 const fabric=new Map(),FABRIC_PX=()=>{const z=typeof BTF==='undefined'||!BV?2:BTF[0];return z>5?BV.low?7:9:z>2.7?5.5:3.4};
+const snowy=()=>typeof BV!=='undefined'&&!!BV?.o?.winter,CAP=()=>snowy()?[238,243,248]:[214,204,180];
+// Snow lies on every ledge of a painted piece, and hangs over its edge in soft lumps.
+function snowCap(g,key,w,h){g.save();g.globalCompositeOperation='source-atop';const lie=(x0,x1,y,d)=>{g.fillStyle='#f4f8fb';g.beginPath();g.moveTo(x0,y-3);g.lineTo(x1,y-3);g.lineTo(x1,y+d);for(let x=x1,i=0;x>x0;i++){const s=Math.min(1.6,x-x0);g.quadraticCurveTo(x-s/2,y+d*(1.1+wallHash(i,Math.round(w))*1.1),x-s,y+d*(.55+wallHash(i,7)*.5));x-=s}g.closePath();g.fill();g.fillStyle='rgba(120,150,178,.28)';g.fillRect(x0,y+d*.95,x1-x0,.3)};
+  if(key.startsWith('sstrip')){const n=+key.split('|')[2],b=w/n;for(let i=0;i<n;i++){lie((i+.24)*b,(i+.76)*b,0,1.5);lie(i*b,(i+.24)*b,MERLON+.6,1.3);lie((i+.76)*b,(i+1)*b,MERLON+.6,1.3)}}
+  else if(key.startsWith('smerlon')||key.startsWith('sbreast'))lie(0,w,0,1.4);
+  else if(key.startsWith('wlog')){g.fillStyle='#f4f8fb';g.fillRect(0,0,w,3.1)}
+  else if(/^s(fort|capital|palisade)/.test(key)){for(let i=0;i<9;i++){const x=w*wallHash(i,w),y=h*(.2+.7*wallHash(i,5));g.fillStyle='rgba(244,248,252,.55)';g.fillRect(x,y,1.5+3*wallHash(i,2),.5)}g.fillStyle='#eef3f7';g.beginPath();g.moveTo(0,h+1);g.lineTo(0,h-2);for(let x=0,i=0;x<w;x+=3,i++)g.quadraticCurveTo(x+1.5,h-2.4-2.6*wallHash(i,w),x+3,h-1.6);g.lineTo(w,h+1);g.fill()}
+  g.restore()}
 function fabricOf(key,w,h,paint){
-  const tex=WALL_IMAGES?.[key[0]==='w'?'timber':'stone'],ok=!!(tex?.complete&&tex.naturalWidth),K=FABRIC_PX(),id=key+(ok?'+':'-')+K;let im=fabric.get(id);if(im)return im;if(typeof document==='undefined')return null;
-  im=document.createElement('canvas');im.width=Math.max(2,Math.ceil(w*K));im.height=Math.max(2,Math.ceil(h*K));const g=im.getContext?.('2d');if(!g)return null;g.scale(im.width/w,im.height/h);paint(g,ok?tex:null);fabric.set(id,im);if(fabric.size>150)fabric.delete(fabric.keys().next().value);return im}
+  const tex=WALL_IMAGES?.[key[0]==='w'?'timber':'stone'],ok=!!(tex?.complete&&tex.naturalWidth),K=FABRIC_PX(),id=key+(ok?'+':'-')+K+(snowy()?'*':'');let im=fabric.get(id);if(im)return im;if(typeof document==='undefined')return null;
+  im=document.createElement('canvas');im.width=Math.max(2,Math.ceil(w*K));im.height=Math.max(2,Math.ceil(h*K));const g=im.getContext?.('2d');if(!g)return null;g.scale(im.width/w,im.height/h);paint(g,ok?tex:null);if(snowy())snowCap(g,key,w,h);fabric.set(id,im);if(fabric.size>150)fabric.delete(fabric.keys().next().value);return im}
 const LIGHTS=[.5,.62,.74,.86,.98],lightStep=l=>clamp(Math.round((l-.5)/.12),0,4);
 // Courses of cut stone. Every second course runs on past the edge, so neighbouring pieces join without a seam.
 function masonry(g,x0,y0,w,h,rgb,l,seed,course=3.5,tex=null){
@@ -2079,12 +2120,12 @@ function drawWall(c,B,it,v){
     c.fillStyle='rgba(30,26,18,.35)';quad(c,a[0],a[1],b[0],b[1],ib[0],ib[1],ia[0],ia[1]);c.fill();
     const since=B.t-(v?.fell?.[it.seg]??-9),drop=since>=0&&since<1.15?since/1.15:1;
     if(drop<1&&Math.abs(b[0]-a[0])>2){const z=H*(1-drop*drop),im=wood?null:wallPanel(kind,'p',w.len,lightStep(light),w.k%3,0),lean=Math.sin(w.k*2.3)*drop*5*a[2],sag=drop*drop*4*a[2]*(w.k%2?1:-1),u=[a[0]+lean,a[1]+drop*5*a[2],a[2]],x=[b[0]+lean,b[1]+drop*5*b[2]+sag,b[2]];if(im)setPiece(c,im,u,x,0,z,0,Math.max(.05,z/H));else{c.fillStyle=shade(stone,light);quad(c,u[0],u[1],x[0],x[1],x[0],x[1]-z*x[2],u[0],u[1]-z*u[2]);c.fill()}
-      c.fillStyle=shade([206,190,156],light);quad(c,u[0],u[1]-z*u[2],x[0],x[1]-z*x[2],x[0],x[1]-(z+2)*x[2],u[0],u[1]-(z+2)*u[2]);c.fill()}
+      c.fillStyle=shade(snowy()?CAP():[206,190,156],light);quad(c,u[0],u[1]-z*u[2],x[0],x[1]-z*x[2],x[0],x[1]-(z+2)*x[2],u[0],u[1]-(z+2)*u[2]);c.fill()}
     const plan=wallPlan(kind),near=d=>{const n=plan[(w.k+d+plan.length)%plan.length];return B.seg[segOf(B,n.mx,n.my)]>0};
     // The torn ends of the wall still stand on both sides of the gap, step by step down to the rubble.
     if(Math.abs(b[0]-a[0])>2)for(const [on,p,q]of[[near(-1),a,b],[near(1),b,a]]){if(!on)continue;const l=lightStep(light),steps=wood?3:4;
       for(let i=0;i<steps;i++){const t0=i*(wood?.18:.1),t1=(i+1)*(wood?.18:.1),z=H*(wood?[.7,.42,.2]:[.74,.5,.3,.14])[i]*(.86+.28*wallHash(w.k,i)),u=[p[0]+(q[0]-p[0])*t0,p[1]+(q[1]-p[1])*t0,p[2]],r=[p[0]+(q[0]-p[0])*t1,p[1]+(q[1]-p[1])*t1,p[2]],im=wood?logPanel(l,(i+w.k)%3,1):wallPanel(kind,'p',w.len,l,w.k%2,0);
-        if(im)setPiece(c,im,u,r,0,z,wood?0:1-z/H,wood?1:z/H);if(!wood){c.fillStyle=shade([206,190,156],light);quad(c,u[0],u[1]-z*p[2],r[0],r[1]-z*p[2],r[0],r[1]-(z+1.6)*p[2],u[0],u[1]-(z+2.6)*p[2]);c.fill()}}}
+        if(im)setPiece(c,im,u,r,0,z,wood?0:1-z/H,wood?1:z/H);if(!wood){c.fillStyle=shade(snowy()?CAP():[206,190,156],light);quad(c,u[0],u[1]-z*p[2],r[0],r[1]-z*p[2],r[0],r[1]-(z+1.6)*p[2],u[0],u[1]-(z+2.6)*p[2]);c.fill()}}}
     for(let i=0;i<13;i++){const t=wallHash(w.k,i+11),u=wallHash(w.k,i+23),x=(a[0]+(b[0]-a[0])*t)*(1-u)+(ia[0]+(ib[0]-ia[0])*t)*u,y=(a[1]+(b[1]-a[1])*t)*(1-u)+(ia[1]+(ib[1]-ia[1])*t)*u,z=(1.1+wallHash(w.k,i+37)*2.3)*a[2],rot=(wallHash(i,w.k)-.5)*.9;
       if(wood){c.strokeStyle=shade(stone,i%2?.62:1);c.lineWidth=1.5*a[2];c.beginPath();c.moveTo(x-z*2.2,y);c.lineTo(x+z*2.2,y-z*rot*2);c.stroke();continue}
       c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=shade(stone,.58);c.fillRect(-z,-z*.7,z*2,z*.95);c.fillStyle=shade(stone,i%2?1.12:.94);quad(c,-z,-z*.7,z,-z*.7,z*.62,-z*1.25,-z*.7,-z*1.2);c.fill();c.restore()}
@@ -2096,7 +2137,7 @@ function drawWall(c,B,it,v){
   const h0=H*f0[2],h1=H*f1[2],g0=H*o0[2],g1=H*o1[2],deck=wood?.62:1;
   if(w.front)for(const k of[3.5,7.5,12]){c.fillStyle='rgba(14,16,8,.15)';quad(c,a[0],a[1]-1,b[0],b[1]-1,b[0]+k*b[2],b[1]+k*.52*b[2],a[0]+k*a[2],a[1]+k*.52*a[2]);c.fill()}
   // Walkway first, then the face that turns towards the viewer.
-  c.fillStyle=shade(wood?[139,104,64]:[190,180,156],w.front?.98:.9);quad(c,f0[0],f0[1]-h0*deck,f1[0],f1[1]-h1*deck,o1[0],o1[1]-g1*deck,o0[0],o0[1]-g0*deck);c.fill();if(!wood)paving(c,w,a,b,ia,ib,H,v);
+  c.fillStyle=shade(snowy()?[226,232,238]:wood?[139,104,64]:[190,180,156],w.front?.98:.9);quad(c,f0[0],f0[1]-h0*deck,f1[0],f1[1]-h1*deck,o1[0],o1[1]-g1*deck,o0[0],o0[1]-g0*deck);c.fill();if(!wood)paving(c,w,a,b,ia,ib,H,v);
   const face=(p,q,hp,hq,l)=>{c.fillStyle=shade(stone,l);quad(c,p[0],p[1],q[0]+.25,q[1],q[0]+.25,q[1]-hq,p[0],p[1]-hp);c.fill()};
   const tex=WALL_IMAGES?.[wood?'timber':'stone'],paint=(p,q,hp,hq,l)=>{
     if(!wood&&Math.abs(q[0]-p[0])>.8){const flip=q[0]<p[0],tip=kind==='fort'&&w.front?(w.k%4===0?1:w.k%4===3?2:0):0,quoin=flip&&tip?3-tip:tip,im=wallPanel(kind,w.front?wallFeature(kind,w):'in',w.len,lightStep(l),w.k%3,quoin);if(im){setPiece(c,im,p,q,0,H);return}}
@@ -2105,6 +2146,9 @@ function drawWall(c,B,it,v){
       c.save();c.transform(1,sh,0,1,L[0],L[1]);c.globalAlpha=wood?.55:.5;c.drawImage(tex,sx,0,px,tex.naturalHeight*(wood?1:.62),0,-hl,ww+.3,hl);c.globalAlpha=clamp((.98-l)*1.1,0,.6);c.fillStyle='#17130c';c.fillRect(0,-hl,ww+.3,hl);c.restore()}
     c.fillStyle='rgba(12,10,6,.22)';quad(c,p[0],p[1],q[0],q[1],q[0],q[1]-hq*.2,p[0],p[1]-hp*.2);c.fill()};
   if(wood){
+    // Planks laid across the walkway, from the palisade to its inner edge.
+    if(BTF[0]>2){const m=Math.max(3,Math.round(w.len/2.6));c.strokeStyle=snowy()?'rgba(96,120,146,.3)':'rgba(44,26,10,.42)';c.lineWidth=.45*a[2];c.beginPath();for(let i=0;i<m;i++){const t=i/m,q=[a[0]+(b[0]-a[0])*t,a[1]-H*deck*a[2]+(b[1]-H*deck*b[2]-a[1]+H*deck*a[2])*t],u=[ia[0]+(ib[0]-ia[0])*t,ia[1]-H*deck*ia[2]+(ib[1]-H*deck*ib[2]-ia[1]+H*deck*ia[2])*t];c.moveTo(q[0],q[1]);c.lineTo(u[0],u[1])}c.stroke();
+      c.strokeStyle=snowy()?'rgba(255,255,255,.8)':'rgba(196,150,96,.7)';c.lineWidth=.8*a[2];c.beginPath();c.moveTo(ia[0],ia[1]-H*deck*ia[2]);c.lineTo(ib[0],ib[1]-H*deck*ib[2]);c.stroke()}
     const outer0=a,outer1=b,n=Math.max(2,Math.round(w.len/3.6));if(!w.front)paint(ia,ib,H*deck*ia[2],H*deck*ib[2],light*.8);
     drawLogs(c,w,a,b,n,H,whole,light,w.front?0:deck*.55);
     if(w.front)logBeam(c,w,a,b,H*.3,light);
@@ -2112,7 +2156,7 @@ function drawWall(c,B,it,v){
   }
   paint(f0,f1,h0,h1,light);scars(c,w,f0,f1,H,whole,false,w.front?v?.marks?.[w.k]?.length||0:0);if(w.front)shotHoles(c,v,B,w,f0,f1,light);
   // Pale coping course, then battlements standing on the outer edge.
-  c.fillStyle=shade([214,204,180],light+.12);quad(c,f0[0],f0[1]-h0,f1[0],f1[1]-h1,f1[0],f1[1]-h1+1.3*f1[2],f0[0],f0[1]-h0+1.3*f0[2]);c.fill();
+  c.fillStyle=shade(CAP(),light+.12);quad(c,f0[0],f0[1]-h0,f1[0],f1[1]-h1,f1[0],f1[1]-h1+1.3*f1[2],f0[0],f0[1]-h0+1.3*f0[2]);c.fill();
   if(!w.front)drawParapet(c,B,it,light,stone,whole);if(jolt)c.restore();
 }
 // Shot holes, cracks and lost stones grow as a section weakens.
@@ -2137,14 +2181,14 @@ function drawLogs(c,w,a,b,n,H,whole,light,from){
   for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,p=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0,a[2]+(b[2]-a[2])*t0],q=[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1,a[2]+(b[2]-a[2])*t1],k=postHeight(i,w.k,whole),z=H*k+3.4,torn=k<.9,base=H*from;if(z<=base+4)continue;const im=logPanel(lightStep(light*(.76+.24*whole)),(i+w.k)%3,torn?1:0);
     if(im)setPiece(c,im,p,q,base,z,0,1-base/z);else{c.fillStyle=shade([122,86,50],light);quad(c,p[0],p[1]-base*p[2],q[0],q[1]-base*q[2],q[0],q[1]-z*q[2],p[0],p[1]-z*p[2]);c.fill()}}}
 // A squared beam pegged across the trunks, with rope at the joints.
-function logBeam(c,w,a,b,z,light){c.fillStyle='rgba(18,10,4,.4)';quad(c,a[0],a[1]-(z-.9)*a[2],b[0],b[1]-(z-.9)*b[2],b[0],b[1]-z*b[2],a[0],a[1]-z*a[2]);c.fill();c.fillStyle=shade([104,72,42],light);quad(c,a[0],a[1]-z*a[2],b[0],b[1]-z*b[2],b[0],b[1]-(z+1.9)*b[2],a[0],a[1]-(z+1.9)*a[2]);c.fill();c.fillStyle=shade([168,126,80],light);quad(c,a[0],a[1]-(z+1.4)*a[2],b[0],b[1]-(z+1.4)*b[2],b[0],b[1]-(z+1.9)*b[2],a[0],a[1]-(z+1.9)*a[2]);c.fill();
+function logBeam(c,w,a,b,z,light){const top=snowy()?[240,245,249]:[168,126,80];c.fillStyle='rgba(18,10,4,.4)';quad(c,a[0],a[1]-(z-.9)*a[2],b[0],b[1]-(z-.9)*b[2],b[0],b[1]-z*b[2],a[0],a[1]-z*a[2]);c.fill();c.fillStyle=shade([104,72,42],light);quad(c,a[0],a[1]-z*a[2],b[0],b[1]-z*b[2],b[0],b[1]-(z+1.9)*b[2],a[0],a[1]-(z+1.9)*a[2]);c.fill();c.fillStyle=shade(top,light);quad(c,a[0],a[1]-(z+1.4)*a[2],b[0],b[1]-(z+1.4)*b[2],b[0],b[1]-(z+1.9)*b[2],a[0],a[1]-(z+1.9)*a[2]);c.fill();
   if(w.k%2){const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,s=a[2],f=clamp(Math.abs(b[0]-a[0])/(w.len*s),.2,1);c.strokeStyle=shade([196,172,120],light);c.lineWidth=.5*s;c.beginPath();for(const d of[-.7,0,.7]){c.moveTo(x+(d-.5)*s*f,y-(z-.5)*s);c.lineTo(x+(d+.5)*s*f,y-(z+2.4)*s)}c.stroke()}}
 // The breast-high wall on the outer edge with its merlons; a palisade simply rises above the walkway.
 function drawParapet(c,B,it,light,stone,whole){
   const {wall:w,a,b,ia,ib,H}=it,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
   if(B.fortKind==='palisade'){const n=Math.max(2,Math.round(w.len/3.6)),deck=.62;
     drawLogs(c,w,a,b,n,H,whole,light,deck-.1);logBeam(c,w,a,b,H*.7,light);return}
-  const thick=.2,top=shade([214,204,180],light+.12),side=shade(stone,light+.05),guns=B.regs.filter(r=>r.gar&&r.n&&isGun(r.type)).flatMap(r=>r.men.filter(m=>m.alive&&m.crew)),
+  const thick=.2,top=shade(CAP(),light+.12),side=shade(stone,light+.05),guns=B.regs.filter(r=>r.gar&&r.n&&isGun(r.type)).flatMap(r=>r.men.filter(m=>m.alive&&m.crew)),
     // one block of the parapet from t0 to t1, between two heights above the walkway
     block=(t0,t1,z0,z1)=>{const p=at(a,b,t0),q=at(a,b,t1),u=at(ia,ib,t0),v=at(ia,ib,t1),pi=[p[0]+(u[0]-p[0])*thick,p[1]+(u[1]-p[1])*thick],qi=[q[0]+(v[0]-q[0])*thick,q[1]+(v[1]-q[1])*thick],P0=w.front?p:pi,Q0=w.front?q:qi,lo=(H+z0),hi=(H+z1);
       c.fillStyle=top;quad(c,p[0],p[1]-hi*p[2],q[0],q[1]-hi*q[2],qi[0],qi[1]-hi*q[2],pi[0],pi[1]-hi*p[2]);c.fill();
@@ -2175,7 +2219,7 @@ const towerFabric=(kind,rad,h,roof,down)=>{const wood=kind==='palisade',H=(down?
   if(down){g.fillStyle=shade(rgb,.45);g.beginPath();g.ellipse(x,y-T,R,e,0,0,7);g.fill();for(let i=0;i<9;i++){const a=Math.PI*(i+.5)/9,w=R*.3,h=1.5+5*wallHash(i,rad);g.fillStyle=shade(rgb,.8+.3*wallHash(i,2));g.beginPath();g.moveTo(x-Math.cos(a)*R-w/2,y-T+Math.sin(a)*e+.4);g.lineTo(x-Math.cos(a)*R-w*.3,y-T+Math.sin(a)*e-h);g.lineTo(x-Math.cos(a)*R+w*.2,y-T+Math.sin(a)*e-h*.7);g.lineTo(x-Math.cos(a)*R+w/2,y-T+Math.sin(a)*e+.4);g.fill()}return}
   // The head of the tower stands out on brackets.
   const r2=R*1.17,e2=r2*.36,top=y-T;for(let i=0;i<9;i++){const a=Math.PI*(.06+i*.11),X=x-Math.cos(a)*R*1.04,Y=top+Math.sin(a)*e*1.04;g.fillStyle='rgba(16,12,7,.4)';g.fillRect(X+.7,Y+.4,1,3.2);g.fillStyle=shade(rgb,.98-.3*(i/9));g.beginPath();g.moveTo(X-.8,Y);g.lineTo(X+.8,Y);g.lineTo(X+.8,Y+2);g.quadraticCurveTo(X,Y+4.4,X-.8,Y+2);g.fill()}
-  if(roof){drum(r2,T,T+3.6,3.6);const t2=top-3.6,rh=R*1.85,ro=r2*1.1;const rg=g.createLinearGradient(x-ro,0,x+ro,0);rg.addColorStop(0,'#56636f');rg.addColorStop(.32,'#8b9ba8');rg.addColorStop(.6,'#5a6874');rg.addColorStop(1,'#232b32');g.fillStyle=rg;g.beginPath();g.moveTo(x-ro,t2);g.quadraticCurveTo(x-ro*.42,t2-rh*.42,x,t2-rh);g.quadraticCurveTo(x+ro*.42,t2-rh*.42,x+ro,t2);g.ellipse(x,t2,ro,ro*.36,0,0,Math.PI);g.closePath();g.fill();g.save();g.clip();
+  if(roof){drum(r2,T,T+3.6,3.6);const t2=top-3.6,rh=R*1.85,ro=r2*1.1;const rg=g.createLinearGradient(x-ro,0,x+ro,0);const R4=snowy()?['#c9d5de','#fbfdff','#dbe4eb','#8b9cab']:['#56636f','#8b9ba8','#5a6874','#232b32'];[0,.32,.6,1].forEach((k,i)=>rg.addColorStop(k,R4[i]));g.fillStyle=rg;g.beginPath();g.moveTo(x-ro,t2);g.quadraticCurveTo(x-ro*.42,t2-rh*.42,x,t2-rh);g.quadraticCurveTo(x+ro*.42,t2-rh*.42,x+ro,t2);g.ellipse(x,t2,ro,ro*.36,0,0,Math.PI);g.closePath();g.fill();g.save();g.clip();
     for(let i=1;i<11;i++){const k=1-i/11,w=ro*(k*.62+k*k*.38),Y=t2-rh*(1-k)*.99;g.strokeStyle='rgba(18,24,30,.5)';g.lineWidth=.3;g.beginPath();g.ellipse(x,Y,w,w*.36,0,0,Math.PI);g.stroke();for(let j=0;j<12;j++){const a=Math.PI*(j+(i%2)*.5)/12;g.beginPath();g.moveTo(x+Math.cos(a)*w,Y+Math.sin(a)*w*.36);g.lineTo(x+Math.cos(a)*w*1.06,Y+Math.sin(a)*w*.38+rh/12);g.stroke()}}g.restore();
     g.fillStyle='rgba(16,12,7,.4)';g.beginPath();g.ellipse(x,t2+.5,ro,ro*.36,0,0,Math.PI);g.ellipse(x,t2-.6,ro,ro*.36,0,Math.PI,0,true);g.fill();g.fillStyle='#e2bd58';g.beginPath();g.arc(x,t2-rh,.9,0,7);g.fill()}
   else{g.fillStyle=shade(rgb,1.02);g.beginPath();g.ellipse(x,top,r2,e2,0,0,7);g.fill();g.fillStyle=shade(rgb,.5);g.beginPath();g.ellipse(x,top,r2*.84,e2*.84,0,0,7);g.fill();for(let i=0;i<7;i++){const a=-Math.PI*(.07+i*.143),X=x+Math.cos(a)*r2*.92,Y=top+Math.sin(a)*e2*.92;g.fillStyle=shade(rgb,.72);g.fillRect(X-1,Y-3.4,2,3.4)}
@@ -2220,16 +2264,19 @@ function drawSkirt(c,v,left,right){
 }
 // Close to the ground: blades of grass, pebbles and small flowers, always in the same places.
 function drawMeadow(c,v,L,Tp,vw,vh,alpha){
-  const a=UP(L,Math.max(0,Tp)),b=UP(L+vw,Tp+vh),a2=UP(L+vw,Math.max(0,Tp)),b2=UP(L,Tp+vh),G=6.5,x0=Math.floor(Math.min(a.x,b2.x)/G)-1,x1=Math.ceil(Math.max(a2.x,b.x)/G)+1,y0=Math.max(0,Math.floor(a.y/G)-1),y1=Math.min(Math.ceil(FH/G),Math.ceil(b.y/G)+1),dry=v.o.terrain==='hills',far=vw>120,cols=dry?['#8c8450','#a49a62','#6f6b3d']:v.o.terrain==='forest'?['#5c7238','#7a8d4a','#46592c']:['#6d7f3c','#8a9650','#55692f'];
+  const a=UP(L,Math.max(0,Tp)),b=UP(L+vw,Tp+vh),a2=UP(L+vw,Math.max(0,Tp)),b2=UP(L,Tp+vh),G=6.5,x0=Math.floor(Math.min(a.x,b2.x)/G)-1,x1=Math.ceil(Math.max(a2.x,b.x)/G)+1,y0=Math.max(0,Math.floor(a.y/G)-1),y1=Math.min(Math.ceil(FH/G),Math.ceil(b.y/G)+1),dry=v.o.terrain==='hills',far=vw>120,snow=v.o.winter,cols=snow?['#a89a6c','#bcb189','#8d8a78']:dry?['#8c8450','#a49a62','#6f6b3d']:v.o.terrain==='forest'?['#5c7238','#7a8d4a','#46592c']:['#6d7f3c','#8a9650','#55692f'];
   c.lineCap='round';const blades=[[],[],[]],stones=[],bloom=[];
-  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=Math.abs(Math.sin(i*269.5+j*183.3)*24634.6345)%1;if(far&&h<.4)continue;const x=(i+h)*G,y=(j+h2)*G;if(v.o.river&&Math.abs(y-300)<32)continue;if(Math.abs(x-200)<13&&h<.8)continue;
-    const q=P(x,y);if(h<.8)blades[Math.floor(h2*2.999)].push([q[0],q[1],q[2]*(.7+h2*.8),h]);else if(h<.93)stones.push([q[0],q[1],q[2]*(.35+h2*.55)]);else if(!dry)bloom.push([q[0],q[1],q[2],h2])}
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=Math.abs(Math.sin(i*269.5+j*183.3)*24634.6345)%1;if(far&&h<.4||snow&&h<.56)continue;const x=(i+h)*G,y=(j+h2)*G;if(v.o.river&&Math.abs(y-300)<32)continue;if(Math.abs(x-200)<13&&h<.8)continue;
+    const q=P(x,y);if(h<.8)blades[Math.floor(h2*2.999)].push([q[0],q[1],q[2]*(.7+h2*.8),h]);else if(h<.93)stones.push([q[0],q[1],q[2]*(.35+h2*.55)]);else if(!dry&&!snow)bloom.push([q[0],q[1],q[2],h2])}
   c.globalAlpha=alpha*.75;for(let k=0;k<3;k++){c.strokeStyle=cols[k];c.lineWidth=.32;c.beginPath();for(const [x,y,s,h]of blades[k]){for(let n=-2;n<=2;n++){c.moveTo(x+n*.42*s,y);c.quadraticCurveTo(x+n*.5*s,y-1.5*s,x+n*(.85+h*.4)*s+h*.5,y-(3.1-Math.abs(n)*.5)*s)}}c.stroke()}
   c.fillStyle='rgba(30,28,16,.35)';c.beginPath();for(const [x,y,s]of stones){c.moveTo(x+1.3*s,y+.25*s);c.ellipse(x+.25*s,y+.25*s,1.25*s,.7*s,0,0,7)}c.fill();c.fillStyle='#a39c88';c.beginPath();for(const [x,y,s]of stones){c.moveTo(x+s,y);c.ellipse(x,y,s,.62*s,0,0,7)}c.fill();
   for(const [x,y,s,h]of bloom){c.fillStyle=h<.4?'#e9e2c8':h<.7?'#d9b64a':'#b9493f';for(let n=0;n<3;n++){c.beginPath();c.arc(x+(n-1)*1.1*s,y-(1.4+(n%2)*.8)*s,.42*s,0,7);c.fill()}}
   c.globalAlpha=1;
 }
 function P2(y){const u=(FH-y)/FH;return[FH*(1-(1+PK)*u/(1+PK*u)),1/(1+PK*u)]}
+// Falling snow, near and far, over the whole picture; light enough to fight by.
+function drawSnowfall(c,v){if(v.calm)return;const T=v.B.t+performance.now()*.00012,W=bcv.width,H=bcv.height,n=v.low?34:80,u=Math.min(2,devicePixelRatio||1);c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';
+  for(const [from,to,r,sp,al]of[[0,n*.55,1,34,.5],[n*.55,n*.88,1.7,58,.65],[n*.88,n,2.7,92,.55]]){c.globalAlpha=al;c.beginPath();for(let i=Math.ceil(from);i<to;i++){const h=wallHash(i,3),x=((h*W+Math.sin(T*.9+i)*16*u+T*9*u)%W+W)%W,y=((wallHash(i,8)*H+T*sp*u*(.8+h*.4))%(H+20))-10,q=r*u*(.8+h*.5);c.moveTo(x+q,y);c.arc(x,y,q,0,6.3)}c.fill()}c.globalAlpha=1}
 function drawBattle(v){
   const c=bctx,B=v.B,k=v.s*Math.min(2,devicePixelRatio||1),o=v.o,NA=NF(o.af),ND=NF(o.df),holder=B.done&&B.loser===1?NA:ND; // a taken place changes its flags
  
@@ -2238,7 +2285,7 @@ function drawBattle(v){
   let f0=1e9,f1=-1e9;for(const r of B.regs)if(r.n&&!r.broken&&r.type!=='gen'){if(r.side)f1=Math.max(f1,r.y);else f0=Math.min(f0,r.y)}
   const contact=f0<1e9&&f1>-1e9?(f0+f1)/2:null,reach=contact==null?0:Math.max(150,Math.abs(f0-f1)/2+75);
   for(const r of B.regs){if(!r.n)continue;const N=r.side?ND:NA,dir=r.side?1:-1,tall=isHorse(r.type)||r.type==='gen'?28:22,home=B.fortKind&&r.side===1&&!r.broken;
-    for(const m of r.men)if(m.alive){const alpha=v.paused||B.done?1:clamp((v.acc||0)*30,0,1),q=P((m.px??m.x)+(m.x-(m.px??m.x))*alpha,(m.py??m.y)+(m.y-(m.py??m.y))*alpha);const up=B.fortKind&&r.side===1?rampart(B,r,m)*q[2]:0;list.push([q[1]-up,m,r,N,dir,q[0],q[2]*(r.displayScale||1),q[1]+(up?17*q[2]:0)]);
+    for(const m of r.men)if(m.alive){const alpha=v.paused||B.done?1:clamp((v.acc||0)*30,0,1),q=P((m.px??m.x)+(m.x-(m.px??m.x))*alpha,(m.py??m.y)+(m.y-(m.py??m.y))*alpha);const up=B.fortKind&&r.side===1?rampart(B,r,m)*q[2]:0;list.push([q[1]-up,m,r,N,dir,q[0],q[2]*(r.displayScale||1),q[1]+(up?(17+.82*(m.patrol?m.edge:m.edge0)||17)*q[2]:0)]);
       // whole men, heads included; whoever stands in or behind a fort counts too
       if(!r.broken&&(contact==null||Math.abs(m.y-contact)<reach||home&&m.y<contact&&m.y>-10)){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]-up-tall*q[2]<y0)y0=q[1]-up-tall*q[2];if(q[1]>y1)y1=q[1]}}}
   if(x0>x1){x0=0;x1=FW;y0=0;y1=FH}
@@ -2250,9 +2297,9 @@ function drawBattle(v){
   else{const e=ease(2.6);cam.z+=(zt-cam.z)*e;cam.x+=((x0+x1)/2-cam.x)*e;cam.y+=((y0+y1+8)/2-bar/cam.z/2-cam.y)*e}
   const vw=(v.viewW||FW)/cam.z,vh=FH/cam.z,L=vw>=FW?(FW-vw)/2:clamp(cam.x-vw/2,0,FW-vw),sky=-Math.max(v.fortCam?100:0,34+bar/cam.z),Tp=clamp(cam.y-vh/2,sky,FH-vh);v.view={L,Tp,z:cam.z};const jx=v.shake>.05?Math.sin(performance.now()*.09)*v.shake/cam.z:0,jy=v.shake>.05?Math.cos(performance.now()*.073)*v.shake/cam.z:0;
   if(v.manual){v.manual.x=vw>=FW?FW/2:clamp(v.manual.x,vw/2,FW-vw/2);v.manual.y=clamp(v.manual.y,vh/2+sky,FH-vh/2)}
-  c.setTransform(1,0,0,1,0,0);c.fillStyle=o.terrain==='forest'?'#6a7b45':o.terrain==='hills'?'#86814f':'#7c8a4c';c.fillRect(0,0,bcv.width,bcv.height);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=baseGround(o);c.fillRect(0,0,bcv.width,bcv.height);
   if(BATTLE_PAINTING&&BATTLE_PAINTING.complete&&BATTLE_PAINTING.naturalWidth){c.globalAlpha=o.terrain==='forest'?.84:.91;c.drawImage(BATTLE_PAINTING,0,0,bcv.width,bcv.height);c.globalAlpha=1;
-    c.fillStyle=o.terrain==='forest'?'rgba(32,62,26,.28)':o.terrain==='hills'?'rgba(113,91,48,.18)':'rgba(71,91,39,.12)';c.fillRect(0,0,bcv.width,bcv.height)}
+    c.fillStyle=groundTint(o);c.fillRect(0,0,bcv.width,bcv.height)}
   BTF=[k*cam.z,(jx-L)*k*cam.z,(jy-Tp)*k*cam.z];c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawSkirt(c,v,L-3,L+vw+3);if(o.river)drawRiverBanks(c,L-3,L+vw+3);
   if(o.terrain==='hills'){if(!v.projectedGround||(v.terrainDirty&&performance.now()-(v.groundProjectedAt||0)>250)){projectHillGround(v,v.gk);v.groundProjectedAt=performance.now()}c.drawImage(v.projectedGround,0,0,FW,FH)}
   else{const gk=v.gk,st=cam.z>3.5?1:5,g0=st===1?Math.max(0,Math.floor(UP(0,Tp-4).y)):0,g1=st===1?Math.min(FH,Math.ceil(UP(0,Tp+vh+4).y)):FH;for(let y=g0;y<g1;y+=st){const a=P(0,y),b=P(0,y+st),s=(a[2]+b[2])/2,w=FW*s*PHX;c.globalAlpha=Tp<0?Math.min(1,(y+2)/18):1;c.drawImage(v.ground,0,y*gk,FW*gk,st*gk,FW/2-w/2,a[1],w,b[1]-a[1]+(st===1?.25:.7))}}c.globalAlpha=1;
@@ -2281,7 +2328,7 @@ function drawBattle(v){
     if(r&&(r.tree||r.house||r.dead||r.fall))c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
     if(r?.fall){drawFall(c,r.fall,px,py,s);continue}
     if(r&&r.dead){if(px>=cl-20&&px<=cr+20&&py>=ct&&py<=cb)drawDead(c,r.dead,px,py,s);continue}
-    if(r&&r.tree){if(px<cl-40||px>cr+40||py<ct-80||py>cb+20)continue;const t=r.tree,im=TREE_IMAGES?.[t.kind],h=(26+t.s*(t.kind==='pine'?5.6:4.6))*s;c.fillStyle='rgba(12,20,6,.2)';c.beginPath();c.ellipse(px+h*.14,py-h*.045,h*.4,h*.085,-.06,0,7);c.fill();c.beginPath();c.ellipse(px+h*.05,py-h*.04,h*.2,h*.05,0,0,7);c.fill();
+    if(r&&r.tree){if(px<cl-40||px>cr+40||py<ct-80||py>cb+20)continue;const t=r.tree,im=treeImage(t.kind,o.winter),h=(26+t.s*(t.kind==='pine'?5.6:4.6))*s;c.fillStyle='rgba(12,20,6,.2)';c.beginPath();c.ellipse(px+h*.14,py-h*.045,h*.4,h*.085,-.06,0,7);c.fill();c.beginPath();c.ellipse(px+h*.05,py-h*.04,h*.2,h*.05,0,0,7);c.fill();
       c.save();if(selOf(v).some(u=>{const q=P(u.x,u.y);return Math.abs(q[0]-px)<h*.55&&q[1]<py&&q[1]>py-h}))c.globalAlpha=.25;
       if(im?.complete&&im.naturalWidth){const w=h*im.naturalWidth/im.naturalHeight;c.drawImage(im,px-w*.5,py-h,w,h)}
       else{c.fillStyle='#3c5732';c.beginPath();c.arc(px,py-h*.6,h*.36,0,7);c.fill();c.fillStyle='#59442c';c.fillRect(px-.7*s,py-h*.5,1.4*s,h*.5)}c.restore();continue}
@@ -2334,6 +2381,7 @@ function drawBattle(v){
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);
   for(const d of v.debris||[])drawFragment(c,d);
+  if(o.winter)drawSnowfall(c,v);
   drawCommandOverlay(v,c);
   if(v.dragUnit&&v.dragTo&&v.dragUnit.n){c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);const q=P(v.dragUnit.x,v.dragUnit.y),tx=v.dragTo.x,ty=v.dragTo.y;
     c.setLineDash([5/v.view.z,4/v.view.z]);c.lineWidth=1.6/v.view.z;c.strokeStyle='#f3d58a';c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
@@ -2735,13 +2783,13 @@ function provPath(p){const o=G.outline[p];ctx.beginPath();ctx.moveTo(o[0][0]*ts,
 function polyline(pts){ctx.beginPath();ctx.moveTo(pts[0][0]*ts,pts[0][1]*ts);for(let k=1;k<pts.length;k++)ctx.lineTo(pts[k][0]*ts,pts[k][1]*ts)}
 // The map shows more the closer you look: realms, great cities and armies from afar, everything else up close.
 const mapNear=()=>ts>=38;
-const MAP_LAND={plains:'#cfc7a3',forest:'#b3bb92',hills:'#c6b48f',water:'#7f9fb3'};
+const MAP_LAND={plains:'#cfc7a3',forest:'#b3bb92',hills:'#c6b48f',water:'#7f9fb3'},MAP_SNOW={plains:'#f3f6f8',forest:'#e3eae9',hills:'#e9edf1',water:'#a9c2d1'};
 function drawTerrain(p){
-  const t=T(p);ctx.fillStyle=MAP_LAND[t.t];provPath(p);ctx.fill();if(t.o!=null){ctx.fillStyle=hexA(NF(t.o).col,.5);ctx.fill()}
+  const t=T(p),snow=isWinter();ctx.fillStyle=(snow?MAP_SNOW:MAP_LAND)[t.t];provPath(p);ctx.fill();if(t.o!=null){ctx.fillStyle=hexA(NF(t.o).col,snow?.3:.5);ctx.fill()}
   if(t.t==='plains'||t.t==='water'&&!mapNear())return;
   ctx.save();ctx.clip();ctx.strokeStyle='rgba(42,32,22,.3)';ctx.lineWidth=1;
   for(const[mx,my]of G.marks[p].filter((_,k)=>k%(mapNear()?2:4)===0)){const px=mx*ts,py=my*ts,s=ts*.1;
-    if(t.t==='forest'){ctx.fillStyle='rgba(62,82,44,.5)';ctx.beginPath();ctx.moveTo(px,py-s*1.5);ctx.lineTo(px+s,py+s*.6);ctx.lineTo(px-s,py+s*.6);ctx.closePath();ctx.fill()}
+    if(t.t==='forest'){ctx.fillStyle=snow?'rgba(64,92,84,.62)':'rgba(62,82,44,.5)';ctx.beginPath();ctx.moveTo(px,py-s*1.5);ctx.lineTo(px+s,py+s*.6);ctx.lineTo(px-s,py+s*.6);ctx.closePath();ctx.fill();if(snow){ctx.fillStyle='#fbfdff';ctx.beginPath();ctx.moveTo(px,py-s*1.7);ctx.lineTo(px+s*.62,py-s*.2);ctx.lineTo(px+s*.2,py-s*.45);ctx.lineTo(px-s*.1,py-s*.1);ctx.lineTo(px-s*.62,py-s*.2);ctx.closePath();ctx.fill()}}
     else if(t.t==='hills'){ctx.beginPath();ctx.moveTo(px-s*1.3,py+s*.5);ctx.quadraticCurveTo(px,py-s*1.4,px+s*1.3,py+s*.5);ctx.stroke()}
     else{ctx.strokeStyle='rgba(40,70,90,.35)';ctx.beginPath();ctx.moveTo(px-s*1.5,py);ctx.quadraticCurveTo(px-s*.7,py-s*.6,px,py);ctx.quadraticCurveTo(px+s*.7,py+s*.6,px+s*1.5,py);ctx.stroke()}}
   ctx.restore();
@@ -2752,13 +2800,13 @@ function drawRivers(){
     if(G.touchTop[river[0]])pts.unshift([pts[0][0],0]);
     if(G.touchBot[river[river.length-1]])pts.push([pts[pts.length-1][0],MH*ts]);
     const path=()=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length-1;k++){const mx=(pts[k][0]+pts[k+1][0])/2,my=(pts[k][1]+pts[k+1][1])/2;ctx.quadraticCurveTo(pts[k][0],pts[k][1],mx,my)}ctx.lineTo(pts[pts.length-1][0],pts[pts.length-1][1])};
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#7f9fb3';ctx.lineWidth=ts*.15;path();ctx.stroke();ctx.lineCap='butt';
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=isWinter()?'#a3bfd0':'#7f9fb3';ctx.lineWidth=ts*.15;path();ctx.stroke();ctx.lineCap='butt';
   }
 }
 function star(ctx,cx,cy,n,r1,r2){ctx.beginPath();for(let k=0;k<n*2;k++){const r=k%2?r2:r1,a=-Math.PI/2+k*Math.PI/n;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
 // Buildings on the campaign map are small 3D models; without 3D graphics the drawn ones remain. `width` is in lands.
 function drawBuilding(b,cx,cy,owner,width=1.3){
-  const dpr=ctx.getTransform?.().a||1,N=owner!=null?NF(owner):CITYNAT;let im=null;try{im=UI.headless?null:M3D.site(b,N,ts*width*dpr)}catch(e){im=null}
+  const dpr=ctx.getTransform?.().a||1,N=owner!=null?NF(owner):CITYNAT;let im=null;try{im=UI.headless?null:M3D.site(b,N,ts*width*dpr,isWinter())}catch(e){im=null}
   if(!im?.getContext){paintBuilding(ctx,ts*width/1.3,b,cx,cy,owner);return}
   const w=ts*width,h=w*im.height/im.width;ctx.drawImage(im,cx-w/2,cy+ts*.12*width-h*im.ay,w,h);
 }
@@ -2805,8 +2853,9 @@ function thumb(b,owner=0){
   return `<span class="pic">${THUMBS[key]?`<img src="${THUMBS[key]}" alt="">`:''}</span>`;
 }
 // Crowns without painted troops show their 3D soldiers on the cards and the map.
-function figure3D(k,N){const s=M3D.sheet(k,k==='cav'?'idle':'stand',k==='cav'?6:7,N,0,0,true);if(!s)return null;const m=M3D.PPM,[hw,up,dn]=k==='cav'?[1.45,2.75,.42]:[.72,2.25,.22],x=s.ax-hw*m,y=Math.max(0,s.ay-up*m),w=hw*2*m,h=(up+dn)*m,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(s.c,x,y,w,h,0,0,c.width,c.height);return c}
+function figure3D(k,N,hurt=0){const s=M3D.sheet(k,k==='cav'?'idle':'stand',k==='cav'?6:7,N,0,hurt,true);if(!s)return null;const m=M3D.PPM,[hw,up,dn]=k==='cav'?[1.45,2.75,.42]:[.72,2.25,.22],x=s.ax-hw*m,y=Math.max(0,s.ay-up*m),w=hw*2*m,h=(up+dn)*m,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(s.c,x,y,w,h,0,0,c.width,c.height);return c}
 function figurePic(k,N){const f=figure3D(k,N);if(!f)return'';const c=document.createElement('canvas');c.width=c.height=112;const h=108,w=h*f.width/f.height;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(f,56-w/2,2,w,h);return c.toDataURL()}
+const WOUNDED={};function woundedPic(h){if(UI.headless||typeof document==='undefined')return'';const N=NF(0),k=h<60?2:1,id=N.name+k;if(WOUNDED[id]===undefined){try{const f=figure3D('inf',N,k);if(!f)return'';const c=document.createElement('canvas');c.width=84;c.height=104;const g=c.getContext('2d');g.imageSmoothingQuality='high';const w=84,q=w/(f.width*.86);g.drawImage(f,-f.width*q*.07,0,f.width*q,f.height*q);WOUNDED[id]=c.toDataURL()}catch(e){WOUNDED[id]=''}}return WOUNDED[id]}
 const FIG3D={};function mapFigure(k,N){const id=k+N.name;if(FIG3D[id]===undefined){try{FIG3D[id]=UI.headless?null:figure3D(k,N)}catch(e){FIG3D[id]=null}}return FIG3D[id]}
 const UNIT_ART={mil:'militia',inf:'infantry',cav:'cavalry',hus:'hussar',art:'artillery',how:'howitzer-deployed'};
 function unitPic(k){
@@ -2876,13 +2925,15 @@ function draw(){
     ctx.font='bold 12px sans-serif';ctx.textAlign='center';const w=ctx.measureText(e.label).width+12;ctx.fillStyle='#262218';ctx.fillRect(x-w/2,y-ts*.85-14,w,19);ctx.fillStyle='#fff0ad';ctx.fillText(e.label,x,y-ts*.85);ctx.restore();}
   if(S.sel!=null){ctx.save();provPath(S.sel);ctx.clip();ctx.lineWidth=4;ctx.strokeStyle='#fff6d8';provPath(S.sel);ctx.stroke();ctx.restore()}
 }
+// How fresh an army is, in one small bar beneath it.
+function healthBar(a,x,y,w,h){const q=health(a);ctx.fillStyle='#1b1812';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='#4a4234';ctx.fillRect(x,y,w,h);ctx.fillStyle=healthCol(q);ctx.fillRect(x,y,Math.max(1.5,w*q/100),h)}
 // Your armies carry their number. A rival is a plain flag: red-edged at war with you, small when far from your lands.
 function drawArmy(a,near){
   const N=NF(a.f),q=campaignMarker(a),x=q[0]*ts,y=q[1]*ts,mine=a.f===0;ctx.save();ctx.lineJoin='round';
   if(!mine){const war=a.f===CITYF?false:atWar(0,a.f),close=T(a.p).o===0||nbrs(a.p).some(j=>T(j).o===0),h=Math.max(war||close?11:8,ts*(war||close?.34:.24)),w=h*1.15,by=y+Math.max(4,ts*.4);
     ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.4,h*.12);ctx.beginPath();ctx.moveTo(x-w/2,by);ctx.lineTo(x-w/2,by-h*1.5);ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-w/2,by-h*1.5);ctx.lineTo(x+w/2,by-h*1.5);ctx.lineTo(x+w*.3,by-h*1.05);ctx.lineTo(x+w/2,by-h*.6);ctx.lineTo(x-w/2,by-h*.6);ctx.closePath();
-    ctx.fillStyle=N.col;ctx.fill();ctx.strokeStyle=war?'#c0261a':N.col2;ctx.lineWidth=war?2.2:1.2;ctx.stroke();ctx.restore();return}
+    ctx.fillStyle=N.col;ctx.fill();ctx.strokeStyle=war?'#c0261a':N.col2;ctx.lineWidth=war?2.2:1.2;ctx.stroke();if(war||close)healthBar(a,x-w*.6,by+2,w*1.2,Math.max(3.5,h*.2));ctx.restore();return}
   const s=String(cnt(a.u)),h=Math.max(15,ts*.36),w=Math.max(20,h*.75+s.length*h*.42),by=y+Math.max(2,ts*.08),ready=a.mv>0&&!S.over;
   if(ts>=56&&UNIT_IMAGES){const u=a.u,kind=u.hus+u.cav>u.inf+u.mil?'cavalry':u.art+u.how>u.inf+u.mil?'artillery':u.mil>u.inf?'militia':'infantry';
     const set=UNIT_IMAGES[kind],three=NATIONS.indexOf(N)>5&&(kind==='infantry'||kind==='cavalry')?mapFigure(kind==='cavalry'?'cav':'inf',N):null,im=three||(Array.isArray(set)?set[artIdx(N)]:set);
@@ -2890,6 +2941,7 @@ function drawArmy(a,near){
   ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,by,w,h,h*.28):ctx.rect(x-w/2,by,w,h);
   ctx.fillStyle=N.col;ctx.fill();ctx.strokeStyle=ready?'#ffe9a8':'rgba(27,24,18,.7)';ctx.lineWidth=ready?2.2:1.2;ctx.stroke();
   ctx.fillStyle=N.txt;ctx.font=`bold ${Math.round(h*.68)}px ui-sans-serif,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,by+h*.54);
+  healthBar(a,x-w/2-1,by+h+2,w+2,Math.max(4,h*.24));
   if(a.gen){star(ctx,x-w/2,by,5,h*.3,h*.13);ctx.fillStyle='#f3d58a';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke()}
   ctx.restore();
 }
@@ -3045,6 +3097,7 @@ function nextArmyHtml(p){const L=readyArmies(),i=L.findIndex(a=>a.p===p),n=L[(i+
 function armyCardHtml(a,p){
   const t=T(p),P=S.fac[0],nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n)),lv=lvlOf(a.gen),pick=UI.part?.id===a.id&&a.mv>0?UI.part:null,sent=pick?UT.reduce((n,k)=>n+Math.min(a.u[k],pick.u[k]),0):0;armyRecord(a);
   return `<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>Strength ${Math.round(armyStr(a))} · ${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:'has marched'}</span></div>
+    ${healthHtml(a)}
     ${pick?`<div class="picks">${UT.filter(k=>a.u[k]).map(k=>`<div class="pick"><button data-act="pick" data-u="${k}" data-n="x" aria-pressed="${pick.u[k]>0}">${unitPic(k)}<small>${UNIT[k].s}</small></button><button class="btn sm" data-act="pick" data-u="${k}" data-n="-1" aria-label="One less ${UNIT[k].s}" ${pick.u[k]>0?'':'disabled'}>−</button><b>${pick.u[k]} of ${a.u[k]}</b><button class="btn sm" data-act="pick" data-u="${k}" data-n="1" aria-label="One more ${UNIT[k].s}" ${pick.u[k]<a.u[k]?'':'disabled'}>+</button></div>`).join('')}${a.gen?`<button class="btn sm ${pick.gen?'brass':''}" data-act="pick" data-u="gen" aria-pressed="${pick.gen}">${pick.gen?'General goes along':'General stays here'}</button>`:''}</div>
     <div class="fine">${sent?`${sent} of ${cnt(a.u)} units will march. Tap a bright land.`:'Choose at least one unit.'}</div>`:`<div class="troops">${UT.filter(k=>a.u[k]).map(k=>`<span class="troop">${unitPic(k)}<b>${a.u[k]}</b><small>${UNIT[k].s}</small></span>`).join('')}</div>`}
     ${a.gen?`<div class="fine">General ${a.gen.name}, level ${lv} · +${4*lv}% in battle</div>`:''}
@@ -3316,35 +3369,24 @@ const PAGE_DEFS=N=>`<defs><linearGradient id="pgold" x1="0" y1="0" x2="1" y2="1"
  <linearGradient id="pskin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d8c4"/><stop offset="1" stop-color="#a58d79"/></linearGradient></defs>`;
 const hangFlag=(x,w,h,crepe)=>`<g transform="translate(${x} 0)"><rect x="-4" y="20" width="${w+8}" height="4" rx="2" fill="url(#pgold)"/><path d="M0 23H${w}V${h-16}L${w/2} ${h}L0 ${h-16}Z" fill="url(#pflag)"/><path d="M0 ${h-20}L${w/2} ${h-4}L${w} ${h-20}" fill="none" stroke="url(#pgold)" stroke-width="2.5"/>${crownSvg(w/2-9,h*.52,.82)}${crepe?`<path d="M-2 24L${w*.5} ${h*.42}L${w+2} 24L${w+2} 31L${w*.5} ${h*.42+10}L-2 31Z" fill="#0b0a0c" opacity=".9"/><path d="M${w*.5-5} ${h*.42}l-5 24l6 -4l4 6l3 -7l6 5l-4 -24z" fill="#0b0a0c" opacity=".9"/>`:''}</g>`;
 const candle=(x,y,h,d)=>`<g><circle cx="${x}" cy="${y-h-9}" r="44" fill="url(#pglow)" class="flick" style="animation-delay:-${d}s"/><path d="M${x-9} ${y}h18l-5 -5h-8z" fill="url(#pgold)"/><rect x="${x-1.8}" y="${y-h*.62}" width="3.6" height="${h*.62-4}" fill="url(#pgold)"/><path d="M${x-7} ${y-h*.62}h14l-3 4h-8z" fill="url(#pgold)"/><rect x="${x-3}" y="${y-h}" width="6" height="${h*.38}" fill="#efe4c8"/><path d="M${x-3} ${y-h}v9q1.5 4 2 -1v-8z" fill="#fff8e2"/><path class="flame" style="animation-delay:-${d}s;transform-origin:${x}px ${y-h}px" d="M${x} ${y-h-15}q5 8 2.4 13q-2.4 3 -4.8 0q-2.6 -5 2.4 -13z" fill="#ffd468"/><path d="M${x} ${y-h-8}q2 4 1 6q-1 1.4 -2 0q-1 -2 1 -6z" fill="#fff7dc"/></g>`;
-// The ruler lies in state: candles, the flag in mourning, the crown at the feet.
+// The throne room with its whole court, rendered on the device: in mourning, or cheering. Without 3D the drawn halls below take its place.
+function hallScene(f,mood,loser=null){let q=null;try{q=UI.headless?null:M3D.court(mood,NF(f))}catch(e){q=null}if(!q)return'';const N=NF(f),[x,y,w,h]=q.box,cheer=mood==='cheer';
+  return`<div class="scene hall ${mood}"><img class="room" src="${q.src}" alt="${cheer?'The court cheers in the throne room':'The court mourns before the empty throne'}" draggable="false">${q.lights.slice(0,cheer?0:4).map(([a,b],i)=>`<i class="glow" style="left:${a}%;top:${b}%;animation-delay:-${i*.7}s"></i>`).join('')}<div style="position:absolute;left:${x}%;top:${y}%;width:${w}%;height:${h}%">${oil(f,'framed')}</div>${loser!=null?oil(loser,'small'):''}${cheer?`<div class="confetti" aria-hidden="true">${[...Array(26)].map((_,i)=>`<i style="left:${(i*37+9)%100}%;background:${[N.col,N.col2,'#f0cf6a','#fff4d6'][i%4]};animation-delay:-${(i*1.37%7).toFixed(1)}s;animation-duration:${5+i%4}s"></i>`).join('')}</div>`:''}</div>`}
 function stateScene(f){
-  const N=NF(f),r=N.ruler,coat=r.coat||r.gown,hair=r.female?'#8d6a45':'#eeeae2',hairS=r.female?'#5f4429':'#bdb6a8',folds=[...Array(13)].map((_,i)=>{const x=78+i*20.4;return`<path d="M${x} 236q${i%2?5:-4} 26 ${i%2?-2:3} 52" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="${3+i%3}"/><path d="M${x+7} 236q${i%2?-4:4} 26 0 52" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/>`}).join('');
+  const hall=hallScene(f,'grief');if(hall)return hall;
+  const N=NF(f);
   return`<div class="scene"><svg viewBox="0 0 400 310" aria-hidden="true">${PAGE_DEFS(N)}<rect width="400" height="310" fill="url(#pwall)"/>
   ${[...Array(8)].map((_,y)=>[...Array(8)].map((_,x)=>`<rect x="${x*56-(y%2)*28}" y="${y*30}" width="55" height="29" fill="#fff" opacity="${(x*7+y*5)%4*.006+.006}"/>`).join('')).join('')}
   <circle cx="200" cy="80" r="170" fill="url(#pmoon)"/>
   ${[18,344].map(x=>`<rect x="${x}" y="0" width="38" height="262" fill="url(#pcol)"/><rect x="${x-5}" y="252" width="48" height="14" rx="2" fill="url(#pcol)"/>`).join('')}
   ${hangFlag(70,46,176,true)}${hangFlag(284,46,176,true)}
   <path d="M0 262H400V310H0Z" fill="#19161a"/><path d="M0 262H400" stroke="#4a4348" stroke-width="1"/><ellipse cx="200" cy="294" rx="176" ry="13" fill="#000" opacity=".55"/>
-  ${candle(50,284,112,.3)}${candle(350,284,112,1.1)}
-  <path d="M64 230H336L344 292H56Z" fill="url(#pdrape)"/>${folds}<path d="M64 230H336L344 292H56Z" fill="url(#pshade)"/><path d="M57 287H343" stroke="url(#pgold)" stroke-width="4" stroke-dasharray="3 1.6"/>
-  <g transform="translate(200 262)"><circle r="15" fill="${N.col2}" stroke="url(#pgold)" stroke-width="2"/>${crownSvg(-8,5,.74)}</g>
-  <path d="M60 222H340V234H60Z" fill="#efe8da"/><path d="M60 229H340V234H60Z" fill="#8b8274"/>
-  <path d="M68 221q-4 -17 10 -19q28 -5 40 3q9 8 4 17z" fill="#f2ecdf"/><path d="M68 221q30 -7 54 0" stroke="#b9af9e" stroke-width="2" fill="none"/>
-  <path d="M84 207q-4 -19 15 -22q16 -2 21 9q2 9 -4 15q-15 7 -32 -2z" fill="${hair}"/><path d="M87 208q13 3 24 -1" stroke="${hairS}" stroke-width="2.4" fill="none"/>${r.female?'<path d="M88 196q12 -7 22 -4M86 202q12 -5 20 -3" stroke="'+hairS+'" stroke-width="1.5" fill="none"/>':'<g fill="'+hair+'" stroke="'+hairS+'" stroke-width="1"><ellipse cx="98" cy="202" rx="6.5" ry="3.4" transform="rotate(-8 98 202)"/><ellipse cx="99" cy="196" rx="6.500" ry="3.200" transform="rotate(-12 99 196)"/></g>'}
-  <path d="M103 207q-7 -14 2 -20q9 -3 15 -1l3.4 -5.6q3.6 .8 3.2 5.6l3 2q.8 2.4 -.6 3q1.6 2 .2 3.4q2 3.4 -1.6 5.8q-2.4 6.400 -10 8.800q-9 2.800 -14.600 -2z" fill="url(#pskin)"/>
-  <path d="M112 190.500q3.200 2.400 6.200 .2" stroke="#5c4436" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M111 186.800q3.600 -1.600 7 -.2" stroke="#8a7566" stroke-width="1.100" fill="none"/><path d="M126.600 193.400q-3 .6 -4.400 2.200" stroke="#7c4f45" stroke-width="1" fill="none"/>
-  ${crownless(r)}<path d="M120 212q5 -12 16 -13q16 -5 34 -3l6 27H122z" fill="${coat}"/><path d="M122 209q6 -8 13 -9l3 8q-6 6 -13 7z" fill="#f4efe4"/><path d="M150 197l14 26" stroke="${r.sash}" stroke-width="8"/>
-  <path d="M152 222q4 -28 40 -27q60 -2 100 9q20 -2 24 18z" fill="url(#pdrape)"/><path d="M152 222q4 -28 40 -27q60 -2 100 9q20 -2 24 18z" fill="url(#pshade)" opacity=".7"/>
-  <path d="M200 197q-4 14 2 25M238 198q-5 14 1 24M272 201q-3 11 2 21" stroke="#000" stroke-opacity=".3" stroke-width="3" fill="none"/>
-  <path d="M150 223q1 -27 22 -29q9 0 13 2q-15 7 -15 27z" fill="#f3efe6"/>${[[158,214],[161,204],[168,213],[171,202],[178,198]].map(p=>`<path d="M${p[0]} ${p[1]}l1.600 5l-3.200 0z" fill="#1c1a1c"/>`).join('')}
-  <path d="M166 200q8 -5 15 -2q3 3 0 5q-8 3 -14 1z" fill="url(#pskin)"/><path d="M170 199.500l8 3M174 198l6 3" stroke="#8a7566" stroke-width=".7"/>
-  <path d="M177 199L262 203" stroke="#dfe5ea" stroke-width="2.600"/><path d="M177 200.200L262 204.200" stroke="#6d757c" stroke-width="1"/><path d="M180 193v13" stroke="url(#pgold)" stroke-width="3.400" stroke-linecap="round"/><circle cx="173" cy="199.400" r="2.600" fill="url(#pgold)"/>
-  <path d="M288 222q-2 -11 8 -12h28q9 2 7 12z" fill="#7a1f26"/><path d="M288 222q21 -5 43 0" stroke="#d3a24a" stroke-width="1.600" fill="none"/>${crownSvg(300,210,.95)}
-  <circle cx="122" cy="196" r="60" fill="url(#pglow)" opacity=".4"/></svg>${oil(f,'dead')}</div>`;
+  ${candle(96,284,112,.3)}${candle(304,284,112,1.1)}${candle(50,290,84,.7)}${candle(350,290,84,1.6)}
+  <path d="M150 262h100l8 30H142z" fill="#5c1f2b"/><path d="M146 262h108v6H146z" fill="url(#pgold)"/>${crownSvg(176,256,2)}</svg>${oil(f,'dead')}</div>`;
 }
-const crownless=r=>r.female?'':'<path d="M90 200q-9 3 -14 12q8 2 15 -3z" fill="#26221f"/>';
 // A hall with the winner's colours. In victory the sky behind it is full of fire.
 function throneScene(f,win,loser=null){
+  const hall=hallScene(f,'cheer',loser);if(hall)return hall;
   const N=NF(f),rays=[...Array(18)].map((_,i)=>{const a=i*20*Math.PI/180,b=a+.13;return`<path d="M200 130L${200+330*Math.cos(a)} ${130+330*Math.sin(a)}L${200+330*Math.cos(b)} ${130+330*Math.sin(b)}Z"/>`}).join('');
   const man=(x,y,k,hat)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-5 30L-6 8q6 -5 12 0L5 30z"/><circle cy="1" r="4"/><path d="M-8 -1Q0 -9 8 -1Q0 -5 -8 -1z"/><rect x="6" y="-22" width="1.800" height="42"/><path d="M6.300 -22l.6 -11l.6 11z" fill="#dfe5ea"/>${hat?'<path d="M-6 9L-12 -12L-9.500 -13L-3 8z"/><path d="M-17 -16Q-9 -24 -2 -16Q-10 -19 -17 -16z"/>':''}</g>`;
   return`<div class="scene ${win?'won':'lost'}"><svg viewBox="0 0 400 310" aria-hidden="true">${PAGE_DEFS(N)}<defs><radialGradient id="psky" cx=".5" cy=".42" r=".8">${win?'<stop offset="0" stop-color="#ffdf95"/><stop offset=".35" stop-color="#c9793a"/><stop offset=".75" stop-color="#5b2b2a"/><stop offset="1" stop-color="#1d1420"/>':'<stop offset="0" stop-color="#6d6a70"/><stop offset=".5" stop-color="#37353c"/><stop offset="1" stop-color="#131217"/>'}</radialGradient></defs><rect width="400" height="310" fill="url(#psky)"/>
@@ -3405,7 +3447,9 @@ function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>March.</b> Tap an army, then a bright land. Red means battle. Stay a season to claim empty land.</li>
 <li><b>Build.</b> Three buildings fit in every land; each extra one costs more. Tap your land to add a fort on the map. A village you keep grows into a town. Farms make people grow faster, houses give them room, sawmills make building cheaper, mines make troops cheaper, markets earn the most gold.</li>
 <li><b>Troops.</b> Barracks train infantry and dragoons. A foundry makes guns and howitzers.</li>
-<li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. Tired men fight worse.</li>
+<li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. </li>
+<li><b>Health.</b> The bar under an army shows how fresh it is. Battles wear it down, and a worn army fights worse. Let it stand still to heal, fastest in your towns and forts.</li>
+<li><b>Winter.</b> Snow covers the land, farms give half, and armies heal at half speed.</li>
 <li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
 <li><b>City states.</b> Befriend them for trade, troops and news, or storm their walls.</li>
 <li><b>Ending in peace.</b> When only allies, royal marriages and protectorates are left, you can end the war and win, or play on. After any victory you can rule on.</li>
@@ -3433,7 +3477,7 @@ function chooser(){
 }
 let toastT=0;
 function toast(m){if(UI.headless)return;const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,m.length>80?5200:2800)}
-const PRACTICE_DEFAULT={you:{mil:2,inf:10,cav:3,hus:1,art:2,how:1},foe:{mil:2,inf:8,cav:2,hus:0,art:2,how:0},role:'attack',nat:-1,foeNat:-1,terrain:'plains',river:false,fort:'',city:'',genYou:2,genFoe:1};
+const PRACTICE_DEFAULT={you:{mil:2,inf:10,cav:3,hus:1,art:2,how:1},foe:{mil:2,inf:8,cav:2,hus:0,art:2,how:0},role:'attack',nat:-1,foeNat:-1,terrain:'plains',river:false,fort:'',city:'',genYou:2,genFoe:1,snow:'',tired:''};
 const ARMIES={small:['Small force',{mil:1,inf:4,cav:1,hus:0,art:1,how:0}],field:['Field army',{mil:2,inf:10,cav:3,hus:1,art:2,how:1}],foot:['Infantry',{mil:3,inf:14,cav:0,hus:1,art:1,how:0}],horse:['Cavalry',{mil:0,inf:4,cav:7,hus:4,art:1,how:0}],guns:['Artillery',{mil:1,inf:7,cav:1,hus:0,art:5,how:3}],grand:['Grand army',{mil:4,inf:16,cav:5,hus:3,art:4,how:3}]};
 // Great walled cities of each crown, in the order of NATIONS.
 const CITIES=[['Berlin','Breslau','Magdeburg'],['London','York','Edinburgh'],['Paris','Lille','Strasbourg'],['Vienna','Prague','Olmütz'],['St Petersburg','Moscow','Riga'],['Stockholm','Gothenburg','Stralsund'],['Madrid','Barcelona','Seville'],['Warsaw','Kraków','Vilnius']];
@@ -3454,6 +3498,8 @@ function practiceSetup(){
   <div class="lbl">Enemy army</div><div class="row">${pick('foeNat',-1,'Random')}${NATIONS.map((N,i)=>i===me?'':crown('foeNat',i,c.foeNat===i)).join('')}</div>${ready('foe')}
   ${UT.map(k=>row('foe',k)).join('')}<div class="row"><span class="lbl">General level</span>${lvl('genFoe')}</div>
   <div class="lbl">Ground</div><div class="row">${pick('terrain','plains','Plains')}${pick('terrain','forest','Forest')}${pick('terrain','hills','Hills')}${c.fort?'':`<button class="btn sm ${c.river?'brass':''}" data-act="ptoggle">River</button>`}</div>
+  <div class="lbl">Season</div><div class="row">${pick('snow','','Summer')}${pick('snow','1','Winter')}</div>
+  <div class="lbl">Your soldiers are</div><div class="row">${pick('tired','','Fresh')}${pick('tired','1','Tired')}</div>
   <button class="btn" data-act="ptrain">Guided skirmish</button><button class="btn" data-act="close">Cancel</button><button class="btn brass" data-act="pgo" style="position:sticky;bottom:0;z-index:2;box-shadow:0 10px 0 8px var(--walnut),0 22px 0 8px var(--walnut)">To battle</button>`);
   UI.practiceOpen=true;['modal','card'].forEach((k,i)=>$(k).scrollTop=keep[i]);
 }
@@ -3472,7 +3518,7 @@ function practice(cfg){
   const p=landP.find(i=>T(i).t===c.terrain)??landP[(Math.random()*landP.length)|0],fk=c.fort==='city'?'capital':c.fort;
   const gar=fk?{...z,mil:fk==='capital'?(cnt(c.role==='defend'?c.you:c.foe)?1:3):0,art:fk==='fort'?2:1}:null;
   const defend=c.role==='defend',gens=[c.genYou?{name:NF(0).gens[0],lvl:c.genYou}:null,c.genFoe?{name:NF(df).gens[0],lvl:c.genFoe}:null];
-  liveBattle({guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
+  const own=c.tired?45:100;liveBattle({winter:!!c.snow,health:defend?[100,own]:[own,100],guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
     gen:defend?gens.reverse():gens}).then(()=>{PRACTICE_NATS=null;toast('Practice over. The campaign is as you left it.');if(fromHome)showHome()});
 }
 

@@ -10,7 +10,9 @@ const hexes={},rgb=(h,spec=0)=>{const k=h+spec;if(hexes[k])return hexes[k];const
 // ---- mesh builder ----
 let FINE=false; // the close-up version of a figure: rounder, with buttons, buckles and faces
 let V=new Float32Array(600000),vn=0,xf=null; // vertices: position, normal, colour, shine
-const put=(p,n,c)=>{if(xf){p=xf(p,1);n=xf(n,0)}if(vn+10>V.length){const o=V;V=new Float32Array(o.length*2);V.set(o)}V[vn]=p[0];V[vn+1]=p[1];V[vn+2]=p[2];V[vn+3]=n[0];V[vn+4]=n[1];V[vn+5]=n[2];V[vn+6]=c[0];V[vn+7]=c[1];V[vn+8]=c[2];V[vn+9]=c[3]||0;vn+=10};
+// Winter: whatever looks up at the sky lies under snow, with a few bare spots.
+let SNOW=false;const SNOWY=[.95,.97,1,.12];
+const put=(p,n,c)=>{if(xf){p=xf(p,1);n=xf(n,0)}if(SNOW&&p[1]>.12){const u=Math.abs(n[1]);if(u>.1){const q=Math.sin(Math.floor(p[0]*.9)*12.9+Math.floor(p[2]*.9)*78.2)*.5+.5,k=u>.9?1:u<.38?.55+u:q>.16?.96:.72;c=[c[0]+(SNOWY[0]-c[0])*k,c[1]+(SNOWY[1]-c[1])*k,c[2]+(SNOWY[2]-c[2])*k,SNOWY[3]]}}if(vn+10>V.length){const o=V;V=new Float32Array(o.length*2);V.set(o)}V[vn]=p[0];V[vn+1]=p[1];V[vn+2]=p[2];V[vn+3]=n[0];V[vn+4]=n[1];V[vn+5]=n[2];V[vn+6]=c[0];V[vn+7]=c[1];V[vn+8]=c[2];V[vn+9]=c[3]||0;vn+=10};
 const withXf=(f,fn)=>{const old=xf;xf=old?(p,w)=>old(f(p,w),w):f;fn();xf=old};
 const pitch=(a,pivot=[0,0,0])=>{const c=Math.cos(a),s=Math.sin(a);return(p,w)=>{const q=w?sub(p,pivot):p,r=[q[0],q[1]*c-q[2]*s,q[1]*s+q[2]*c];return w?add(r,pivot):r}};
 const rollZ=(a,pivot=[0,0,0])=>{const c=Math.cos(a),s=Math.sin(a);return(p,w)=>{const q=w?sub(p,pivot):p,r=[q[0]*c-q[1]*s,q[0]*s+q[1]*c,q[2]];return w?add(r,pivot):r}};
@@ -53,10 +55,11 @@ const HORSES=[['#74421f','#1f1814'],['#9a5528','#8a4a22'],['#3a2f29','#1a1614'],
 // g is the outfit; p the pose: hips, lean, twist, feet, hands, weapon.
 // What a ball leaves of an arm or a leg: torn cloth, raw flesh, a bit of bone.
 const RAW=rgb('#8f1712',.25),FLESH=rgb('#c23a2c',.3),BONE=rgb('#eadcc2',.1);
+const LINEN=rgb('#f4efe2'),LINEN2=rgb('#ded5c0');
 function stump(a,b,w0,w1,cloth){const d=norm(sub(b,a)),[u,v]=frame(d);limb(a,b,w0,w1,cloth);limb(mix(a,b,.72),add(b,mul(d,.025)),w1*1.06,w1*.98,RAW,8);ell(add(b,mul(d,.03)),[w1*.8,w1*.8,w1*.8],FLESH,7);
   for(let i=0;i<5;i++){const q=i*1.26,o=add(mul(u,Math.cos(q)*w1*.75),mul(v,Math.sin(q)*w1*.75));limb(add(b,o),add(b,add(mul(o,1.25),mul(d,.07+.03*(i%3)))),.03,.008,i%2?RAW:cloth,4)}limb(b,add(b,mul(d,.13)),.03,.024,BONE,5)}
 function person(g,p){
-  const K=g.k,coat=rgb(g.coat||K.coat),lap=rgb(K.lapel),vest=rgb(g.mil?'#a08a62':K.vest),br=rgb(g.mil?'#8a7454':K.breeches),leg=rgb(g.boots?'#231f1c':g.mil?'#cfc2a4':K.gaiter,g.boots?.35:.05),belt=rgb(K.belt),hair=rgb(p.hair||(g.mil?'#5b3d27':K.hair));
+  const K=g.k,coat=rgb(g.coat||K.coat),lap=rgb(K.lapel),vest=rgb(g.mil?'#a08a62':K.vest),br=rgb(g.mil?'#8a7454':K.breeches),leg=rgb(g.boots?'#231f1c':g.mil?'#cfc2a4':K.gaiter,g.boots?.35:.05),belt=rgb(K.belt),hair=rgb(p.hair||(g.mil||g.hurt>1?'#5b3d27':K.hair));
   const hip=p.hip||[0,.9,0],L=p.lean||0,tw=p.twist||0,t=[Math.sin(p.side||0),Math.cos(L),Math.sin(L)],fwd=norm([Math.sin(tw),-Math.sin(L)*Math.cos(tw),Math.cos(L)*Math.cos(tw)]),right=norm(cross(t,fwd)),at=(x,y,z)=>add(hip,add(mul(right,x),add(mul(t,y),mul(fwd,z))));
   // legs
   for(const s of[1,-1]){const f=s>0?p.fl:p.fr,h=add(hip,[s*.095,-.03,0]),ankle=add(f,[0,.075,-.02]),[k,a]=joint(h,ankle,.45,.44,p.kneeOut?[s*.9,.25,.6]:[s*.12,0,1]);
@@ -90,11 +93,16 @@ function person(g,p){
   // arms
   for(const s of[1,-1]){const hand=s>0?p.hl:p.hr,sh=at(s*.205,.43,0),[e,h]=joint(sh,hand,.3,.29,p.elbow?.[s>0?0:1]||[s*.55,-.8,-.35]);
     if(p.lost?.arm===s){ell(sh,[.085,.08,.085],coat,7);stump(sh,mix(sh,e,.6),.086,.08,coat);continue}
-    ell(sh,[.085,.08,.085],coat,7);limb(sh,e,.086,.072,coat);limb(e,mix(e,h,.62),.072,.064,coat);limb(mix(e,h,.52),mix(e,h,.82),.084,.082,g.mil?coat:lap);if(g.lace)limb(mix(e,h,.49),mix(e,h,.55),.087,.087,rgb(g.lace,.8),7);if(g.chevrons)for(const q of[.3,.52,.74])limb(mix(sh,e,q),mix(sh,e,q+.09),.088-.01*q,.087-.01*q,rgb(g.chevrons),7);if(g.band&&s>0)limb(mix(sh,e,.42),mix(sh,e,.66),.086,.083,rgb(g.band),7);ell(h,[.06,.06,.064],SKIN,6)}
+    ell(sh,[.085,.08,.085],coat,7);limb(sh,e,.086,.072,coat);limb(e,mix(e,h,.62),.072,.064,coat);limb(mix(e,h,.52),mix(e,h,.82),.084,.082,g.mil?coat:lap);if(g.lace)limb(mix(e,h,.49),mix(e,h,.55),.087,.087,rgb(g.lace,.8),7);if(g.chevrons)for(const q of[.3,.52,.74])limb(mix(sh,e,q),mix(sh,e,q+.09),.088-.01*q,.087-.01*q,rgb(g.chevrons),7);if(g.band&&s>0)limb(mix(sh,e,.42),mix(sh,e,.66),.086,.083,rgb(g.band),7);ell(h,[.06,.06,.064],SKIN,6);
+    // linen round the arm, with a stain where it was hit; badly hurt men have the forearm bound as well
+    if(g.hurt&&(s<0||g.hurt>1)){const a=g.hurt>1?[.3,.78]:[.42,.8];for(let q=0;q<4;q++){const t0=a[0]+(a[1]-a[0])*q/4,t1=a[0]+(a[1]-a[0])*(q+1)/4;limb(mix(sh,e,t0),mix(sh,e,t1+.03),.1-.004*q,.094-.004*q,q%2?LINEN:LINEN2,8)}ell(add(mix(sh,e,(a[0]+a[1])/2),[s*.07,0,.02]),[.05,.055,.085],RAW,7);if(g.hurt>1&&s>0)for(let q=0;q<4;q++)limb(mix(e,h,.3+q*.15),mix(e,h,.46+q*.15),.086,.082,q%2?LINEN:LINEN2,8)}}
   // head
   const hy=(p.headYaw||0)+tw,hp=(p.headPitch||0)+L*.35,hd=at(0,.745,.02+Math.sin(L)*.02);limb(at(0,.52,0),at(0,.62,.01),.058,.055,rgb(g.mil?'#c9b893':'#2b2725'),6);
-  withXf((q,w)=>{const a=pitch(-hp)(q,0),b=yawY(hy)(a,0);return w?add(mul(b,1.2),hd):b},()=>head(g,hair,p.hat===false?'none':g.hat));
+  withXf((q,w)=>{const a=pitch(-hp)(q,0),b=yawY(hy)(a,0);return w?add(mul(b,1.2),hd):b},()=>{head(g,hair,p.hat===false||g.hurt>1&&!g.gold?'none':g.hat);if(g.hurt)headBand(g.hurt);if(g.crown)crownMesh()});
 }
+// A dressing round the brow, tied behind, with blood coming through over one eye.
+function headBand(k){const y=k>1?.052:.03,b=(dy,r,c)=>loft([{c:[0,y+dy-.03,-.012],u:[.121*r,0,0],v:[0,0,.137*r]},{c:[0,y+dy+.03,-.016],u:[.122*r,0,0],v:[0,0,.136*r]}],c,12);b(-.012,1,LINEN);b(.022,1.02,LINEN2);if(k>1){b(.056,1,LINEN);ell([.095,y+.03,-.05],[.05,.045,.06],RAW,7);ell([.06,y+.02,-.125],[.04,.03,.03],RAW,6)}
+  ell([.055,y+.012,.108],[.042,.034,.03],RAW,7);ell([.066,y-.035,.108],[.014,.03,.014],RAW,5);path([[0,y,-.145],[.03,y-.08,-.18],[.05,y-.17,-.17]],[.022,.026,.018],LINEN,5);path([[0,y,-.145],[-.035,y-.07,-.175],[-.045,y-.13,-.175]],[.022,.024,.016],LINEN2,5)}
 // What only shows from close by: buttons, turnbacks, buckles, straps, cuffs.
 const BRASS=rgb('#d9b04e',.9),stud=(c,k=.011,col=BRASS)=>ell(c,[k,k,k],col,5);
 function trimmings(g,p,o){
@@ -470,7 +478,8 @@ function taller(p,pose){const k=RISE[pose];if(!k)return p;const up=a=>a&&[a[0],a
 const isHouse=k=>k[0]==='@';FRAMES.whole=1;FRAMES.ruin=1;FRAMES.rubble=1;
 const mounted=k=>/^(cav|cuir|hus|general|aide)/.test(k);
 const paintOf=N=>(KIT[N.name]||KIT['Free City']).paint;
-function build(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);
+function build(key,pose,u,yaw,N,v,colour){SNOW=key.endsWith('*');if(SNOW)key=key.slice(0,-1);try{return build0(key,pose,u,yaw,N,v,colour)}finally{SNOW=false}}
+function build0(key,pose,u,yaw,N,v,colour){vn=0;xf=null;const g=outfit(key,N);if(!mounted(key)&&key!=='draft'&&colour)g.hurt=colour;
   if(key[1]==='~')scene(key.slice(2),N);
   else if(isHouse(key))pose==='rubble'?rubble(key.slice(1),v):building(key.slice(1),v,pose==='ruin');
   else if(key==='art'||key==='how')cannon(key,u,(KIT[N.name]||KIT['Free City']).paint);
@@ -570,6 +579,8 @@ const seed=m=>m.seed3??(m.seed3=hash(m));
 function modelOf(m,r){const t=r.type;if(t==='gen')return m.role==='general'?'general':'aide';if(isHorse(t))return m.role==='flag'?'cavflag':m.role==='officer'?'cavofficer':t==='hus'?'hus':r.look||'cav';if(isGun(t))return m.role==='officer'?'officer':m.role==='crew'?CREW[Math.max(0,m.gun?.crew?.indexOf(m)??1)]||'crewl':t;
   return m.role==='drum'?'drum':m.role==='officer'?'officer':m.role==='sergeant'?'sergeant':m.role==='flag'?'flag':r.look||t}
 const colourOf=(r,key)=>key==='general'?3:key==='aide'||key==='cavflag'||key==='cavofficer'?0:r.type==='hus'?1:(r.id||0)%2*2;
+// Which men of a tired army wear a bandage: 0 none, 1 head and arm, 2 worse.
+const hurtOf=(m,r)=>{const w=r.worn||0;if(w<.15||isHorse(r.type)||isGun(r.type)||r.type==='gen')return 0;const h=seed(m)*7.31%1;return h<w*.45?2:h<w*1.15?1:0};
 const clothing=(key,N)=>key==='gren'&&!(KIT[N.name]||{}).cap?'inf':key;
 function turn(m,want,dt){let a=m.face3;if(a==null)return m.face3=want;let d=want-a;d-=Math.round(d/TAU)*TAU;return m.face3=a+Math.max(-7*dt,Math.min(7*dt,d))}
 function dirOf(m,a){const x=a/(Math.PI/4);if(m.dir3==null||Math.abs(x-m.dir3-Math.round((x-m.dir3)/8)*8)>.62)m.dir3=((Math.round(x)%8)+8)%8;return m.dir3}
@@ -603,6 +614,7 @@ function draw(c,m,r,N,side,T,px,py,s){
   const vx=m.x-(m.px??m.x),vy=m.y-(m.py??m.y),sp=Math.hypot(vx,vy),fv=typeof frontVector==='function'?frontVector(r):{x:0,y:side>0?1:-1};let fx=fv.x,fy=fv.y;
   if(r.target&&(horseman||gun)&&!fleeing){const dx=r.target.x-m.x,dy=r.target.y-m.y,d=Math.hypot(dx,dy)||1;if(d<330||r.mode==='charge'){fx=dx/d;fy=dy/d}}
   if(sp>.02&&moving&&(fleeing||horseman||r.goal||r.bayonet)){m.vx3=(m.vx3??vx/sp)*.86+vx/sp*.14;m.vy3=(m.vy3??vy/sp)*.86+vy/sp*.14;fx=m.vx3;fy=m.vy3}else if(!moving){m.vx3=m.vy3=undefined}
+  if(m.patrol&&moving&&sp>.005){fx=vx/sp;fy=vy/sp}
   if(m.post&&m.high>.5&&!moving){fx=m.post.nx;fy=m.post.ny+.35}
   const dir=dirOf(m,turn(m,Math.atan2(fx,fy),frameDt)),h=seed(m),k=UNITS*s/PPM*(1+(h-.5)*.07),y=py+3*s;
   const since=m.shotT!=null&&T>=m.shotT?T-m.shotT:99,dist=(m.gait||0)/(horseman?.4:.95)+h*17;let pose,f=0,v=0,ox=0,oy=0;
@@ -635,6 +647,8 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(m.shotT!=null&&T<m.shotT&&m.shotT-T<.6){pose='aim';f=m.shotT-T>.48?0:m.shotT-T>.38?1:2}
   else if(since<.6){pose='aim';f=since<.1?3:since<.22?4:since<.45?2:5}
   // Under fire behind a wall: down to load and to wait, up only to fire or for a quick look.
+  // On the walkway most men stay on their feet, seen over the stone: they look out, and load standing. They duck when shot is striking home, and some of them to load.
+  else if(hiding(r)&&m.post&&!m.role&&m.high>.8&&!(BV.B.t-(BV.B.hotT??-99)<3.5&&h<.62)&&(since>reload||h>.38)){const p=(since-.6-h*.25)/(reload*own-.85);pose=p>=1||p<0?'ready':'load';f=p>=1||p<0?idle(4):drillFrame(p)}
   else if(hiding(r)&&!inRuin(BV.B,m)&&!(m.role&&m.role!=='')&&!(r.reload<.95&&r.reload>-1&&m.rank===((r.rankTurn||0)+1)%3&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<=firingRange(r))){const look=(T/(6+h*5)+h*7)%1;
     if(m.post&&m.high>.8&&look<.16&&since>2){pose='peek';f=Math.floor(look*25)}else if(m.post&&look<.11&&since>2){pose='ready';f=2}else{pose='duck';f=since<BT.infReload*1.5?Math.floor((since-.6)*1.35+h*5):h>.5?7:0;low=m.post&&m.post.ny>.3&&m.high>.8?3+Math.min(12,Math.hypot(m.x-m.post.x,m.y-m.post.y))*.5:0}}
   else if(hiding(r)&&!inRuin(BV.B,m)&&!m.role){pose='aim';f=2}
@@ -642,9 +656,9 @@ function draw(c,m,r,N,side,T,px,py,s){
   else if(r.lastShot3||m.shotT!=null){pose='ready';f=idle(4)}
   else{pose='stand';f=idle(6)}
   if(pose==='aim'&&m.post&&m.high>.8&&m.rank===0)pose='aimdown';
-  const sh=sheet(key,pose,dir,N,v)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0):null);if(!sh)return false;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,frameDt*(low?6:11));blit(c,sh,f,px+ox,y+oy+m.low*s,k);return true}
+  const hurt=hurtOf(m,r),sh=sheet(key,pose,dir,N,v,hurt)||(pose==='drumMarch'&&v?sheet(key,pose,dir,N,0,hurt):null);if(!sh)return false;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,frameDt*(low?6:11));blit(c,sh,f,px+ox,y+oy+m.low*s,k);return true}
 // Defending foot with a wall in front of them take cover as soon as the guns have opened fire.
-const hiding=r=>{const B=BV.B;return r.side===1&&!!B.seg&&B.t>12&&!r.moving&&!r.melee&&!B.done&&(r.wallPost!=null||inside(B,r.x,r.y))};
+const hiding=r=>{const B=BV.B;return r.side===1&&!!B.seg&&B.t>12&&B.alarm&&!r.moving&&!r.melee&&!B.done&&(r.wallPost!=null||inside(B,r.x,r.y))};
 function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(isGun(r.type)&&!m.role)return false;const sh=sheet(key,'fall',m.dir3||0,N,f.dead?.m3?f.dead.m3[2]:seed(m)>.5?1:0,mounted(key)?colourOf(r,key):0,true);if(!sh||sh.n!==FRAMES.fall)return false;
   const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
   c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
@@ -660,13 +674,13 @@ let plan=null;
 function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=[],later=[],urgentLater=[],seen=new Set();plan={v,first,later,t:0};
     const guns=v.B.regs.some(r=>isGun(r.type));
     for(const r of v.B.regs){const N=nats[r.side],face=r.side?0:4,sides=[(face+1)%8,(face+7)%8],away=(face+4)%8;
-      for(const m of r.men){const key=clothing(modelOf(m,r),N),col=mounted(key)?colourOf(r,key):0,id=key+r.side+col;if(seen.has(id))continue;seen.add(id);const a=(list,pose,dirs,vs=[0])=>{for(const d of dirs)for(const q of vs)list.push([key,pose,d,N,q,col])};
+      for(const m of r.men){const key=clothing(modelOf(m,r),N),col=mounted(key)?colourOf(r,key):hurtOf(m,r),id=key+r.side+col;if(seen.has(id))continue;seen.add(id);const a=(list,pose,dirs,vs=[0])=>{for(const d of dirs)for(const q of vs)list.push([key,pose,d,N,q,col])};
         if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);for(const k of CREW)later.push([k,'march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}const back=(face+4)%8;first.push(['crewr','hold',face,N,0,0],['crewl','hold',face,N,2,0],['crewc','linstock',face,N,0,0]);for(const k of CREW)urgentLater.push([k,'push',face,N,0,0]);
           urgentLater.push(['crewr','sponge',back,N,0,0],['crewr','rammer',back,N,0,0],['crewr','ears',face,N,0,0],['crewl','ears',face,N,0,0],['crewc','prime',face,N,0,0],['crewc','touch',face,N,0,0]);for(const d of[face,back])urgentLater.push(['crewr','tote',d,N,0,0],['crewl','tote',d,N,1,0],['crewl','march',d,N,0,0]);for(const d of[(face+1)%8,(face+7)%8,(face+2)%8,(face+6)%8])later.push(['crewl','insert',d,N,0,0],['crewl','hold',d,N,1,0]);continue}
         if(CREW.includes(key))continue;
         if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
         const line=FOOT3.has(key);
-        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg){for(const p of['duck','aimdown','peek','plunge'])a(urgentLater,p,[face]);a(later,'plunge',[face],[1]);a(later,'slump',[face],[0,1])}a(urgentLater,'fall',[face],[0,1]);if(guns)a(later,'fall',[face],[2,3,4,5]);a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
+        if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg){for(const p of['duck','aimdown','peek','plunge'])a(urgentLater,p,[face]);a(later,'plunge',[face],[1]);a(later,'slump',[face],[0,1])}if(!col){a(urgentLater,'fall',[face],[0,1]);if(guns)a(later,'fall',[face],[2,3,4,5])}a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
     const rank={fight:0,flee:1,thrust:2,charge:2};later.sort((a,b)=>(rank[a[1]]??3)-(rank[b[1]]??3)||a[2]%4-b[2]%4);later.unshift(...urgentLater);plan.soon=later.length-urgentLater.length}
   plan.t+=dt;const urgent=plan.first.length,soon=plan.later.length>plan.soon,limit=urgent?plan.t>4?12:24:soon?dt>.04?6:9:dt>.03?2.5:4,t=now();
@@ -678,14 +692,126 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
     if(sharpBytes>SHARP_LIMIT*.9){trimSharp(SHARP_LIMIT*.2);if(sharpBytes>SHARP_LIMIT*.95){wantSharp.clear();break}}
     if(bakeSharp(id,...q)){wantSharp.delete(id);break}}
   return !plan.first.length||plan.t>4}
+// ---- the throne room: a whole court built and lit like the soldiers, for the great pages ----
+// Mourning black round an empty throne when a crown falls; raised arms, hats and glasses when one wins.
+function crownMesh(k=1){const R=rgb('#8e1f2c');loft([{c:[0,.1,-.01],u:[.118*k,0,0],v:[0,0,.124*k]},{c:[0,.155,-.01],u:[.124*k,0,0],v:[0,0,.13*k]}],GOLD,12);ell([0,.17,-.01],[.105*k,.085*k,.11*k],R,9);for(let i=0;i<8;i++){const a=i*TAU/8,p=[Math.sin(a)*.124*k,.17,Math.cos(a)*.13*k-.01];limb([p[0],.14,p[2]],[p[0]*1.07,.225,p[2]*1.07],.02,.008,GOLD,5);ell([p[0]*1.08,.235,p[2]*1.08],[.015,.015,.015],i%2?WHITE:GOLD,5)}for(const a of[0,Math.PI/2])path([[Math.sin(a)*.12,.16,Math.cos(a)*.12],[Math.sin(a)*.1,.27,Math.cos(a)*.1],[0,.3,-.01],[-Math.sin(a)*.1,.27,-Math.cos(a)*.1],[-Math.sin(a)*.12,.16,-Math.cos(a)*.12]],.011,GOLD,5);ell([0,.325,-.01],[.024,.024,.024],GOLD,6)}
+// A lady of the court: bodice, wide gown over hoops, lace at the elbow, hair dressed high; a black veil in mourning.
+function lady(g,p){
+  const gown=rgb(g.gown),petti=rgb(g.petti||g.gown),trim=rgb(g.trim||'#e8c050',g.mourn?.05:.5),hair=rgb(g.hair||'#6b4a2e'),low=p.kneel?.42:0,hip=[0,.98-low,0],L=p.lean||0,tw=p.twist||0,t=[Math.sin(p.side||0),Math.cos(L),Math.sin(L)],fwd=norm([Math.sin(tw),-Math.sin(L)*Math.cos(tw),Math.cos(L)*Math.cos(tw)]),right=norm(cross(t,fwd)),at=(x,y,z)=>add(hip,add(mul(right,x),add(mul(t,y),mul(fwd,z)))),ring=(y,rx,rz,z=0)=>({c:at(0,y,z),u:mul(right,rx),v:mul(fwd,rz)}),H=hip[1],sk=(y,rx,rz)=>({c:[0,H*y,-.02*(1-y)],u:[rx,0,0],v:[0,0,rz]}),q=p.kneel?1.22:1;
+  const bell=[sk(1.04,.13,.1),sk(.96,.25,.17),sk(.84,.37*q,.25*q),sk(.55,.44*q,.35*q),sk(.25,.5*q,.43*q),sk(.015,.54*q,.48*q)];loft(bell,gown,18);
+  // folds run down the cloth, and the front opens over a lighter petticoat
+  for(let i=0;i<14;i++){const a=i*TAU/14+.22,f=k=>{const r=bell[k];return[r.u[0]*Math.cos(a)*1.005,r.c[1],r.c[2]+r.v[2]*Math.sin(a)*1.005]};if(Math.sin(a)>.86)continue;path([f(2),f(3),f(4),f(5)],[.012,.03,.036,.04],gown,5)}
+  const wide=bell.map((r,i)=>({...r,u:mul(r.u,1.02+.006*i),v:mul(r.v,1.03+.006*i)}));loft(wide.slice(1),petti,9,Math.PI/2-.5,Math.PI/2+.5);for(const s of[-.52,.52])path(wide.slice(1).map(r=>[r.u[0]*Math.cos(Math.PI/2+s)*1.01,r.c[1],r.c[2]+r.v[2]*Math.sin(Math.PI/2+s)*1.01]),.02,trim,5);
+  for(const y of[.1,.19]){const k=.5*q+(.25-y)*.18;loft([sk(y,k*1.02,k*.89),sk(y-.035,k*1.05,k*.92)],trim,18)}
+  loft([ring(-.02,.125,.1),ring(.1,.13,.105),ring(.27,.162,.135,.012),ring(.35,.168,.12,.01)],gown,12);loft([ring(.33,.16,.115,.005),ring(.41,.165,.095),ring(.455,.09,.065),ring(.5,.055,.05)],g.mourn?gown:SKIN,12);
+  for(let i=0;i<4;i++)ell(at(0,.3-i*.08,.145-i*.012),[.03-i*.004,.016,.014],trim,6);
+  for(const s of[1,-1]){const hand=s>0?p.hl:p.hr,sh=at(s*.185,.385,0),[e,h]=joint(sh,add(hand,[0,-low,0]),.27,.27,p.elbow?.[s>0?0:1]||[s*.6,-.75,-.3]);ell(sh,[.08,.075,.08],gown,8);limb(sh,e,.078,.066,gown,8);ell(e,[.085,.07,.085],g.mourn?gown:WHITE,8);limb(mix(e,h,.1),h,.05,.036,g.mourn?rgb('#2a262c'):SKIN,7);ell(h,[.045,.05,.05],g.mourn?rgb('#2a262c'):SKIN,7)}
+  const hd=at(0,.7,.02+Math.sin(L)*.02),hp=(p.headPitch||0)+L*.35,hy=(p.headYaw||0)+tw;limb(at(0,.47,0),at(0,.6,.01),.05,.046,SKIN,7);
+  withXf((v,w)=>{const a=pitch(-hp)(v,0),b=yawY(hy)(a,0);return w?add(mul(b,1.15),hd):b},()=>{head({k:KIT['Free City']},hair,'none');ell([0,.15,-.03],[.105,.12,.11],hair,9);ell([0,.24,-.05],[.075,.07,.08],hair,8);for(const s of[1,-1]){ell([s*.105,-.03,-.05],[.03,.05,.035],hair,6);ell([s*.11,-.11,-.055],[.022,.04,.028],hair,6)}
+    if(g.crown)withXf((v,w)=>w?add(v,[0,.13,-.02]):v,()=>crownMesh(.9));else if(!g.mourn){ell([.06,.25,.02],[.03,.03,.03],trim,6);path([[.07,.27,0],[.11,.38,-.03],[.06,.46,-.1]],[.02,.032,.01],rgb(g.petti||'#f2ead8'),6)}
+    if(g.mourn){const B=rgb('#17141a');loft([{c:[0,.31,-.05],u:[.02,0,0],v:[0,0,.02]},{c:[0,.28,-.04],u:[.1,0,0],v:[0,0,.11]},{c:[0,.15,-.02],u:[.14,0,0],v:[0,0,.15]},{c:[0,-.05,-.03],u:[.155,0,0],v:[0,0,.155]},{c:[0,-.3,-.06],u:[.22,0,0],v:[0,0,.17]},{c:[0,-.52,-.08],u:[.27,0,0],v:[0,0,.17]}],B,14,Math.PI/2+.72,Math.PI*2.5-.72)}})}
+const COURT={
+  // grief
+  bowed:()=>({hip:[0,.905,0],lean:.1,fl:[.09,0,.03],fr:[-.09,0,0],hl:[.05,.98,.25],hr:[-.05,1.0,.27],headPitch:-.62}),
+  weeping:()=>({hip:[0,.9,0],lean:.2,side:.03,fl:[.1,0,.05],fr:[-.1,0,-.03],hl:[.04,1.06,.24],hr:[-.03,1.56,.24],headPitch:-.5,elbow:[[.6,-.7,-.2],[-.7,-.6,.3]]}),
+  hands:()=>({hip:[0,.9,0],lean:.26,fl:[.1,0,.06],fr:[-.1,0,-.05],hl:[.06,1.5,.32],hr:[-.06,1.5,.32],headPitch:-.55,elbow:[[.8,-.7,.1],[-.8,-.7,.1]]}),
+  kneeling:()=>({hip:[0,.5,-.05],lean:.3,fl:[.13,0,.3],fr:[-.11,.0,-.42],hl:[.06,.72,.42],hr:[-.04,.74,.42],headPitch:-.6}),
+  comfort:()=>({hip:[0,.905,0],lean:.06,twist:.25,fl:[.1,0,.02],fr:[-.1,0,0],hl:[.5,1.36,.22],hr:[-.1,1.02,.24],headPitch:-.35,headYaw:.5,elbow:[[.2,-1,-.1],[-.6,-.8,-.3]]}),
+  arms:()=>({hip:[0,.905,0],fl:[.1,0,.02],fr:[-.1,0,0],hl:[.06,1.06,.24],hr:[-.05,1.08,.26],headPitch:-.55,gun:[[.0,1.62,.2],[.0,.3,.26]]}),
+  // joy
+  cheer:()=>({hip:[0,.905,0],lean:-.08,fl:[.13,0,.06],fr:[-.13,0,-.03],hl:[.4,1.88,.14],hr:[-.38,1.9,.12],headPitch:.28,mouth:1,elbow:[[1,.1,.1],[-1,.1,.1]]}),
+  hatUp:()=>({hip:[0,.905,0],lean:-.05,twist:-.12,fl:[.13,0,.08],fr:[-.12,0,-.06],hl:[.28,.98,.06],hr:[-.3,1.94,.16],headPitch:.25,elbow:[[1,-.3,-.5],[-1,.1,.1]],hatIn:1}),
+  toast:()=>({hip:[0,.905,0],twist:.1,fl:[.11,0,.05],fr:[-.11,0,-.03],hl:[.25,1.02,.1],hr:[-.22,1.84,.32],headPitch:.2,glass:1,elbow:[[1,-.4,-.4],[-1,-.1,0]]}),
+  clap:()=>({hip:[0,.905,0],lean:-.03,fl:[.1,0,.04],fr:[-.1,0,0],hl:[.05,1.42,.38],hr:[-.05,1.38,.38],headPitch:.12,elbow:[[1,-.6,0],[-1,-.6,0]]}),
+  present:()=>({hip:[0,.905,0],fl:[.09,0,.02],fr:[-.09,0,0],hl:[.03,1.3,.3],hr:[-.05,.98,.28],gun:[[-.02,.62,.28],[.02,1.95,.3]]}),
+  reign:()=>({hip:[0,.905,0],lean:-.04,fl:[.13,0,.1],fr:[-.1,0,-.05],hl:[.46,1.72,.2],hr:[-.34,1.12,.34],headPitch:.05,sceptre:1,elbow:[[1,-.2,0],[-1,-.5,-.1]]})};
+function courtMesh(mood,N){
+  const grief=mood==='grief',R=N.ruler||{},K=KIT[N.name]||KIT['Free City'],c1=rgb(N.col),c2=rgb(N.col2||N.col),D=11,eye=2.55,lights=[];let q=29;const rnd=()=>{q=(q*16807+11)%2147483647;return(q%10007)/10007};
+  const project=p=>{const k=D/(D-p[2]);return[p[0]*k,eye+(p[1]-eye)*k,k]};
+  // True perspective: everything is drawn towards one point as it stands further back.
+  withXf((p,w)=>{if(!w)return p;const s=project(p);return[s[0],s[1],p[2]]},()=>{
+    const stone=rgb(grief?'#8f8a8c':'#e6d9bd'),panel=rgb(grief?'#4d4a55':'#a34a3c'),panel2=rgb(grief?'#575460':'#b2584a'),gilt=rgb(grief?'#8d7a4a':'#e5bb55',.55),dark=rgb('#2c2526'),Z=-3.6;
+    // floor of polished squares, and the carpet up to the throne
+    for(let i=-11;i<11;i++)for(let j=0;j<11;j++){const x=i*.72,z=Z+j*.72,c=(i+j)%2?rgb(grief?'#4c4a52':'#c9b892',.5):rgb(grief?'#2e2c34':'#7d5f45',.5);face([x,0,z],[x,0,z+.72],[x+.72,0,z+.72],[x+.72,0,z],c)}
+    const rug=rgb(grief?'#3b1f28':'#a5212c');for(let j=0;j<12;j++){const z=-1.3+j*.45;face([-.72,.012,z],[-.72,.012,z+.45],[.72,.012,z+.45],[.72,.012,z],rug);for(const s of[-1,1])face([s*.66-.035,.016,z],[s*.66-.035,.016,z+.45],[s*.66+.035,.016,z+.45],[s*.66+.035,.016,z],gilt)}
+    // the wall with its panels, skirting and cornice
+    box([0,3.7,Z-.1],[7.6,3.8,.1],panel);box([0,.5,Z+.02],[7.6,.5,.06],stone);box([0,1.03,Z+.05],[7.6,.045,.1],gilt);box([0,6.55,Z+.1],[7.6,.16,.2],stone);box([0,6.33,Z+.08],[7.6,.05,.16],gilt);box([0,7.1,Z+.05],[7.6,.42,.1],panel2);
+    const frameAt=(x,y,w,h,c=gilt,t=.045)=>{for(const s of[-1,1]){box([x+s*w,y,Z+.05],[t,h+t,.05],c);box([x,y+s*h,Z+.05],[w+t,t,.05],c)}};
+    for(const s of[-1,1]){frameAt(s*5.9,3.6,.5,2.2);
+      // tall windows with their bars
+      const x=s*4.0,glass=rgb(grief?'#7f93b4':'#ffe7ae',.2);box([x,3.35,Z+.03],[.78,1.95,.03],glass);loft([{c:[x,5.28,Z+.03],u:[.78,0,0],v:[0,.55,0]},{c:[x,5.28,Z+.06],u:[.78,0,0],v:[0,.55,0]},{c:[x,5.28,Z+.061],u:[.01,0,0],v:[0,.01,0]}],glass,16);
+      for(const d of[-.78,0,.78])box([x+d,3.35,Z+.1],[.035,1.97,.04],stone);for(let i=0;i<6;i++)box([x,1.45+i*.76,Z+.1],[.78,.028,.035],stone);for(let i=0;i<12;i++){const a=Math.PI*i/12,b=Math.PI*(i+1)/12;limb([x+Math.cos(a)*.8,5.28+Math.sin(a)*.57,Z+.1],[x+Math.cos(b)*.8,5.28+Math.sin(b)*.57,Z+.1],.05,.05,stone,5)}box([x,1.36,Z+.14],[.95,.06,.14],stone);
+      // curtains, drawn together in mourning
+      const cloth=rgb(grief?'#1d1a20':N.col),n=grief?9:5,w=grief?.095:.09;for(const e of[-1,1])for(let i=0;i<n;i++){const X=x+e*(1.02-i*w*(grief?1:1)),tie=grief?0:e*.2*(i/n);path([[X,5.95,Z+.26],[X+tie*.4,4.2,Z+.27],[X+e*(grief?0:.1)+tie,2.6,Z+.27],[X+tie*.5,.75,Z+.28]],[.075,.085,grief?.085:.06,.1],cloth,7)}box([x,6.0,Z+.3],[1.22,.1,.13],gilt);for(let i=0;i<5;i++)path([[x-1.1+i*.44,5.95,Z+.4],[x-.88+i*.44,5.62,Z+.44],[x-.66+i*.44,5.95,Z+.4]],[.05,.12,.05],grief?cloth:c2,7);
+      // columns
+      for(const X of[s*2.62,s*5.25]){loft([[0,1.35],[.06,1.35],[.065,1.12],[.1,1.15],[.12,1],[.85,.9],[.86,1.05],[.9,1.1],[.93,1.35],[1,1.4]].map(([t,k])=>({c:[X,6.35*t,Z+.42],u:[.24*k,0,0],v:[0,0,.24*k]})),stone,14);for(let i=0;i<9;i++){const a=i*Math.PI/8;limb([X+Math.cos(a)*.235,.85,Z+.42+Math.sin(a)*.235],[X+Math.cos(a)*.212,5.35,Z+.42+Math.sin(a)*.212],.016,.014,stone,5)}for(const y of[.62,5.52])loft([{c:[X,y-.03,Z+.42],u:[.285,0,0],v:[0,0,.285]},{c:[X,y+.03,Z+.42],u:[.285,0,0],v:[0,0,.285]}],gilt,14)}
+      // the colours of the crown beside the picture; black crepe across them in mourning
+      const X=s*1.98,top=5.75,bot=2.75,f=(u,y)=>[X+u,y,Z+.2+.05*Math.sin(u*14+y*1.3)],band=(a,b,c)=>{for(let i=0;i<9;i++){const y0=top+(bot-top)*i/9,y1=top+(bot-top)*(i+1)/9;for(let j=0;j<4;j++){const u0=a+(b-a)*j/4,u1=a+(b-a)*(j+1)/4;face(f(u0,y1),f(u1,y1),f(u1,y0),f(u0,y0),c)}}};
+      band(-.3,-.1,c1);band(-.1,.1,c2);band(.1,.3,c1);for(const u of[-.3,.3])path([f(u,top),f(u,(top+bot)/2),f(u,bot)],.02,gilt,5);limb([X-.4,top+.03,Z+.22],[X+.4,top+.03,Z+.22],.035,.035,gilt,6);for(const e of[-1,1])face(f(-.3,bot),f(0,bot-.28),f(.3,bot),f(0,bot),e>0?c1:c1);
+      if(grief){const B=rgb('#121014');path([[X-.36,5.45,Z+.32],[X-.05,4.55,Z+.34],[X+.36,5.45,Z+.32]],[.09,.08,.09],B,7);ell([X-.02,4.5,Z+.36],[.13,.11,.07],B,8);for(const e of[-1,1])path([[X-.02,4.45,Z+.36],[X+e*.1,4.1,Z+.35],[X+e*.13,3.75,Z+.34]],[.05,.07,.06],B,6)}}
+    // the great frame: the painting itself is laid into it on the page
+    const PW=1.27,PH=1.62,PY=4.6;box([0,PY,Z+.08],[PW,PH,.05],dark);for(const [g,t,z]of[[.06,.09,.2],[.19,.055,.15]]){for(const s of[-1,1]){limb([s*(PW+g),PY-PH-g,Z+z],[s*(PW+g),PY+PH+g,Z+z],t,t,gilt,8);limb([-PW-g,PY+s*(PH+g),Z+z],[PW+g,PY+s*(PH+g),Z+z],t,t,gilt,8)}}
+    for(const s of[-1,1])for(const e of[-1,1])ell([s*(PW+.1),PY+e*(PH+.1),Z+.26],[.17,.17,.08],gilt,8);
+    withXf((v,w)=>w?add(mul(v,2.0),[0,PY+PH+.0,Z+.3]):v,()=>crownMesh(1));
+    if(grief){const B=rgb('#0f0d11');for(const s of[-1,1]){path([[0,PY+PH+.22,Z+.38],[s*.7,PY+PH+.02,Z+.4],[s*1.42,PY+PH+.2,Z+.36],[s*1.5,PY+.9,Z+.36],[s*1.45,PY-.1,Z+.36],[s*1.53,PY-1.2,Z+.36]],[.07,.11,.1,.1,.08,.11],B,8);ell([s*1.43,PY+PH+.16,Z+.42],[.15,.15,.1],B,8)}}
+    // dais and throne
+    for(const [w,z,y]of[[2.0,1.15,.09],[1.6,.9,.27]]){box([0,y,Z+.35+z/2+.35],[w,.09,z*.62+.35],stone);box([0,y+.095,Z+.35+z/2+.35],[w*.98,.008,z*.61+.34],rug)}
+    const T=Z+1.0,by=.37,vel=rgb(grief?'#3a1620':'#9c1f2b');box([0,by+.48,T],[.44,.09,.38],vel);box([0,by+.36,T],[.48,.06,.42],gilt);box([0,by+1.2,T-.36],[.4,.66,.05],vel);for(const s of[-1,1]){limb([s*.46,by,T+.36],[s*.46,by+.9,T+.36],.055,.045,gilt,8);ell([s*.46,by+.93,T+.38],[.08,.07,.09],gilt,8);limb([s*.46,by+.86,T+.36],[s*.46,by+.9,T-.34],.05,.05,gilt,7);limb([s*.46,by,T-.38],[s*.47,by+2.0,T-.38],.06,.045,gilt,8);ell([s*.47,by+2.06,T-.38],[.075,.09,.075],gilt,8);path([[s*.47,by+1.9,T-.38],[s*.25,by+2.1,T-.38],[0,by+2.2,T-.38]],[.05,.06,.07],gilt,7)}ell([0,by+2.22,T-.37],[.17,.13,.06],gilt,9);
+    if(grief){ell([0,by+.64,T+.05],[.3,.09,.26],rgb('#5c1f2b'),10);for(const s of[-1,1])for(const e of[-1,1])ell([s*.27,by+.62,T+.05+e*.22],[.04,.04,.04],gilt,6);withXf((v,w)=>w?add(mul(v,1.35),[0,by+.58,T+.06]):v,()=>crownMesh(1.05));path([[-.5,by+.95,T+.4],[-.2,by+.72,T+.44],[.2,by+.7,T+.44],[.5,by+.95,T+.4]],[.05,.07,.07,.05],rgb('#121014'),7)}
+    // light: tall candlesticks in mourning, chandeliers in triumph
+    const flame=(x,y,z)=>{ell([x,y+.07,z],[.03,.07,.03],rgb('#fff3c4',.9),6);const s=project([x,y+.07,z]);lights.push(s)},stick=(x,z,h)=>{limb([x,0,z],[x,.06,z],.2,.16,gilt,10);limb([x,.06,z],[x,h,z],.04,.03,gilt,7);for(const y of[.35,h*.55,h-.1])ell([x,y,z],[.07,.055,.07],gilt,8);loft([{c:[x,h,z],u:[.03,0,0],v:[0,0,.03]},{c:[x,h+.05,z],u:[.13,0,0],v:[0,0,.13]}],gilt,10);limb([x,h+.05,z],[x,h+.42,z],.05,.046,rgb('#efe6cd'),8);flame(x,h+.44,z)};
+    if(grief)for(const s of[-1,1]){stick(s*1.42,-1.75,1.35);stick(s*2.35,-2.75,1.75)}
+    else for(const s of[-1,1]){const x=s*3.15,y=4.9,z=-.9;limb([x,y+.3,z],[x,8,z],.02,.02,gilt,5);ell([x,y+.15,z],[.12,.22,.12],gilt,9);ell([x,y-.15,z],[.08,.08,.08],gilt,8);for(let i=0;i<8;i++){const a=i*TAU/8,X=x+Math.cos(a)*.62,ZZ=z+Math.sin(a)*.62;path([[x,y,z],[x+Math.cos(a)*.36,y-.14,z+Math.sin(a)*.36],[X,y+.05,ZZ]],[.03,.026,.022],gilt,6);limb([X,y+.06,ZZ],[X,y+.27,ZZ],.03,.028,rgb('#f6eed8'),6);flame(X,y+.28,ZZ)}}
+    // ---- the people ----
+    const tone=i=>['#d9a583','#e0b190','#cf9a78','#dba98a'][i%4],shade=(x,z,r)=>{for(const [k,a]of[[1,.0]])loft([{c:[x+.1,.018,z-.03],u:[r,0,0],v:[0,0,r*.7]},{c:[x+.1,.019,z-.03],u:[.01,0,0],v:[0,0,.01]}],rgb(grief?'#1a191e':'#4a3526'),14)};
+    const place=(x,z,yaw,fn,r=.34,y=0,k=1)=>{if(y<.05)shade(x,z,r);withXf((p,w)=>{const a=yawY(yaw)(p,0);return w?add(mul(a,k),[x,y,z]):a},fn)};
+    const gent=(coat,lapel,vest,o={})=>({k:{coat,lapel,vest,breeches:o.br||vest,gaiter:'#efe9dc',belt:'#fff',trim:'#e8c050',hair:o.hair||'#ece7db',cockade:N.col},hat:'none',coat,belts:false,noGun:true,gold:!grief,lace:grief?'':o.lace||'#e8c050',sash:o.sash,waist:o.waist});
+    const extras=p=>{if(p.hatIn){const h=p.hr;withXf((v,w)=>{const a=rollZ(.5)(v,0);return w?add(mul(a,1.15),[h[0]-.04,h[1]-.02,h[2]]):a},()=>{const e=V,s=vn;head({k:{...K,hair:'#000'},gold:true,plume:c=>0&&c},rgb('#26211e'),'none');vn=s;const F=rgb('#26211e',.15);ell([0,.1,0],[.12,.09,.125],F,10);loft([{c:[0,.08,0],u:[.12,0,0],v:[0,0,.12]},{c:[0,.1,0],u:[.23,0,0],v:[0,0,.2]},{c:[0,.16,0],u:[.245,0,0],v:[0,0,.215]}],F,16);loft([{c:[0,.155,0],u:[.245,0,0],v:[0,0,.215]},{c:[0,.18,0],u:[.247,0,0],v:[0,0,.217]}],GOLD,16)})}
+      if(p.glass){const h=p.hr;limb(add(h,[0,.02,.02]),add(h,[0,.1,.02]),.014,.012,rgb('#f2ead6',.9),6);loft([{c:add(h,[0,.1,.02]),u:[.012,0,0],v:[0,0,.012]},{c:add(h,[0,.15,.02]),u:[.05,0,0],v:[0,0,.05]},{c:add(h,[0,.25,.02]),u:[.045,0,0],v:[0,0,.045]}],rgb('#b5293a',.9),9)}
+      if(p.sceptre){const h=p.hr;limb(add(h,[.05,-.5,.05]),add(h,[-.06,.5,-.02]),.022,.02,GOLD,7);ell(add(h,[-.07,.55,-.03]),[.055,.065,.055],GOLD,8);ell(add(h,[-.07,.63,-.03]),[.025,.03,.025],WHITE,6)}
+      if(p.gun)musket(p.gun[0],p.gun[1],true)};
+    const man=(x,z,yaw,g,pose,k=1)=>place(x,z,yaw,()=>{const p=taller(COURT[pose](),'stand');person(g,p);extras(p)},.34,0,k),dame=(x,z,yaw,g,pose,k=1)=>place(x,z,yaw,()=>{const p=COURT[pose]();lady(g,{...p,kneel:pose==='kneeling',twist:p.twist||0});extras(p)},.6,0,k);
+    const guard=outfit('gren',N),B1='#37323d',B2='#57505e',B3='#4a4351';
+    if(grief){const m=(o)=>gent(B1,B3,B2,o),d=o=>({gown:'#3a3441',petti:'#4b4453',trim:'#8b8594',mourn:true,...o});
+      man(-2.15,-1.9,.35,guard,'arms');man(2.15,-1.9,-.35,guard,'arms');
+      man(-3.35,-1.55,.5,m({hair:'#6b4a2e'}),'bowed');dame(3.3,-1.6,-.6,d({hair:'#8d6a45'}),'hands',.97);
+      dame(-2.55,-.75,.75,d({hair:'#a07a48'}),'weeping',.97);man(-3.45,-.5,.95,m({sash:N.col}),'comfort');
+      man(2.5,-.7,-.7,m({sash:N.col}),'weeping');man(3.5,-.35,-.85,m({hair:'#5a3c26'}),'bowed');
+      dame(1.35,.15,-2.25,d({hair:'#6b4a2e'}),'kneeling',.97);man(-1.2,.25,2.35,m({hair:'#ece7db'}),'kneeling');
+      man(-2.9,1.25,1.25,m({hair:'#ece7db'}),'hands');dame(2.75,1.3,-1.25,d({hair:'#3a2a20'}),'bowed')}
+    else{const m=(c,l,v,o)=>gent(c,l,v,o),d=(gown,petti,hair)=>({gown,petti,trim:'#e8c050',hair});
+      // the ruler before the throne, in robe and crown
+      const rz=Z+1.72,ry=.37;place(0,rz,0,()=>{const robe=rgb(grief?'#222':N.name==='Austria'?'#a3212b':N.col),fur=rgb('#f6f1e6');
+        if(R.female)lady({gown:R.gown||'#d9d4c6',petti:'#f3ead2',trim:'#e8c050',hair:'#a5814f',crown:1},COURT.reign());else person({...gent(R.coat||K.coat,R.trim||'#d9b45a','#f3ead2',{sash:R.sash,br:'#f3ead2'}),crown:1},taller(COURT.reign(),'stand'));extras(COURT.reign());
+        loft([[1.5,.2,.13],[1.3,.27,.17],[.8,.36,.24],[.3,.5,.34],[.02,.62,.44]].map(([y,a,b])=>({c:[0,y,-.06-(1.5-y)*.12],u:[a,0,0],v:[0,0,b]})),robe,14,Math.PI/2+1.05,Math.PI*2.5-1.05);for(const s of[-1,1])path([[s*.1,1.5,.1],[s*.19,1.3,.1],[s*.27,.8,.1],[s*.4,.3,.08],[s*.52,.04,.05]],[.055,.06,.06,.065,.07],fur,7);loft([{c:[0,1.53,-.02],u:[.15,0,0],v:[0,0,.12]},{c:[0,1.42,-.02],u:[.3,0,0],v:[0,0,.2]}],fur,14);for(let i=0;i<7;i++){const a=Math.PI*(.15+i*.28);ell([Math.cos(a)*.255,1.445,-.02+Math.sin(a)*.18],[.012,.028,.012],rgb('#1c1a1c'),5)}},.4,ry,1.08);
+      man(-2.15,-1.9,.3,guard,'present');man(2.15,-1.9,-.3,guard,'present');
+      dame(-3.3,-1.6,.5,d('#3f6f8f','#dfe8ee','#a07a48'),'clap',.97);man(3.35,-1.6,-.5,m('#6a3a7a','#e8c050','#efe3c6'),'hatUp');man(-1.5,-1.15,.45,m('#2f6a4a','#e8c050','#f2e6c8',{hair:'#6b4a2e'}),'cheer');dame(1.5,-1.1,-.45,d('#c98aa0','#f6e6e6','#ece7db'),'cheer',.97);
+      man(-2.55,-.65,.8,m(K.coat,K.lapel,K.vest,{sash:N.col2}),'hatUp');dame(-3.6,-.35,.95,d('#b8862f','#f6ead0','#5a3c26'),'toast',.97);man(2.55,-.6,-.8,m('#8c2f2a','#e8c050','#efe3c6'),'toast');man(3.6,-.3,-.95,m(K.coat,K.lapel,K.vest,{hair:'#5a3c26'}),'cheer');
+      man(-1.55,.55,2.45,m('#4a5f8c','#e8c050','#efe3c6'),'cheer');dame(1.75,.6,-2.4,d('#4f8a6a','#eef3e6','#8d6a45'),'clap',.97);
+      dame(-2.8,1.25,1.5,d('#a5404e','#f6e0d8','#ece7db'),'cheer');man(2.8,1.3,-1.5,m('#3a3f5c','#e8c050','#e6d2a0'),'hatUp')}
+  });return{lights,PX:1.27,PH:1.62,PY:4.6,Z:-3.52,project}}
+// The picture is kept for the page: a canvas, where the painting hangs (in hundredths) and where the candles burn.
+const halls=new Map();
+function court(mood,N){
+  const id=mood+N.name+(N.ruler?.n||'');if(halls.has(id))return halls.get(id);if(!start())return null;const old=FINE;let mesh,info;FINE=true;
+  try{vn=0;xf=null;info=courtMesh(mood,N);mesh=V.slice(0,vn)}finally{FINE=old;xf=null;if(V.length>6e5)V=new Float32Array(600000)}
+  const W=960,H=744,S=Math.min(2,4096/W),GW=W*S,GH=H*S,ppm=H/7.35,top=6.3;glc.width=Math.max(glc.width,GW);glc.height=Math.max(glc.height,GH);const w=glc.width,h=glc.height;
+  gl.viewport(0,0,w,h);gl.clearColor(.05,.04,.05,1);gl.disable(gl.SCISSOR_TEST);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(prog.u.view,1,0,0,0);gl.uniform2f(prog.u.yaw,1,0);gl.uniform1f(prog.u.flat_,0);gl.uniform4f(prog.u.cell,W/2*S/w*2-1,1-top*ppm*S/h*2,ppm*S*2/w,ppm*S*2/h);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,mesh.length/10);gl.uniform4f(prog.u.view,CE,SE,0,0);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(glc,0,0,GW,GH,0,0,W,H);glc.width=glc.height=256;
+  const px=p=>[W/2+p[0]*ppm,(top-p[1])*ppm],grief=mood==='grief',lights=info.lights.map(px),wash=(r,x,y,cols,op)=>{const q=g.createRadialGradient(x,y,0,x,y,r);cols.forEach((k,i)=>q.addColorStop(i/(cols.length-1),k));g.globalCompositeOperation=op;g.fillStyle=q;g.fillRect(0,0,W,H)};
+  if(grief){g.globalCompositeOperation='multiply';g.fillStyle='#c3c6d8';g.fillRect(0,0,W,H);wash(W*.78,W/2,H*.55,['#ffffff','#dddbe4','#5c5c70'],'multiply');for(const s of[-1,1]){const x=W/2+s*W*.315;g.globalCompositeOperation='screen';for(let k=1;k<=5;k++){const e=k*14,q=g.createLinearGradient(x,H*.1,x-s*W*.1,H*.95);q.addColorStop(0,'rgba(120,150,205,0)');q.addColorStop(.25,'rgba(120,150,205,.055)');q.addColorStop(1,'rgba(120,150,205,0)');g.fillStyle=q;g.beginPath();g.moveTo(x-e,H*.1);g.lineTo(x+e,H*.1);g.lineTo(x-s*90+e*1.9,H);g.lineTo(x-s*90-e*1.9,H);g.fill()}}for(const [x,y]of lights)wash(W*.2,x,y,['rgba(255,196,104,.4)','rgba(255,160,76,.17)','rgba(255,140,40,0)'],'screen')}
+  else{wash(W*.8,W/2,H*.42,['#fff6df','#ffe9bd','#a5714a'],'multiply');for(const s of[-1,1])wash(W*.3,W/2+s*W*.32,H*.36,['rgba(255,226,150,.55)','rgba(255,206,120,.16)','rgba(255,200,110,0)'],'screen');for(const [x,y]of lights)wash(W*.05,x,y,['rgba(255,240,190,.95)','rgba(255,200,110,.25)','rgba(255,190,90,0)'],'screen')}
+  g.globalCompositeOperation='source-over';
+  const a=px(info.project([-info.PX,info.PY+info.PH,info.Z])),b=px(info.project([info.PX,info.PY-info.PH,info.Z])),out={src:c.toDataURL('image/jpeg',.88),box:[a[0]/W*100,a[1]/H*100,(b[0]-a[0])/W*100,(b[1]-a[1])/H*100],lights:lights.map(([x,y])=>[x/W*100,y/H*100])};
+  if(halls.size>3)halls.delete(halls.keys().next().value);halls.set(id,out);return out}
 // Buildings share one scale with the troops, a little compressed so towns stay readable.
-function house(c,h,px,py,s,pose){if(!start())return false;const sh=sheet('@'+h.kind,pose||(h.gone?'rubble':h.hit?'ruin':'whole'),h.yaw||0,NOBODY,h.v||0,0,true);if(!sh)return false;blit(c,sh,0,px,py,UNITS*s/PPM*(h.k||1));return true}
+function house(c,h,px,py,s,pose){if(!start())return false;const sh=sheet('@'+h.kind+(BV?.o?.winter?'*':''),pose||(h.gone?'rubble':h.hit?'ruin':'whole'),h.yaw||0,NOBODY,h.v||0,0,true);if(!sh)return false;blit(c,sh,0,px,py,UNITS*s/PPM*(h.k||1));return true}
 // A campaign building as a picture of the asked width, shrunk in steps so it stays crisp on a small map.
 const stamps=new Map();
-function site(kind,N,w){w=Math.max(8,Math.round(w));const id=kind+'|'+N.name+'|'+w;let c=stamps.get(id);if(c)return c;if(!start())return null;const src=sheet('@~'+kind,'whole',0,N,0,0,true);if(!src)return null;
+function site(kind,N,w,snow=false){if(snow)kind+='*';w=Math.max(8,Math.round(w));const id=kind+'|'+N.name+'|'+w;let c=stamps.get(id);if(c)return c;if(!start())return null;const src=sheet('@~'+kind,'whole',0,N,0,0,true);if(!src)return null;
   let from=src.c,fw=src.cw,fh=src.ch;while(fw>w*2){const d=document.createElement('canvas');d.width=Math.ceil(fw/2);d.height=Math.ceil(fh/2);const g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,fw,fh,0,0,d.width,d.height);from=d;fw=d.width;fh=d.height}
   c=document.createElement('canvas');c.width=w;c.height=Math.round(w*src.ch/src.cw);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,fw,fh,0,0,c.width,c.height);c.ax=.5;c.ay=src.ay/src.ch;if(stamps.size>260)stamps.clear();stamps.set(id,c);return c}
 // Horses, limbers, wagons, loose wheels and wrecks: one picture at a place on the field, looking along (fx,fy).
 function piece(c,key,pose,o,f,N,px,py,s,colour=0,v=0){if(dead||!start())return false;const sh=sheet(key,pose,dirOf(o,turn(o,Math.atan2(o.fx,o.fy),frameDt)),key==='draft'?NOBODY:N,v,colour);if(!sh)return false;const n=FRAMES[pose];blit(c,sh,sh.n===n?f:0,px,py+3*s,UNITS*s/PPM);return true}
-return{piece,ready,prepare,house,site,draw,drawFall,drawPlunge,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
+return{court,piece,ready,prepare,house,site,draw,drawFall,drawPlunge,drawDead,begin,remember,sheet,blit,start,clear(){sheets.clear();bytes=0},get size(){return sheets.size},get mb(){return Math.round(bytes/1e6)},get todo(){return plan?plan.first.length+'/'+plan.later.length:''},FRAMES,build,CELL,PPM}
 })();
