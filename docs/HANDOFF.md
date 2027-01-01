@@ -14,6 +14,7 @@ The browser tab showing `game/shell.html` is showing the **source shell**, not t
 | `game/script.js` | Campaign, map and battle rendering, camera, visual effects, practice battles |
 | `game/diplomacy.part.js` | Victory goals, protectorates, treaties and deals |
 | `game/cities.part.js` | City states |
+| `game/unrest.part.js` | Popularity, treaties that run out, restless crowns, uprisings |
 | `game/battle.js` | Battle simulation, movement, combat, fort walls and balance |
 | `game/sound.part.js` | Procedural music and effects through Web Audio |
 | `assets/realistic/` | Painted portraits, backgrounds and editable transparent unit art |

@@ -19,7 +19,7 @@ const BLD={
   mine:{n:'Iron mine',cost:30,on:['hills'],d:'Troops and guns 10% cheaper',gold:()=>2},
   market:{n:'Market',cost:45,on:['plains','hills'],d:'Most gold, more with trade',gold:sz=>3+sz},
   house:{n:'Houses',cost:20,on:['plains','forest'],d:'Room for 10 people, 12 with a farm. Militia',gold:()=>0},
-  church:{n:'Church',cost:50,on:['plains','hills'],d:'+3 popularity a season',gold:()=>0},
+  church:{n:'Church',cost:50,on:['plains','hills'],d:'Lifts popularity. Each one more adds less',gold:()=>0},
   barracks:{n:'Barracks',cost:65,on:['plains','forest','hills'],d:'Infantry and dragoons',gold:()=>0},
   foundry:{n:'Cannon foundry',cost:95,on:['plains','hills'],d:'Guns and howitzers',gold:()=>0},
   trench:{n:'Trenches',cost:18,on:['plains','forest','hills'],d:'Your foot fight from cover here',gold:()=>0},
@@ -42,7 +42,7 @@ const TRAINING={mil:1,inf:2,cav:3,art:3,how:4};
 const BASE={mil:1.8,inf:3,cav:4,hus:4.5,art:4,how:3.5,war:2.9};
 const BEATS={war:['art','how','mil'],mil:[],inf:['cav','hus','mil'],cav:['art','how','mil'],hus:['art','how','mil'],art:['inf','mil'],how:['mil']};
 const BEATEN={war:['cav','hus'],mil:['inf','art','cav','hus'],inf:['art'],cav:['inf'],hus:['inf'],art:['cav','hus'],how:['cav','hus']};
-const TAXG=[0,.3,.55,.85],TAXP=[4,2,0,-5],TAXN=['None','Low','Fair','Harsh'];
+const TAXG=[0,.3,.55,.85],TAXN=['None','Low','Fair','Harsh'];
 const NATIONS=[
   {name:'Prussia',col:'#2a4a8c',col2:'#152a57',coat:'#223a6e',facing:'#c9a55c',txt:'#fff',court:'Court of Berlin',
    ruler:{n:'Frederick II',t:'King in Prussia',coat:'#223a6e',sash:'#e0892b',trim:'#c9a55c',wig:'queue'},gens:['Schwerin','Zieten','Seydlitz','Keith','Leopold of Dessau']},
@@ -129,7 +129,7 @@ const atWar=(a,b)=>a!==b&&real(a)&&real(b)&&R(a,b).st==='war';
 const allied=(a,b)=>a!==b&&real(a)&&real(b)&&R(a,b).st==='alliance';
 const season=()=>(S.turn-1)%4,year=()=>1740+Math.floor((S.turn-1)/4);
 const dateStr=()=>`${SEASONS[season()]} ${year()}`;
-const fname=f=>f===CITYF?'the free city':PRACTICE_NATS?.[f]!=null?NATIONS[PRACTICE_NATS[f]].name:S.fac[f].name;
+const fname=f=>f===CITYF?BV?.o?.rebels?'the rebels':'the free city':PRACTICE_NATS?.[f]!=null?NATIONS[PRACTICE_NATS[f]].name:S.fac[f].name;
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const addU=(a,b)=>{const o=zeroU();for(const t of UT)o[t]=(a[t]||0)+(b[t]||0);return o};
 const owned=f=>S.prov.filter(t=>t.o===f).length;
@@ -243,7 +243,7 @@ function facPower(f){return armyPower(f)+land(f)*.3}
 const fortIn=t=>lvlB(t,'fort')>0,palIn=t=>lvlB(t,'palisade')>0,trenchIn=t=>lvlB(t,'trench')>0;
 function garrisonOf(t){const g=baseGuard(t);const n=fortIn(t)?2:palIn(t)?1:0;return n?{...(g||zeroU()),art:(g?.art||0)+n}:g}
 function baseGuard(t){
-  const z=zeroU();
+  const z=zeroU();if(t.rise)return{...z,mil:t.rise.n};
   if(t.b==='capital')return{...z,mil:3,art:1};
   if(t.b==='city'){if(t.o!=null)return{...z,mil:2,art:1};const c=S.cities.find(c=>S.prov[c.p]===t);return c?.g?{...c.g}:{...z,inf:3,mil:3,art:1}}
   if(t.b==='town'&&t.o!=null)return{...z,mil:2};
@@ -410,7 +410,7 @@ function newGame(diff,nat,opening='balanced',preview=false,goal='land',size='med
   for(let i=0;i<NN;i++){
     const strat=i?pickStrategy(taken):null;if(strat)taken.push(strat);
     const m=i?DIFF[S.diff].start:1,b=i?0:DIFF[S.diff].pBonus;
-    S.fac.push({id:i,name:NATIONS[order[i]].name,alive:true,ai:i>0,strat,genome:i?pickGenome(DIFF[S.diff].brain):null,gold:Math.round(120*m)+b,pop:8,popCap:12,popl:60,tax:2});
+    S.fac.push({id:i,name:NATIONS[order[i]].name,alive:true,ai:i>0,strat,genome:i?pickGenome(DIFF[S.diff].brain):null,gold:Math.round(120*m)+b,pop:8,popCap:12,popl:60,tax:2,mood:[{k:'reign',v:5}],warAt:1});
     S.prov[i].o=i;S.prov[i].b='capital';G.nb[i].forEach(j=>{if(S.prov[j].t!=='water'&&S.prov[j].o==null)S.prov[j].o=i});
     S.armies.push({id:S.nextId++,f:i,p:i,u:{...zeroU(),inf:4,cav:1,mil:1},mv:1,gen:null});
   }
@@ -436,12 +436,13 @@ function save(){if(!UI.headless)store(SKEY,S)}
 function cityOpen(f,c){return c.patron!=null?openWar(f,c.patron):c.war[f]}
 function canStep(f,p){
   const t=T(p);if(t.t==='water')return false;
+  if(t.rise)return f===t.rise.from||sameRealm(f,t.rise.from); // only the crown they rose against may put rebels down
   const a=armyAt(p);if(a&&a.f!==f&&!openWar(f,a.f))return false;
   if(t.o!=null&&t.o!==f&&!openWar(f,t.o)&&!allied(f,t.o))return false;
   if(t.o==null&&t.b==='city'&&!cityOpen(f,cityAt(p)))return false;
   return true;
 }
-function hostileGar(f,p){const t=T(p);if(t.o==null)return t.b==='city'?garrisonOf(t):null;return t.o!==f&&atWar(f,t.o)?garrisonOf(t):null}
+function hostileGar(f,p){const t=T(p);if(t.rise)return garrisonOf(t);if(t.o==null)return t.b==='city'?garrisonOf(t):null;return t.o!==f&&atWar(f,t.o)?garrisonOf(t):null}
 function needsFight(f,p){const a=armyAt(p);return(a&&a.f!==f)||!!hostileGar(f,p)}
 function removeArmy(a,status){const i=S.armies.indexOf(a);if(i>=0){archiveArmy(a,status);S.armies.splice(i,1)}}
 function retreat(a){
@@ -458,7 +459,7 @@ async function battle(af,attA,df,defA,gar,p,night=false){
   const attU=attA.u,defArmyU=defA?defA.u:null;
   if(watchBattle(af,df)){const t=T(p),wk=gar?wallsOf(t):'';
     const gi=a=>a&&a.gen?{name:a.gen.name,lvl:lvlOf(a.gen)}:null;
-    return await liveBattle({night:night&&!!wk,light:!wk&&(season()===2||!!t.r)?'mist':'',trench:trenchIn(t)&&!wk,winter:isWinter(),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
+    return await liveBattle({rebels:!!t.rise,night:night&&!!wk,light:!wk&&(season()===2||!!t.r)?'mist':'',trench:trenchIn(t)&&!wk,winter:isWinter(),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
   }
   // Rivals against each other: settled at once from strength, ground, walls and generals.
   if(af!==0&&df!==0){
@@ -484,7 +485,7 @@ function intelligenceHtml(a,button=true){const r=spyReport(a),age=r?S.turn-r.tur
 function safeRetreats(a,from){if(!a)return[];return nbrs(a.p).filter(p=>p!==from&&T(p).o===a.f&&T(p).t!=='water'&&!armyAt(p))}
 function preBattleHtml(a,p,part,night=false){const attacking=a.f===0,enemy=attacking?armyAt(p):a,mine=attacking?a:armyAt(p),safe=attacking?[]:safeRetreats(mine,a.p);
  const force=part||a.u,siege=attacking&&hostileGar(a.f,p)&&wallsOf(T(p));
- return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${mine&&health(mine)<80?healthHtml(mine):''}${enemy?.gren&&(enemy.u.inf||enemy.u.mil)?`<p class="note">They have much experience: ${eliteName(enemy)}.</p>`:''}${enemy&&health(enemy)<80?`<p class="note">The enemy looks ${healthWord(health(enemy)).toLowerCase()}.</p>`:''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${siege?'<p class="note">At night they shoot worse from afar, but your guns hit the walls less. Morning comes during the battle.</p>':night&&!attacking?'<p class="note">They come in the dark.</p>':''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}${siege?'<button class="btn brass" data-act="prebattle" data-choice="night">Attack at night</button>':''}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${siege?'Attack by day':attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
+ return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:T(p).rise?'the rebels':'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${mine&&health(mine)<80?healthHtml(mine):''}${enemy?.gren&&(enemy.u.inf||enemy.u.mil)?`<p class="note">They have much experience: ${eliteName(enemy)}.</p>`:''}${enemy&&health(enemy)<80?`<p class="note">The enemy looks ${healthWord(health(enemy)).toLowerCase()}.</p>`:''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${siege?'<p class="note">At night they shoot worse from afar, but your guns hit the walls less. Morning comes during the battle.</p>':night&&!attacking?'<p class="note">They come in the dark.</p>':''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}${siege?'<button class="btn brass" data-act="prebattle" data-choice="night">Attack at night</button>':''}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${siege?'Attack by day':attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
 }
 function preBattleChoice(a,p,part,night){return new Promise(resolve=>{UI.preBattle={resolve,a,p,part,night};openModal(preBattleHtml(a,p,part,night))})}
 function moveCost(a,p){return T(a.p).road&&T(p).road&&!needsFight(a.f,p)?0.5:1}
@@ -517,7 +518,7 @@ async function moveArmy(a,p,part,night){
     if(res.genDied){if(res.genDied[0]&&m.gen){log(`General ${m.gen.name} of ${fname(m.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);m.gen=null}
       if(res.genDied[1]&&other&&other.gen){log(`General ${other.gen.name} of ${fname(other.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);other.gen=null}}
     const winner=res.aw?m:other;if(winner&&winner.gen)winner.gen.xp++;
-    if(defF===CITYF&&!res.aw){const c=cityAt(p);for(const t of UT)c.g[t]=Math.max(t==='mil'?1:0,(c.g[t]||0)-(res.dL?.[t]||0));cityGrudge(c,m.f,15)}
+    if(tl.rise){if(!res.aw)tl.rise.n=Math.max(1,tl.rise.n-(res.dL?.mil||0))}else if(defF===CITYF&&!res.aw){const c=cityAt(p);for(const t of UT)c.g[t]=Math.max(t==='mil'?1:0,(c.g[t]||0)-(res.dL?.[t]||0));cityGrudge(c,m.f,15)}
     if(!res.aw){m.mv=0;if(m!==a){mixArmy(a,m.u,m);if(cnt(m.u)>=cnt(a.u))a.fought=S.turn;for(const t of UT)a.u[t]+=m.u[t];if(m.gen){mergeGen(a,m);m.gen=null}archiveArmy(m,`Rejoined ${a.name}`)}if(cnt(a.u)===0)removeArmy(a);return true}
     if(other){if(cnt(other.u)>0)retreat(other);else removeArmy(other)}
   }
@@ -525,16 +526,17 @@ async function moveArmy(a,p,part,night){
   if(m.f===0)campaignEffect(p,'Arrived',m.id,origin);
   if(m===a)a.p=p;else{m.p=p;S.armies.push(m)}
   if(tl.r)m.mv=0;
-  if(tl.o!=null&&tl.o!==m.f&&atWar(m.f,tl.o))capture(m.f,p);
+  if(tl.rise)crushRising(m.f,p);
+  else if(tl.o!=null&&tl.o!==m.f&&atWar(m.f,tl.o))capture(m.f,p);
   else if(tl.o==null&&tl.b==='city')takeCity(m.f,p);
   return true;
 }
 function noteBattle(af,df,p,aw,aL,dL,garrison){
   const where=`Battle of ${placeName(p)}`;
-  const dn=df===CITYF?`the garrison of ${placeName(p)}`:garrison?`the ${fname(df)} garrison`:fname(df);
+  const dn=T(p).rise?`the rebels of ${placeName(p)}`:df===CITYF?`the garrison of ${placeName(p)}`:garrison?`the ${fname(df)} garrison`:fname(df);
   const m=aw?`${where}: ${fname(af)} defeated ${dn}. ${fname(af)} lost ${lossStr(aL)}; the defenders lost ${lossStr(dL)}.`
             :`${where}: ${fname(af)} was thrown back by ${dn}. ${fname(af)} lost ${lossStr(aL)}; the defenders lost ${lossStr(dL)}.`;
-  log(m,af===0||df===0);S.scars.push({p,t:S.turn});
+  log(m,af===0||df===0);S.scars.push({p,t:S.turn});feelBattle(af,df,p,aw,aL,dL);
   if(af===0||df===0)S.lastBattle=m;
   if(af===0||df===0){const won=aw===(af===0),foe=af||df,t=S.tally||(S.tally={won:0,lost:0,since:S.turn});t[won?'won':'lost']++;
     if(real(foe)){buzz(won?'beaten':'won',foe,{where:placeName(p)});if(won){const pal=S.fac.filter(F=>F.id&&F.id!==foe&&F.alive&&!atWar(0,F.id)&&R(F.id,foe).score<0).sort((a,b)=>R(a.id,foe).score-R(b.id,foe).score)[0];if(pal)buzz('cheer',pal.id,{x:foe,where:placeName(p)})}}}
@@ -543,7 +545,7 @@ function takeCity(f,p){const c=cityAt(p);T(p).o=f;c.patron=null;c.trade=Array(NN
   S.fac.forEach(F=>{if(F.id!==f&&F.alive)addRel(f,F.id,-4,'cities')});c.league=false;S.cities.forEach(o=>{if(o!==c){o.rel[f]=Math.max(0,o.rel[f]-20);cityGrudge(o,f,15)}});
   log(`${cap1(fname(f))} storms the free city of ${c.name} and plunders 40 gold. Other courts and cities are alarmed.`,true)}
 function capture(f,p){
-  const tl=T(p),prev=tl.o;tl.o=f;if(tl.was===f)delete tl.was;else if(tl.was==null)tl.was=prev;loseRecruitment(p,prev);loseConstruction(p,prev);
+  const tl=T(p),prev=tl.o,home=tl.was===f,worth=['village','town','city'].includes(tl.b)||wallsOf(tl)?4:2;tl.o=f;if(home)feel(f,'regain',worth,placeName(p));feel(prev,tl.b==='capital'?'capital':'land',tl.b==='capital'?-15:-worth,placeName(p));if(tl.was===f)delete tl.was;else if(tl.was==null)tl.was=prev;loseRecruitment(p,prev);loseConstruction(p,prev);
   const recover=S.fac[f].recovery;
   if(recover&&recover.p===p){tl.b='capital';delete tl.fallenCapital;S.fac[f].recovery=null;log(`${fname(f)} retakes ${placeName(p)}. The crown is restored!`,true);return}
   if(tl.b==='capital'){
@@ -655,7 +657,7 @@ function ownIncome(f){
   const F=S.fac[f],r={gold:0,popCap:0,popl:0,food:0,vpop:0,villages:0,towns:0,land:0,bld:0,cities:0};
   S.prov.forEach((t,i)=>{if(t.o!==f)return;const sz=G.size[i];
     r.land+=TER[t.t].gold*sz+(t.r?1:0);
-    for(const x of bldsOf(t)){r.bld+=BLD[x.b].gold(sz,t)*(x.level>1?1.5:1)*(x.b==='farm'&&isWinter()?.5:1);if(x.b==='house')r.popCap+=houseRoom(t)*x.level;else if(x.b==='farm')r.food+=x.level;else if(x.b==='church')r.popl+=3*x.level}
+    for(const x of bldsOf(t)){r.bld+=BLD[x.b].gold(sz,t)*(x.level>1?1.5:1)*(x.b==='farm'&&isWinter()?.5:1);if(x.b==='house')r.popCap+=houseRoom(t)*x.level;else if(x.b==='farm')r.food+=x.level;}
     switch(t.b){case'capital':r.bld+=8;r.popCap+=12;break;
       case'village':r.bld+=3;r.popCap+=4;r.vpop++;r.villages++;break;case'town':r.bld+=7;r.popCap+=8;r.vpop++;r.towns++;break;
       case'city':r.bld+=8;r.popCap+=8;r.vpop++;break}});
@@ -663,7 +665,7 @@ function ownIncome(f){
   if(F.recovery&&T(F.recovery.refuge).o===f){r.bld+=8;r.popCap+=12}
   r.land=Math.round(r.land);r.bld=Math.round(r.bld);
   const u=unitsOf(f);
-  r.tax=Math.round(F.pop*TAXG[F.tax]);r.popl+=TAXP[F.tax];
+  r.tax=Math.round(F.pop*TAXG[F.tax]);r.popl=popNext(f)-F.popl;
   r.trade=tradeIncome(f);
   r.wage=Math.ceil(UT.reduce((s,t)=>s+u[t]*UNIT[t].up,0));
   r.gold=r.land+r.bld+r.tax+r.trade+r.cities*3-r.wage;
@@ -689,17 +691,16 @@ function peopleText(){
 function applyEconomy(f){
   const F=S.fac[f],r=income(f);F.popCap=r.popCap;
   let g=r.gold-r.vassals;if(F.ai&&g>0)g=Math.round(g*Dz().inc);
-  F.gold+=g;F.popl+=r.popl;
+  F.gold+=g;tickMood(f);
   // Rival courts spend part of a very large hoard.
   if(F.ai&&F.gold>600)F.gold-=Math.floor((F.gold-600)*.15);
   if(r.tithe)S.fac[lordOf(f)].gold+=r.tithe;
-  if(F.gold<0){F.gold=0;F.popl-=6;
+  if(F.gold<0){F.gold=0;feel(f,'wages',-6);
     const paid=S.armies.filter(a=>a.f===f&&(a.u.hus||a.u.war));
     if(paid.length){for(const k of['hus','war']){const n=paid.reduce((s,a)=>s+a.u[k],0);if(n)log(`Unpaid, ${bandText(k,n)} ${n===1?'leaves':'leave'} ${F.name}.`,f===0)}paid.forEach(a=>{a.u.hus=a.u.war=0;if(!cnt(a.u))removeArmy(a)})}
     else desert(f,.08,'unpaid wages')}
-  F.popl=clamp(F.popl,0,100);
   F.pop+=peopleGrowth(F,r);
-  if(F.popl<15){const cap=capitalOf(f);if(cap<0)return;
+  if(F.popl<REVOLT_AT&&Math.random()<(REVOLT_AT-F.popl)*.06){const cap=capitalOf(f);if(cap<0)return;
     const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&T(i).b!=='capital'&&!armyAt(i));
     if(c.length){c.sort((a,b)=>hop(b,cap)-hop(a,cap));T(c[0]).o=null;log(`Revolt in ${F.name}! ${placeName(c[0])} throws off the crown.`,f===0)}}
 }
@@ -740,7 +741,7 @@ function lockedTroopsHtml(p=null){
 }
 function recruit(f,p,type){
   const F=S.fac[f],t=T(p),unit=UNIT[type];if(!F?.alive||!t||!unit||!TRAINING[type]||t.o!==f||!recruitHere(f,p,type)||F.pop<1||F.gold<unitCost(f,type)||F.popl<(unit.popularity||0))return false;
-  const a=armyAt(p);if(a&&a.f!==f)return false;F.gold-=unitCost(f,type);F.pop--;F.popl-=unit.popularity||0;
+  const a=armyAt(p);if(a&&a.f!==f)return false;F.gold-=unitCost(f,type);F.pop--;if(unit.popularity)feel(f,'levy',-unit.popularity);
   S.recruitment=S.recruitment||[];S.recruitment.push({id:S.nextId++,f,p,type,started:S.turn,ready:S.turn+TRAINING[type]});
   if(f===0)S.pmix[type]++;return true;
 }
@@ -831,7 +832,7 @@ function aiBuild(f){
   const fearPlayer=earlyAggressor()&&S.turn<16&&(bordering(f,0)||st==='turtle');
   const want=[];
   if(F.pop>=F.popCap-1||rich&&F.pop>=F.popCap-6)want.push('house');
-  if(F.popl<45)want.push('church');
+  if(F.popl<58&&F.gold>90)want.push('church');
   if(!has('barracks')&&(S.turn>=3||st==='militarist'))want.push('barracks');
   const forts=(st==='turtle'?3:1)+(fearPlayer?1:0)+(g.fort>1.25?1:0)-(g.fort<.75?1:0);
   if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3||rich)&&count('fort')+count('palisade')+count('trench')<forts)want.push(F.gold>=BLD.fort.cost+15?'fort':F.gold>=BLD.palisade.cost+15?'palisade':'trench');
@@ -843,7 +844,7 @@ function aiBuild(f){
 }
 function aiTax(f){const F=S.fac[f];if(F.popl>72&&F.tax<3)F.tax++;else if(F.popl<45&&F.tax>0)F.tax--;else if(F.strat==='economist'&&F.popl>60&&F.tax<2)F.tax++}
 function aiRecruit(f){
-  const F=S.fac[f],st=STRATS[F.strat],hot=anyWar(f)||threat(f),g=F.genome;aiRetrain(f);
+  const F=S.fac[f],st=STRATS[F.strat],hot=anyWar(f)||threat(f),g=F.genome;aiRetrain(f);if(!hot&&aiStandDown(f))return;
   if(S.merc&&hot&&F.gold>110&&income(f).gold>4)hireHussars(f,Math.floor((F.gold-60)/S.merc.price));
   // Warriors are for crowns with woods to defend, or to fight through.
   if(S.braves&&F.gold>(hot?100:220)&&income(f).gold>4&&(unitsOf(f).war||0)<5&&S.prov.some((t,i)=>t.t==='forest'&&(t.o===f||nbrs(i).some(q=>T(q).o===f))))hireHussars(f,Math.min(3,Math.floor((F.gold-60)/S.braves.price)),'war');
@@ -883,6 +884,7 @@ function aiTarget(f,a,near=99){
     const t=T(i),ha=armyAt(i);let val=0,defU=null;
     if(ha&&ha.f!==f){if(!atWar(f,ha.f))continue;val=2+cnt(ha.u)/3;defU=ha.u}
     if(t.o!=null&&t.o!==f&&atWar(f,t.o)){val=Math.max(val,(t.b==='capital'?16:t.b==='city'?6:t.fallenCapital!=null?9:t.b==='town'?5:t.b==='village'?4:t.b?3:1.4)+G.size[i]*.3);if(t.o===L)val*=1.2;const gg=garrisonOf(t);if(gg)defU=defU?addU(defU,gg):gg}
+    else if(t.rise){if(t.rise.from===f&&!ha){val=9+G.size[i];defU=garrisonOf(t)}}
     else if(t.o==null&&!ha){
       if(t.b==='city'){val=(6+(S.fac[f].strat==='militarist'?2:0))*ex;defU=garrisonOf(t)}
       else if(!war||t.b==='village')val=((t.b==='village'?4:1)+G.size[i]*.35+(nbrs(i).some(j=>T(j).o===f)?.6:0))*ex;
@@ -963,10 +965,10 @@ function aiDiplomacy(ai){
     const distrust=o===0&&trust()<.5&&pa>po;
     if((odds>need||distrust)&&S.turn>=Dz().warFrom&&!busy&&(!allied(ai,o)||mine&&S.turn-(O.lordSince||0)>=(goalKey()==='total'?6:12)&&r.score<25)&&bordering(ai,o)&&Math.random()<(A.strat==='militarist'?.45:.28)*g.agg*(mine?goalKey()==='total'?.6:.3:1)){if(o!==0||!threatenPlayer(ai))declareWar(ai,o);return}
     if(o===prey)return;
-    if(r.st==='neutral'&&r.score>4&&Math.random()<.3){propose(ai,o,'pact');return}
+    if(r.st==='neutral'&&r.score>4&&!cooling(ai,o)&&Math.random()<.3){propose(ai,o,'pact');return}
     if(!r.trade&&r.score>0&&Math.random()<(A.strat==='economist'?.35:.18)*g.trade){propose(ai,o,'tradepact');return}
     if(r.st==='peace'&&lordOf(o)==null&&stance(ai,o,'alliance')>0&&(commonEnemy(ai,o)||L!=null)&&Math.random()<.4){propose(ai,o,'alliance');return}
-    if(canMarry(ai,o)&&r.score>=35&&Math.random()<.08){propose(ai,o,'marriage');return}
+    if(canMarry(ai,o)&&r.score>=35&&!cooling(ai,o)&&Math.random()<.08){propose(ai,o,'marriage');return}
     if(o===0&&A.strat==='militarist'&&pa>po*1.8&&r.score<10&&!allied(ai,o)&&Math.random()<.2){propose(ai,o,'tribute',{amount:30});return}
     // A rich crown buys land on its border from the player.
     if(o===0&&A.gold>220&&r.score>-20&&Math.random()<.06){const p=tradableLand(0,ai).sort((a,b)=>landWorth(b)-landWorth(a))[0];if(p!=null)propose(ai,0,'deal',{deal:{...freshDeal(),giveLand:p,askGold:Math.min(Math.floor(A.gold*.6/5)*5,Math.ceil(landWorth(p)*1.5/5)*5)}})}
@@ -976,14 +978,15 @@ function aiDiplomacy(ai){
     const friend=S.fac.filter(O=>O.alive&&O.id!==ai&&O.id!==L&&canImproveRelations(ai,O.id)&&R(ai,O.id).score<45).map(O=>{const o=O.id;return[(commonEnemy(ai,o)?3:0)+(L!=null&&L!==ai?2:0)+(bordering(ai,o)&&realmPower(o)>realmPower(ai)?1.5:0)+(A.strat==='diplomat'?1.5:0)+(R(ai,o).score>0?.8:0)+Math.random(),o]}).sort((a,b)=>b[0]-a[0])[0];
     if(friend&&friend[0]>2&&Math.random()<.5)improveRelations(ai,friend[1])}
 }
-async function aiTurn(f){const F=S.fac[f];if(!F.alive||S.over)return;aiDiplomacy(f);aiTax(f);aiBuild(f);aiCities(f);aiRecruit(f);await aiMilitary(f)}
+async function aiTurn(f){const F=S.fac[f];if(!F.alive||S.over)return;if(!aiRestless(f))aiDiplomacy(f);aiSpark(f);aiTax(f);aiBuild(f);aiCities(f);aiRecruit(f);await aiMilitary(f)}
 
 /* ============ turn ============ */
 const movementAllowance=a=>a.u.mil+a.u.inf+a.u.art+a.u.how+(a.u.war||0)===0?2:1;
 function resetMoves(){S.armies.forEach(a=>{a.mv=movementAllowance(a);a.marched=0})}
 // Silence refuses a demand or an ally's call; other offers simply lapse.
 // A personal letter is no demand: it waits.
-const demands=()=>S.inbox.filter(m=>m.type!=='word');
+// A treaty that runs out may also wait, until its last season.
+const demands=()=>S.inbox.filter(m=>m.type!=='word'&&!(m.type==='renew'&&tieLeft(0,m.from,m.k)>1));
 // One way to count letters everywhere: all of them, and how many want an answer before the season ends.
 function letterText(){const all=S.inbox.length,n=demands().length;return n?all===1?'1 letter needs an answer':n===all?`${n} letters need an answer`:`${n} of ${all} letters need${n===1?'s':''} an answer`:`${all} letter${all===1?'':'s'} to read`}
 function leaveLetters(){let m;while(m=demands()[0]){const i=S.inbox.indexOf(m);if(['tribute','join','ultimatum','defied'].includes(m.type))answer(i,false);else S.inbox.splice(i,1)}}
@@ -1000,9 +1003,9 @@ async function endTurn(from=1){
     if(!S.over){
       S.fac.forEach(F=>{if(F.alive)applyEconomy(F.id)});
       S.armies.forEach(a=>{const t=T(a.p);if(t.o==null&&t.b!=='city'){t.o=a.f;if(t.b==='village')log(`${cap1(fname(a.f))} claims the village of ${placeName(a.p)}.`,a.f===0)}});
-      relationDrift();courtsTurn();citiesTurn();mercSeason();
+      tickCalm();relationDrift();tickTies();courtsTurn();citiesTurn();mercSeason();
       tickRecoveries();checkOver();tickGoals();
-      restArmies();S.turn++;growTowns();tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);crownsSpeak();
+      restArmies();S.turn++;growTowns();tickConstruction();tickRecruitment();tickRisings();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);crownsSpeak();
     }
     checkOver();save();
   }finally{UI.busy=false}
@@ -1033,7 +1036,8 @@ function inboxText(m){
   switch(m.type){
     case'peace':return`${n} sues for peace${m.gold?` and offers ${m.gold} gold`:' and offers to end the war'}.`;
     case'truce':return`${n} proposes a cease-fire of ${TRUCE_LEN} seasons${m.gold?` and pays ${m.gold} gold for it`:''}. If no peace is signed by then, the war resumes.`;
-    case'pact':return`${n} proposes a treaty of non-aggression.`;
+    case'pact':return`${n} proposes a treaty of non-aggression for ${TIE.peace} seasons.`;
+    case'renew':return`Our ${TIE_NAME[m.k]} ends in ${seasonsText(Math.max(1,tieLeft(0,m.from,m.k)))}. ${m.price?`We renew it for ${m.price} gold.`:'Shall we renew it?'}`;
     case'tradepact':return`${n} proposes a trade pact. A caravan road between your capitals would pay gold to both crowns every season.`;
     case'alliance':return`${n} proposes an alliance against your common enemies.`;
     case'tribute':return`${n} demands ${m.amount} gold in tribute. Refusal may mean war.`;
@@ -1064,6 +1068,7 @@ function validEnvoy(m){
   if(m.type==='askland')return r.st!=='war'&&tradableLand(0,m.from).includes(m.p);
   if(m.type==='askcut')return r.st!=='war'&&S.fac[m.x].alive&&atWar(m.from,m.x)&&!atWar(0,m.x)&&(R(0,m.x).trade||allied(0,m.x));
   if(m.type==='askaid')return r.st!=='war'&&!!anyWar(m.from);
+  if(m.type==='renew')return validRenew(m);
   if(m.type==='peace'||m.type==='truce')return r.st==='war';
   if(m.type==='pact')return r.st==='neutral';
   if(m.type==='alliance')return r.st==='peace';
@@ -1083,6 +1088,7 @@ function answer(i,yes){
     else if(m.type==='peace'||m.type==='pact')makePeace(0,f);
     else if(m.type==='truce'){if(atWar(0,f))makeTruce(0,f)}
     else if(m.type==='alliance')makeAlliance(0,f);
+    else if(m.type==='renew'){if(P.gold<m.price){toast('Not enough gold in the treasury.');S.inbox.splice(i,0,m);return}renewTie(0,f,m.k,m.price)}
     else if(m.type==='tradepact'){if(!atWar(0,f))makeTrade(0,f)}
     else if(m.type==='tribute'){if(P.gold>=m.amount){P.gold-=m.amount;S.fac[f].gold+=m.amount;addRel(0,f,10,'paid');log(`You pay ${m.amount} gold to ${fname(f)}.`)}else{toast('Not enough gold in the treasury.');S.inbox.splice(i,0,m);return}}
     else if(m.type==='join'){if(declareWar(0,m.target,{joined:true}))addRel(0,f,15,'helped')}
@@ -1101,7 +1107,7 @@ function answer(i,yes){
     else if(m.type==='defied')backDown(f);
     else if(m.type==='insult'){}
     else if(m.type==='askland')addRel(0,f,-8,'refused');
-    else if(m.type==='deal'){}
+    else if(m.type==='deal'||m.type==='renew'){}
     else addRel(0,f,-3,'refused');
   }
   checkOver();save();
@@ -2820,7 +2826,7 @@ function liveBattle(o){
     clearPointers();v.calm=reducedMotion();
     const tl=T(o.p),wk=o.fortKind;
     $('btitle').textContent=o.place?`${wk?'Siege':'Battle'} of ${o.place}`:`Battle of ${placeName(o.p)}`;
-    $('bsub').textContent=cap1(`${fname(o.af)} attacks ${o.def&&cnt(o.def)?fname(o.df):o.df===CITYF?'the garrison':'the '+fname(o.df)+' garrison'} · ${TER[o.terrain||tl.t].n.toLowerCase()}${o.river?' across a river':''}${wk==='fort'?' · stone star fort':wk==='palisade'?' · wooden fort':o.trench?' · trenches':wk==='capital'?(o.city?' · walled city':' · city walls'):''}`);
+    $('bsub').textContent=cap1(`${fname(o.af)} attacks ${o.def&&cnt(o.def)?fname(o.df):o.df===CITYF?o.rebels?'the rebels':'the garrison':'the '+fname(o.df)+' garrison'} · ${TER[o.terrain||tl.t].n.toLowerCase()}${o.river?' across a river':''}${wk==='fort'?' · stone star fort':wk==='palisade'?' · wooden fort':o.trench?' · trenches':wk==='capital'?(o.city?' · walled city':' · city walls'):''}`);
     $('bzfort').hidden=!wk;$('bzfort').textContent=wk==='capital'?'View city':'View fort';$('bzfort').classList.toggle('brass',location.hash==='#review-fort');
     renderBattleUI(v);$('bpause')?.focus?.();sizeBattle(v);drawGround(v);B.fx=fxOf(v);SND.init();SND.syncBattle(v);SND.music(true,true);battleMood(v);
     let reviewWarmup=reviewFire?(location.hash==='#practice-close'?150:690):0;
@@ -2852,10 +2858,10 @@ function finishBattle(v){
   const B=v.B,o=v.o;v.sel=[];
   const aL=battleLosses(B,o.att,0),dL=o.def?battleLosses(B,o.def,1):garLoss(B,o.gar);
   v.result={aw:B.loser===1,aL,dL,genDied:B.genDied,explanation:battleExplanation(B)};SND.ending(v.ps<0||(v.ps===0)===(B.loser===1));if(v.ps<0)SND.won=false;renderBattleUI(v);
-  const mine=v.ps>=0?(v.ps===0)===v.result.aw:null,why=battleCauses(B,[fname(o.af),o.df===CITYF?'the free city':fname(o.df)]).slice(0,2);
+  const mine=v.ps>=0?(v.ps===0)===v.result.aw:null,why=battleCauses(B,[fname(o.af),fname(o.df)]).slice(0,2);
   $('bres').innerHTML=`<h2>${mine==null?'':mine?'Victory at ':'Defeat at '}${o.place||placeName(o.p)}</h2>
    <p>${cap1(fname(o.af))} lost ${lossStr(aL)}.</p><p>The defenders lost ${lossStr(dL)}.</p>
-   <p style="color:var(--muted);font-size:13px">${cap1(v.result.aw?fname(o.af):o.df===CITYF?'the free city':fname(o.df))} holds the field.${B.wallMax&&B.wallHp<B.wallMax?` The walls stand at ${Math.round(B.wallHp/B.wallMax*100)}%.`:''}${B.genDied.some(Boolean)?' A general has fallen.':''} The fallen lie where they fell.</p>
+   <p style="color:var(--muted);font-size:13px">${cap1(v.result.aw?fname(o.af):fname(o.df))} holds the field.${B.wallMax&&B.wallHp<B.wallMax?` The walls stand at ${Math.round(B.wallHp/B.wallMax*100)}%.`:''}${B.genDied.some(Boolean)?' A general has fallen.':''} The fallen lie where they fell.</p>
    <h3>Why the battle ended</h3>${why.map((x,i)=>`<p${i?' class="note"':''}>${esc(x.text)}.</p>`).join('')}${v.result.explanation.length>1?`<details><summary>Recorded turning points</summary><ul>${v.result.explanation.slice(1).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p>Recorded events from this battle. Times use the battle clock.</p></details>`:''}
    <button class="btn brass" data-act="bdone">Return to the map</button>`;
   $('bres').hidden=false;syncOverlayFocus();$('bres').querySelector?.('button')?.focus?.();
@@ -3041,6 +3047,11 @@ function draw(){
   S.cities.forEach(c=>{if(T(c.p).o!=null)return;const x=G.c[c.p][0]*ts,y=(G.c[c.p][1]-.74)*ts;
     if(near&&c.patron!=null){ctx.fillStyle=NF(c.patron).col;ctx.beginPath();ctx.arc(x,y,ts*.08,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
     if(c.war[0]){ctx.strokeStyle='#c0392b';ctx.lineWidth=2;const k=Math.max(3.5,ts*.08);ctx.beginPath();ctx.moveTo(x-k,y-k);ctx.lineTo(x+k,y+k);ctx.moveTo(x+k,y-k);ctx.lineTo(x-k,y+k);ctx.stroke()}});
+  // Rebels: a torn red flag over the land they hold, and how many they are.
+  S.prov.forEach((t,p)=>{if(!t.rise)return;const x=G.c[p][0]*ts,y=(G.c[p][1]+(t.b?.34:.1))*ts,h=Math.max(13,ts*.4),w=h*1.15;ctx.save();ctx.lineJoin='round';
+    ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,h*.1);ctx.beginPath();ctx.moveTo(x-w/2,y+h*.3);ctx.lineTo(x-w/2,y-h*1.2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-w/2,y-h*1.2);ctx.lineTo(x+w*.5,y-h*1.1);ctx.lineTo(x+w*.28,y-h*.86);ctx.lineTo(x+w*.5,y-h*.66);ctx.lineTo(x+w*.24,y-h*.44);ctx.lineTo(x-w/2,y-h*.3);ctx.closePath();ctx.fillStyle='#a3231b';ctx.fill();ctx.strokeStyle='#ffe9c4';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font=`bold ${Math.round(h*.6)}px ui-sans-serif,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.rise.n,x-w*.12,y-h*.74);ctx.restore()});
   for(const s of S.scars){if(S.turn-s.t>1)continue;const x0=(G.c[s.p][0]+.38)*ts,y0=(G.c[s.p][1]-.38)*ts,k=Math.max(3,ts*.1);ctx.strokeStyle='#5a1a12';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(x0-k,y0-k);ctx.lineTo(x0+k,y0+k);ctx.moveTo(x0+k,y0-k);ctx.lineTo(x0-k,y0+k);ctx.stroke()}
   if(near){const fs=Math.max(10,Math.min(13,ts*.22)),all=ts>=56;ctx.font=`italic ${fs}px "Libre Caslon Text",Georgia,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -3098,7 +3109,7 @@ cv.addEventListener('click',async e=>{
     checkOver();save();render();showMoments();return;
   }
   if(a&&a.f===0&&a.mv>0&&nbrs(a.p).includes(p)&&!canStep(0,p)){const t=T(p);
-    if(t.o!=null&&t.o!==0&&!atWar(0,t.o))toast(`Declare war on ${S.fac[t.o].name} first.`);
+    if(t.o!=null&&t.o!==0&&!atWar(0,t.o))toast(t.rise?'Rebels hold this land. Only the crown they rose against can march in.':`Declare war on ${S.fac[t.o].name} first.`);
     else if(t.b==='city'&&t.o==null)toast(`Declare war on ${cityAt(p).patron!=null?fname(cityAt(p).patron):placeName(p)} first.`)}
   S.sel=p;UI.part=null;UI.tab='tile';UI.confirm=null;render();$('panel').scrollTop=0;
 });
@@ -3175,7 +3186,7 @@ function render(){
   if(UI.tab==='lands'&&S?.sel!=null&&T(S.sel).o!==0)S.sel=null;
   if(!S||UI.headless)return;const P=S.fac[0],inc=income(0);if(UI.mapOpen!==mapShape())sizeMap();
   $('date').textContent=`${S.fac[0].name} · ${dateStr()}`;
-  $('res').innerHTML=`<span class="chip"><small>Gold</small><b>${P.gold}</b>${sign(inc.gold)}</span><button class="chip" data-act="people" aria-label="People: ${P.pop} free, room for ${inc.popCap}"><small>People</small><b>${P.pop}/${inc.popCap}</b>${sign(peopleGrowth(P,inc,clamp(P.popl+inc.popl,0,100)))}</button><span class="chip"><small>Popularity</small><b class="${P.popl<30?'neg':P.popl>=60?'pos':''}">${P.popl}</b>${sign(inc.popl)}</span>`;
+  $('res').innerHTML=`<span class="chip"><small>Gold</small><b>${P.gold}</b>${sign(inc.gold)}</span><button class="chip" data-act="people" aria-label="People: ${P.pop} free, room for ${inc.popCap}"><small>People</small><b>${P.pop}/${inc.popCap}</b>${sign(peopleGrowth(P,inc,clamp(P.popl+inc.popl,0,100)))}</button><button class="chip" data-act="popl" aria-label="Popularity ${P.popl}: see why"><small>Popularity</small><b class="${P.popl<30?'neg':P.popl>=60?'pos':''}">${P.popl}</b>${sign(inc.popl)}</button>`;
   const tabs=[['tile','Orders'],['lands','Lands'],['realm','Realm'],['diplo','Diplomacy'],['council','Council']];
   $('tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${UI.tab===k}" data-act="tab" data-t="${k}">${n}${k==='diplo'&&S.inbox.length?' •':''}${k==='realm'&&(S.merc||S.braves)?' •':''}</button>`).join('');
   $('desk').classList.toggle('card-tile',UI.tab==='tile');$('panel').innerHTML=contextualHelp()+{tile:tilePanel,realm:realmPanel,diplo:diploPanel,council:councilPanel,lands:landsPanel}[UI.tab]();
@@ -3215,7 +3226,7 @@ function showFortButton(){
 // The territory card: name and owner, key facts, then one block of actions at a time.
 function provinceFacts(p){
   const t=T(p),sz=G.size[p],g=garrisonOf(t),wall=wallsOf(t),f=[];if(t.t==='water')return f;
-  const gold=TER[t.t].gold*sz+(t.r?1:0)+buildingGold(t,sz)+({capital:8,village:3,town:7,city:8}[t.b]||0),room=({capital:12,village:4,town:8,city:8}[t.b]||0)+houseRoom(t)*lvlB(t,'house'),joy=3*lvlB(t,'church');
+  const gold=TER[t.t].gold*sz+(t.r?1:0)+buildingGold(t,sz)+({capital:8,village:3,town:7,city:8}[t.b]||0),room=({capital:12,village:4,town:8,city:8}[t.b]||0)+houseRoom(t)*lvlB(t,'house'),nc=S.prov.reduce((n,x)=>n+(x.o===0?lvlB(x,'church'):0),0),joy=t.o===0&&lvlB(t,'church')?Math.round(churchLift(nc)/nc):0;
   f.push(['Gold',`+${Math.round(gold)}`]);if(room)f.push(['People',room]);if(joy)f.push(['Popularity',`+${joy}`]);
   if(g&&cnt(g))f.push(['Guard',cnt(g)]);if(wall&&wall!=='capital')f.push(['Walls',wall==='palisade'?'Wood':'Stone']);
   const def=(TER[t.t].def-1)*100+(t.r?25:0);if(def>=1)f.push(['Defence',`+${Math.round(def)}%`]);
@@ -3269,7 +3280,7 @@ function buildHtml(p,brief=false){
 function tilePanel(){
   if(S.sel==null){const L=readyArmies();return`<div class="row" style="justify-content:space-between"><b>${L.length?`${L.length} arm${L.length===1?'y':'ies'} ready to march`:'All armies have marched'}</b>${nextArmyHtml(null)}</div>${goalLineHtml()}${underWayHtml()}`}
   const p=S.sel,t=T(p),a=armyAt(p),c=cityAt(p),mine=t.o===0,free=t.o==null,water=t.t==='water';
-  const own=water?'':free?(c?mindOf(c).n:'Unclaimed'):S.fac[t.o].name,col=water?'#5f87a0':free?(c?CITYNAT.col:'#8d8468'):NF(t.o).col;
+  const own=water?'':free?(c?mindOf(c).n:'Unclaimed'):t.rise?'In revolt':S.fac[t.o].name,col=water?'#5f87a0':free?(c?CITYNAT.col:'#8d8468'):NF(t.o).col;
   const kind={capital:'Capital',city:'City state',village:'Village',town:t.fallenCapital!=null?`Fallen capital of ${fname(t.fallenCapital)}`:'Town'}[t.b]||(water?'Water':`${SIZEN[G.size[p]]} ${TER[t.t].n.toLowerCase()}`);
   let h=`<div class="tcard"><div class="thead"><span class="sw" style="background:${col}"></span><div><h3>${placeName(p)}</h3><div class="fine">${[own&&`<b>${esc(own)}</b>`,kind].filter(Boolean).join(' · ')}</div></div><button class="btn xbtn" data-act="mapdeselect" aria-label="Unselect ${esc(placeName(p))}">×</button></div>
     ${water?'':`<div class="facts">${provinceFacts(p).map(([k,v])=>`<span class="fact"><small>${k}</small><b>${v}</b></span>`).join('')}</div>`}</div>`;
@@ -3285,7 +3296,7 @@ function tilePanel(){
   }
   if(a?.f===0)h+=armyCardHtml(a,p);
   if(c&&free)h+=`<div class="fine">${esc(cityMood(c))}</div>${c.war[0]?'':cityMeter(c)}<div class="row">${cityButtons(c,S.cities.indexOf(c))}</div>`;
-  h+=territoryWarHtml(p);
+  h+=riseHtml(p)+territoryWarHtml(p);
   const near=!a&&!water&&(free&&!c||t.o!=null&&openWar(0,t.o)||c?.war[0])?nearestArmy(p):null;
   if(near)h+=`<div class="row"><button class="btn sm brass" data-act="site" data-p="${near.p}">Nearest army · ${hop(near.p,p)} away ›</button>${free&&!c?'<span class="fine">March in and end the season to claim it.</span>':''}</div>`;
   if(a&&a.f!==0)h+=`<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>${fname(a.f)}</span></div>${intelligenceHtml(a)}</div>`;
@@ -3317,8 +3328,8 @@ function realmPanel(){
     <div class="row">${[1,2,o.n].filter((n,i,a)=>n<=o.n&&a.indexOf(n)===i).map(n=>`<button class="btn sm ${n===o.n?'brass':''}" data-act="hire" data-k="${k}" data-n="${n}" ${P.gold>=n*o.price?'':'disabled'}>Hire ${n} · ${n*o.price} gold</button>`).join('')}</div></div>`}).join('');
   const merc=offers?`<div class="sec"><div class="lbl">Mercenaries for hire</div>${offers}</div>`:'';
   return`${merc}${recruitmentHtml()}${constructionHtml()}<div class="sec"><div class="lbl">Taxes</div><div class="row">${TAXN.map((n,i)=>`<button class="btn sm ${P.tax===i?'brass':''}" data-act="tax" data-v="${i}">${n}</button>`).join('')}</div>
-  <p>Higher taxes cost popularity. Below 40 the people stop growing; below 15 lands revolt.</p></div>
-  <div class="sec"><div class="lbl">Popularity ${P.popl}</div><div class="meter"><i style="width:${P.popl}%;background:${P.popl<30?'var(--danger)':P.popl<50?'var(--warn)':'var(--good)'}"></i></div></div>
+  <p>Popularity settles ${P.tax<2?`${POP_TAX[P.tax]} higher`:P.tax>2?`${-POP_TAX[P.tax]} lower`:'where the people are content'} with these taxes.</p></div>
+  <div class="sec"><div class="lbl">Popularity ${P.popl}</div>${popHtml()}</div>
   <div class="sec"><div class="lbl">Gold each season</div><div class="kv">
    <span>Land (${owned(0)} provinces, by terrain and size)</span><span>+${r.land}</span><span>Buildings, villages and towns</span><span>+${r.bld}</span>
    <span>Tax from ${P.pop} people</span><span>+${r.tax}</span><span>Trade roads</span><span>+${r.trade}</span>${r.vassals?`<span>From your protectorates</span><span>+${r.vassals}</span>`:''}${r.tithe?`<span>Paid to ${fname(lordOf(0))}, your protector</span><span>−${r.tithe}</span>`:''}${r.cities?`<span>Protected cities (${r.cities})</span><span>+${r.cities*3}</span>`:''}
@@ -3350,8 +3361,8 @@ function crownHtml(f){
   if(!F.alive)return `<div class="rival"><div class="rhead">${courtHtml(f,40,'deposed')}<span class="spacer"></span><span class="pill st-neutral">Fallen</span></div></div>`;
   const r=R(0,f),lord=lordOf(f),mine=lord===0,over=lordOf(0)===f,why=reasonsOf(f),trend=opTrend(f),open=UI.court===f,
     bond=mine?'Your protectorate':over?'Your protector':lord!=null?`Under ${fname(lord)}`:'',
-    state=bond&&(mine||over)?`<span class="pill st-alliance">${bond}</span>`:`${bond?`<span class="pill st-alliance">${bond}</span>`:''}<span class="pill st-${r.st}">${stN[r.st]}${r.st==='truce'?` · ${r.until-S.turn} left`:''}</span>`;
-  const head=`<button class="crown" data-act="court" data-f="${f}" aria-expanded="${open}">${portrait(f,44,r.score/50)}<span class="cmain"><b><span class="sw" style="background:${NF(f).col};vertical-align:-1px"></span> ${esc(F.name)}</b><small>${esc(why[0]?.text||'No history yet')}</small></span><span class="cscore"><b class="${r.score>=10?'pos':r.score<=-10?'neg':''}">${relWord(r.score)} ${signed(r.score)}${trend?`<i>${trend>0?'▲':'▼'}</i>`:''}</b><span class="crow">${r.married?'<span class="pill st-trade">Married</span>':''}${r.trade?'<span class="pill st-trade">Trade</span>':''}${state}</span></span></button>`;
+    state=bond&&(mine||over)?`<span class="pill st-alliance">${bond}</span>`:`${bond?`<span class="pill st-alliance">${bond}</span>`:''}<span class="pill st-${r.st}">${stN[r.st]}${r.st==='truce'?` · ${r.until-S.turn} left`:tieKind(r)&&r.ends!=null&&tieRuns(0,f)?` · ${tieLeft(0,f,r.st)} left`:''}</span>`;
+  const head=`<button class="crown" data-act="court" data-f="${f}" aria-expanded="${open}">${portrait(f,44,r.score/50)}<span class="cmain"><b><span class="sw" style="background:${NF(f).col};vertical-align:-1px"></span> ${esc(F.name)}</b><small>${esc(why[0]?.text||'No history yet')}</small></span><span class="cscore"><b class="${r.score>=10?'pos':r.score<=-10?'neg':''}">${relWord(r.score)} ${signed(r.score)}${trend?`<i>${trend>0?'▲':'▼'}</i>`:''}</b><span class="crow">${r.married?`<span class="pill st-trade">Married${r.wedEnds!=null&&tieLeft(0,f,'marriage')<=12?` · ${tieLeft(0,f,'marriage')} left`:''}</span>`:''}${r.trade?'<span class="pill st-trade">Trade</span>':''}${state}</span></span></button>`;
   if(!open)return `<div class="rival">${head}</div>`;
   const B=(op,label,cls='',dis='')=>`<button class="btn sm ${cls}" data-act="dip" data-op="${op}" data-f="${f}" ${dis}>${label}</button>`,ask=k=>UI.confirm===k+f,t=tributeOffer(f),b=[],hard=[];
   if(dealTreaties(f).length||r.st!=='war')b.push(B('talks',r.st==='war'?'Talks: end the war…':'Talks and treaties…','brass'));
@@ -3369,6 +3380,7 @@ function crownHtml(f){
   const armies=S.armies.filter(a=>a.f===f);
   return `<div class="rival open">${head}<div class="relbar"><i style="left:${(r.score+100)/2}%"></i></div>
     <div class="whys">${why.slice(0,7).map(x=>`<span>${esc(x.text)}</span><b class="${x.v>0?'pos':'neg'}">${signed(x.v)}</b><i>${x.to===x.v?'':Math.abs(x.to)>Math.abs(x.v)?'grows':'fades'}</i>`).join('')||'<span>No history yet</span>'}</div>
+    ${restless(f)?'<div class="fine">No war for years: it looks for a weak neighbour.</div>':''}${r.st!=='war'&&weakTo(0,f)||r.st==='war'&&weakTo(0,f)?`<div class="fine">Less than half your power${bordering(0,f)&&coldTo(0,f)?': its border lands could rise. Tap one on the map':''}.</div>`:''}
     ${ready.length?`<div class="fine">Would sign: ${esc(ready.join(', '))}</div>`:''}${friends.length||foes.length?`<div class="fine">${[friends.length?`Friends: ${esc(friends.join(', '))}`:'',foes.length?`At war with: ${esc(foes.join(', '))}`:''].filter(Boolean).join(' · ')}</div>`:''}
     <div class="row">${b.join('')}</div><div class="row">${hard.join('')}</div>${armies.length?`<details><summary>${armies.length} arm${armies.length===1?'y':'ies'}</summary><div class="row">${armies.map(a=>`<button class="btn sm" data-act="site" data-p="${a.p}">Scout ${esc(a.name)}</button>`).join('')}</div></details>`:''}</div>`;
 }
@@ -3390,7 +3402,7 @@ function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!
  S.fac[f].gold-=amount;S.fac[0].gold+=amount;S.inbox.splice(i,1);makePeace(0,f);log(`${fname(f)} pays you ${amount} gold in reparations for peace.`,true);checkOver();save();return true;
 }
 function msgHtml(m,i){if(m.type==='word')return wordHtml(m);const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
- return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':m.type==='crebel'?`Send ${REBEL_GOLD} gold`:({ultimatum:'Give in',defied:'Go to war',insult:'Answer in kind',askland:'Give it back',askcut:'Agree',askaid:`Send ${m.amount} gold`,marriage:'Accept'})[m.type]||'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">${({ultimatum:"Refuse",defied:"Back down",insult:"Ignore",crebel:"Not now"})[m.type]||"Reject"}</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
+ return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':m.type==='crebel'?`Send ${REBEL_GOLD} gold`:({ultimatum:'Give in',defied:'Go to war',insult:'Answer in kind',askland:'Give it back',askcut:'Agree',askaid:`Send ${m.amount} gold`,marriage:'Accept',renew:m.price?`Renew · ${m.price} gold`:'Renew it'})[m.type]||'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">${({ultimatum:"Refuse",renew:"Let it end",defied:"Back down",insult:"Ignore",crebel:"Not now"})[m.type]||"Reject"}</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
 }
 function councilNotes(){
   const n=[],pm=playerMix(),top=UT.reduce((b,t)=>pm[t]>pm[b]?t:b,'inf');
@@ -3591,6 +3603,9 @@ function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>Woods.</b> In a forest battle, militia and native warriors can lie in ambush. Militia can also fire and fall back, to draw the enemy in front of your line. Warriors are for hire at times, under Realm.</li>
 <li><b>Winter.</b> Snow covers the land, farms give half, and armies heal at half speed.</li>
 <li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
+<li><b>Treaties end.</b> Peace lasts ${TIE.peace} seasons, an alliance ${TIE.alliance}, a royal marriage ${TIE.marriage}. Two seasons before the end you get a letter and can renew. A crown without war for ${RESTLESS_AFTER} seasons may attack a neighbour with less than half its power.</li>
+<li><b>Popularity.</b> Low taxes, churches, victories and good peace raise it. Defeats, long wars, broken promises and calling up militia lower it. Tap the number to see why.</li>
+<li><b>Uprisings.</b> Tap a land across your border whose crown is no friend and has less than half your power. Gold makes its people rise. If they hold ${RISE_HOLD} seasons, your popularity decides: from ${RISE_HIGH} the land joins you, from ${RISE_LOW} it is a free city under your protection, below that it is simply free. Rivals can do the same to you when you are weak.</li>
 <li><b>City states.</b> Befriend them for trade, troops and news, or storm their walls.</li>
 <li><b>Ending in peace.</b> When only allies, royal marriages and protectorates are left, you can end the war and win, or play on. After any victory you can rule on.</li>
 <li><b>Letters.</b> Crowns write to you. Your answer changes what they think, and sometimes what they do. Letters never block the season.</li>
@@ -3724,7 +3739,7 @@ document.addEventListener('click',async e=>{
     else if(act==='bdone'&&v.result){v.closed=true;$('battle').hidden=true;syncOverlayFocus();BV=null;$('endbtn')?.focus?.();SND.music(true,false);v.resolve(v.result)}
     return;
   }
-  if(act!=='resetmem'&&act!=='endturn'&&act!=='demolish'&&act!=='cwar'&&act!=='disband'&&!(act==='dip'&&['war','surrender','release','insult'].includes(d.op)))UI.confirm=null;
+  if(act!=='resetmem'&&act!=='endturn'&&act!=='demolish'&&act!=='cwar'&&act!=='rise'&&act!=='disband'&&!(act==='dip'&&['war','surrender','release','insult'].includes(d.op)))UI.confirm=null;
   if(d.why){toast(d.why);return}
   switch(act){
     case'tipdone':(S.tips||(S.tips={}))[d.tip]=true;save();render();break;
@@ -3733,6 +3748,8 @@ document.addEventListener('click',async e=>{
     case'tab':UI.tab=d.t;$('panel').scrollTop=0;render();if(d.t==='lands'){centreMap();showLand()}break;
     case'mail':showReport();break;
     case'people':toast(peopleText());break;
+    case'popl':openModal(`<h2>Popularity ${S.fac[0].popl}</h2>${popHtml()}<button class="btn" data-act="close">Close</button>`);break;
+    case'rise':{const p=+d.p;if(UI.confirm!=='rise'+p){UI.confirm='rise'+p;render();break}UI.confirm=null;const k=spark(0,p);if(k)toast(k==='seen'?'They rise! But your gold was found.':'They rise! Nobody knows who paid.');save();render();break}
     case'court':UI.court=UI.court===+d.f?null:+d.f;render();break;
     case'threaten':{const f=+d.f,x=demandsOn(f)[+d.i];if(!x)break;const k=ultimatum(f,x);closeModal();toast(k==='yes'?`${fname(f)} gives in: ${demandText(x)}.`:k==='no'?`${fname(f)} refuses your ultimatum. War, or back down?`:'They heard a threat from you only lately.');checkOver();save();render();break}
     case'news':if(UI.newsAll||S.report.length<3)$('news').hidden=true;else showNews(true);break;
@@ -3884,7 +3901,7 @@ function start(data){
   S.recruitment=S.recruitment||[];S.construction=S.construction||[];S.intel=S.intel||{};S.spyAttempts=S.spyAttempts||{};for(const c of S.cities){c.trade=c.trade||Array(NN).fill(false);c.improved=c.improved||Array(NN).fill(0)}
   fillCities();
   if(S.rules!==2){S.rules=2;S.goal=S.goal||'total';for(const k in S.rel){const r=S.rel[k];r.aff=r.aff??0;r.since=r.since||1}}
-  seedOpinions();
+  seedOpinions();seedTies();
   S.tips=S.tips||{};S.generalHistory=S.generalHistory||{};S.armyArchive=S.armyArchive||[];S.armies.forEach(a=>{armyRecord(a);generalRecord(a)});UI.pick.opening=S.opening||'balanced';
   // Whatever happens while drawing the map, the menu must appear.
   try{sizeMap();render()}catch(e){console.error(e)}

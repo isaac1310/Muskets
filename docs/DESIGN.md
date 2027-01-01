@@ -70,7 +70,7 @@ One resource, **gold**, plus **people** (needed to recruit) and **popularity**.
 | Iron mine | 30 | hills | troops and guns 10% cheaper per level, 30% at most; 2 gold |
 | Market | 45 | plains, hills | the gold building: 3 + size, and boosts trade roads |
 | Houses | 20 | plains, forest | room for 6 people; raise civilian militia |
-| Church | 50 | plains, hills | +3 popularity |
+| Church | 50 | plains, hills | lifts popularity: 8, then 5, 3, 2… (20 at most) |
 | Barracks | 55 | any land | line infantry; level 2 unlocks dragoons |
 | Cannon foundry | 80 | plains, hills | field guns; level 2 unlocks howitzers |
 | Wooden fort | 35 | any land | palisade + 1 gun, defence ×1.3 |
@@ -80,7 +80,7 @@ One resource, **gold**, plus **people** (needed to recruit) and **popularity**.
 Every land holds up to three buildings, all different, beside its capital, village, town or city. Each further
 building in the same land costs one more time its price, and one project runs per land at a time.
 
-- **Taxes**: gold per person (0 / .3 / .55 / .85) and popularity per season (+4 / +2 / 0 / −5).
+- **Taxes**: gold per person (0 / .3 / .55 / .85) and where popularity settles (+20 / +10 / 0 / −20).
 - **Pay**: every unit costs pay each season (see §5).
 - **Empty treasury**: −6 popularity. Hussars leave first, then 8% of soldiers desert.
 - **Population growth**:
@@ -88,7 +88,7 @@ building in the same land costs one more time its price, and one project runs pe
   - popularity 40+: +1;
   - villages and towns add +1 more;
   - below 25 the population shrinks.
-- **Revolt**: below 15 popularity, the province farthest from your capital revolts.
+- **Revolt**: below 20 popularity it may happen, more likely the lower it is: the province farthest from your capital leaves.
 
 ---
 
@@ -760,3 +760,13 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Home page** (`home.part.js`): smoke, flashes and flags move; the first button leads back to the campaign.
 - **Battle zoom**: no + and − buttons. Two fingers, trackpad or mouse wheel.
 - Checks: `night_check.js`, `recordings_check.js`, `rangers_check.js`, `atmosphere_check.js`.
+
+## 1.29.0: Europe stays at war
+
+- **Popularity** (`F.mood`, `feel`, `nextMood`, `popHtml`): 55 plus named reasons, and the number is always their sum. Taxes, churches and a war longer than 8 seasons pull it up or down by at most 4 a season until they are paid in full. News (victories, defeats, heavy losses, land lost or regained, a wedding, a good peace, militia called up, a broken promise, unpaid wages, being caught) fades by a point a season. One kind of news moves it by 15 at most. Old saves keep their number: what has no reason is "Older events" and fades too.
+- **Treaties end** (`TIE`, `r.ends`, `r.wedEnds`, `tickTies`): peace 16 seasons, alliance 28, marriage 48. Rivals sign for up to 3 seasons more or less, so they never end together. Two seasons before the end the player gets a `renew` letter: free, for a price, or only the news that they will not. It blocks nothing until its last season. Rivals renew by `renewOdds`; after a treaty has lapsed they wait 8 seasons. Protectorates and trade roads have no end. `seedTies` gives the ties of old saves a last term, one after the other.
+- **Restless crowns** (`restless`, `aiRestless`): 16 seasons without a war. Such a crown attacks a neighbour only when it has less than half its power (`weakTo`), no treaty and no strong friends. Power is army strength; land adds very little, so many lands with few soldiers are weak only when the army is. The player is told a season before.
+- **Careless courts** (`peaceArmy`, `aiStandDown`): after 6 quiet seasons a merchant, a diplomat or a fortifier lets soldiers go home, down to a share of its strongest neighbour. Militarists never do, and nobody does beside an enemy. Without this all armies grow alike and no neighbour is ever weak.
+- **Uprisings** (`spark`, `t.rise`, `tickRisings`, `riseHtml`): from the card of a land on the shared border of a weak crown that is no friend. 2 to 6 militia by size, 150 to 400 gold, half as much again behind walls, never a capital, once in 8 seasons. Found out one time in three: −25 opinion, a cause for war, −6 popularity. Rebels hold the land as `CITYF`; only the crown they rose against can march in. After 2 seasons the popularity of whoever paid decides: 65 joins, 40 a free city under protection (`foundCity`), below that the land is free. Rivals do it only to a player with less than half their power (`aiSpark`).
+- Measured over eight campaigns, turns 41 to 90, before and after: wars between rivals at any time 0.28 → 0.76, lands changing hands in ten turns 2.7 → 10.7.
+- Check: `unrest_check.js`.

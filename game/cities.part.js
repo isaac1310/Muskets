@@ -11,7 +11,7 @@ function fillCity(c,mind){
   c.aff=c.aff||Array.from({length:NN},()=>Math.floor(Math.random()*13));c.ban=c.ban||Array(NN).fill(0);c.last=c.last||{};c.warTurn=c.warTurn||{};return c;
 }
 function fillCities(){const kinds=Object.keys(MINDS),k0=(S.seed>>>0||0)%4;S.cities.forEach((c,i)=>fillCity(c,kinds[(i+k0)%4]))}
-const cityFree=c=>T(c.p).o==null,cityAlone=c=>cityFree(c)&&c.patron==null;
+const cityFree=c=>T(c.p).o==null&&!T(c.p).rise,cityAlone=c=>cityFree(c)&&c.patron==null;
 const mindOf=c=>MINDS[c.mind]||MINDS.trader;
 const guardPower=c=>strength(c.g||CITY_GUARD(),GENERIC);
 const leagueOf=c=>c.league?S.cities.filter(o=>o.league&&cityAlone(o)):[c];
@@ -32,7 +32,7 @@ function cityTarget(c,f){
   const th=c.threat;return clamp((c.aff[f]||0)+(bishopIn(c,f)?20:0)+(c.wed===f?20:0)+(c.trade[f]?c.mind==='trader'?35:25:0)+(th!=null&&th!==f&&atWar(f,th)?15:0)-(leader()===f?10:0)-c.grudge[f],0,60);
 }
 function cityMood(c){
-  if(!cityFree(c))return `Occupied by ${fname(T(c.p).o)}.`;const wars=S.fac.filter(F=>F.alive&&c.war[F.id]&&c.patron==null).map(F=>fname(F.id)),mates=leagueOf(c).filter(o=>o!==c).map(o=>o.name),s=[];
+  if(!cityFree(c))return T(c.p).rise?'In revolt.':`Occupied by ${fname(T(c.p).o)}.`;const wars=S.fac.filter(F=>F.alive&&c.war[F.id]&&c.patron==null).map(F=>fname(F.id)),mates=leagueOf(c).filter(o=>o!==c).map(o=>o.name),s=[];
   if(c.patron!=null)s.push(`Protected by ${c.patron===0?'you':fname(c.patron)}.`);
   if(c.patron!=null&&c.unrest){const n=Math.max(1,c.unrest.at-S.turn);s.push(`It is restless and may ${c.unrest.to==null?'stand alone':c.unrest.to===0?'join you':`join ${fname(c.unrest.to)}`} in ${n} season${n===1?'':'s'}.`)}
   if(c.wed!=null&&S.fac[c.wed]?.alive)s.push(`Joined by marriage to ${c.wed===0?'you':fname(c.wed)}.`);
@@ -230,7 +230,7 @@ function cityButtons(c,i){
   return b.join('');
 }
 function cityCard(c,i){
-  if(!cityFree(c))return`<div class="rival"><div class="rhead"><b>${c.name}</b><span class="spacer"></span><span class="pill st-neutral">Held by ${fname(T(c.p).o)}</span></div></div>`;
+  if(!cityFree(c))return`<div class="rival"><div class="rhead"><b>${c.name}</b><span class="spacer"></span><span class="pill st-neutral">${T(c.p).rise?'In revolt':`Held by ${fname(T(c.p).o)}`}</span></div></div>`;
   const warB=c.patron==null&&!c.war[0]?`<button class="btn sm red" data-act="cwar" data-c="${i}">${UI.confirm==='cwar'+i?(leagueOf(c).length>1?'Confirm war on the whole league':'Confirm war on '+c.name):'Declare war'}</button>`:'';
   return`<div class="rival"><div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${c.name}</b><div class="fine">${mindOf(c).n}</div></div><span class="spacer"></span>${c.trade[0]?'<span class="pill st-trade">Trade pact</span>':''}${c.war[0]&&c.patron==null?'<span class="pill st-war">At war with you</span>':c.patron!=null?`<span class="pill st-alliance">Protected by ${c.patron===0?'you':fname(c.patron)}</span>`:c.league?'<span class="pill st-peace">City League</span>':'<span class="pill st-neutral">Independent</span>'}</div>
     <p>${esc(cityMood(c))}</p>${c.war[0]?'':cityMeter(c)}${c.trade[0]?`<p class="note">Trade pact · ${!cityPeaceful(0,c)?'suspended by war':routes().find(r=>r.city===c.p&&r.a===0)?.blocked?'caravans raided':'2–6 gold each season while the road is open'}</p>`:''}

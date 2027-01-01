@@ -4,6 +4,7 @@
    game/battle.js   live battle simulation (no DOM)
    game/diplomacy.part.js victory goals, protectorates, treaties and deals
    game/cities.part.js city states: character, guard, league, letters, favours
+   game/unrest.part.js popularity, treaties that run out, restless crowns, uprisings
    game/sound.part.js  synthesised music and effects
    game/recordings.part.js recorded sounds and music: night, dawn, mist and forest
    game/warriors.part.js, game/camp.part.js, game/atmosphere.part.js warriors, tents and fires, night and mist to look at
@@ -19,7 +20,7 @@ g = root / "game"
 script = (g / "script.js").read_text().replace("/*__BATTLE__*/", (g / "battle.js").read_text()).replace("/*__SOUND__*/", (g / "sound.part.js").read_text() + "\n" + (g / "recordings.part.js").read_text()).replace("/*__MODELS__*/", (g / "models.part.js").read_text().replace("/*__WARRIORS__*/", (g / "warriors.part.js").read_text()).replace("/*__RANGERS__*/", (g / "rangers.part.js").read_text()).replace("/*__CAMP__*/", (g / "camp.part.js").read_text())).replace("/*__AIR__*/", (g / "atmosphere.part.js").read_text())
 script = script.replace("/*__HOME__*/", (g / "home.part.js").read_text())
 script = script.replace("/*__DIPLOMACY__*/", (g / "diplomacy.part.js").read_text())
-script = script.replace("/*__CITIES__*/", (g / "cities.part.js").read_text())
+script = script.replace("/*__CITIES__*/", (g / "cities.part.js").read_text() + "\n" + (g / "unrest.part.js").read_text())
 art_dir = root / "assets" / "realistic"
 portrait_names = ["prussia-frederick-ii", "britain-george-ii", "france-louis-xv", "austria-maria-theresa", "russia-elizabeth", "sweden-frederick-i", "spain-philip-v", "poland-augustus-iii"]
 def image_data(path):

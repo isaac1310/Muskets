@@ -92,7 +92,7 @@ function opTargets(a,b){
 }
 const STANDING=new Set(['war','liking','treaty','trade','marriage','border','armies','land','foe','side','friend','fear','word','might']);
 // Seasons a memory needs to lose one point. A broken word is remembered longest.
-const FADE={betray:3,betrayer:3,attack:2,ultimatum:2,left:2,helped:2,amends:2,freed:2};
+const FADE={sparked:2,betray:3,betrayer:3,attack:2,ultimatum:2,left:2,helped:2,amends:2,freed:2};
 function tickOpinion(a,b){
   const r=R(a,b),op=opOf(r),want=opTargets(a,b);
   for(const k of new Set([...Object.keys(op),...Object.keys(want)])){const v=op[k]||0,to=STANDING.has(k)?want[k]||0:0,gap=to-v;
@@ -102,7 +102,7 @@ function tickOpinion(a,b){
 // Older saves know only the number: explain what can be explained, the rest is history.
 function seedOpinions(){for(let a=0;a<NN;a++)for(let b=a+1;b<NN;b++){const r=R(a,b);if(r.op||!S.fac[a].alive||!S.fac[b].alive)continue;r.op=opTargets(a,b);opOf(r)}}
 const WHYS={war:'You are at war',liking:v=>v>0?'They like you':'They dislike you',treaty:(v,f)=>lordOf(f)===0||lordOf(0)===f?'Your bond':R(0,f).st==='alliance'?'Your alliance':'Your treaty',trade:'Trade between you',marriage:'Royal marriage',border:'You share a border',armies:'Your armies at their border',land:'You hold their old land',foe:'You fight the same enemy',side:'You side with their enemy',friend:'You fight their friend',fear:(v,f)=>v>0?`You both fear ${fname(leader()??f)}`:leader()===f?'You fear their power':'They fear your power',word:'You break your word',might:v=>v>0?'They respect your strength':'They see you as weak',
-  gifts:'Your gifts',envoys:'Your envoys',theirs:'Envoys they sent',deals:'Treaties signed',peace:'Peace was made',helped:'You helped them',aid:'They helped you',amends:'You gave land back',freed:'You set them free',paid:'You paid them',betray:(v,f)=>R(0,f).by===f?'They broke a treaty':'You broke a treaty',attack:(v,f)=>R(0,f).by===f?'The war they started':'The war you started',betrayer:'You betrayed others',tribute:'You demanded tribute',refused:'You refused them',left:'You left them in a war',spy:'Your spy was caught',road:'You closed the trade road',cities:'You attacked free cities',insult:'Insults',ultimatum:'Your ultimatum',respect:'You backed down',past:'Older events'};
+  gifts:'Your gifts',envoys:'Your envoys',theirs:'Envoys they sent',deals:'Treaties signed',peace:'Peace was made',helped:'You helped them',aid:'They helped you',amends:'You gave land back',freed:'You set them free',paid:'You paid them',betray:(v,f)=>R(0,f).by===f?'They broke a treaty':'You broke a treaty',attack:(v,f)=>R(0,f).by===f?'The war they started':'The war you started',betrayer:'You betrayed others',tribute:'You demanded tribute',refused:'You refused them',left:'You left them in a war',spy:'Your spy was caught',road:'You closed the trade road',cities:'You attacked free cities',insult:'Insults',sparked:'An uprising you paid for',ultimatum:'Your ultimatum',respect:'You backed down',past:'Older events'};
 const whyText=(k,v,f)=>typeof WHYS[k]==='function'?WHYS[k](v,f):WHYS[k]||WHYS.past;
 function reasonsOf(f){const r=R(0,f),op=opOf(r),want=opTargets(0,f);
   return Object.entries(op).filter(([,v])=>v).map(([k,v])=>({k,v,text:whyText(k,v,f),to:STANDING.has(k)?want[k]||0:0})).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v))}
@@ -110,7 +110,7 @@ const opTrend=f=>{const r=R(0,f),w=opTargets(0,f),op=opOf(r);let n=0;for(const k
 const tradeTone=(a,b)=>{const s=R(a,b).score;return s>=60?2:s>=30?1:s<=-10?-1:0};
 
 /* ----- marriages, insults and ultimatums ----- */
-function makeMarriage(a,b){if(a===0||b===0)buzz('joy',a||b,{wed:true});R(a,b).married=S.turn;addRel(a,b,5,'deals');log(`The courts of ${fname(a)} and ${fname(b)} celebrate a royal marriage.`,a===0||b===0)}
+function makeMarriage(a,b){if(a===0||b===0)buzz('joy',a||b,{wed:true});R(a,b).married=S.turn;tieFrom(a,b,'marriage');feel(a,'wed',6,fname(b));feel(b,'wed',6,fname(a));addRel(a,b,5,'deals');log(`The courts of ${fname(a)} and ${fname(b)} celebrate a royal marriage.`,a===0||b===0)}
 const canMarry=(a,b)=>['peace','alliance'].includes(R(a,b).st)&&!married(a,b)&&weddings(a)<2&&weddings(b)<2;
 const INSULT_WAIT=4,THREAT_WAIT=8;
 // An insult gives the insulted crown four seasons in which it may strike without breaking its word.
@@ -169,7 +169,7 @@ function courtsTurn(){
       if(m){done('ask');S.asked=S.turn;asked=true;S.inbox.push({...m,from:f});continue}}
     if(r.score<=-25&&last('insult')>=10&&Math.random()<.1){done('insult');S.asked=S.turn;asked=true;giveCause(0,f);S.inbox.push({type:'insult',from:f})}}
 }
-function setRel(a,b,st){const r=R(a,b);r.st=st;r.since=S.turn;S.inbox=S.inbox.filter(validEnvoy)}
+function setRel(a,b,st){const r=R(a,b);r.st=st;r.since=S.turn;delete r.ends;if(TIE[st])tieFrom(a,b,st);S.inbox=S.inbox.filter(validEnvoy)}
 const TREATIES=['peace','alliance','truce'];
 // War after a broken treaty opens one season later, so nobody can be struck by a guest army.
 const openWar=(a,b)=>atWar(a,b)&&(R(a,b).open||0)<=S.turn;
@@ -185,7 +185,7 @@ function declareWar(a,b,opt={}){
   const r=R(a,b),wed=r.married,bound=TREATIES.includes(r.st)||r.trade||!!wed||a===0&&r.vow>=S.turn,betray=bound&&!opt.joined&&!rebel&&(!hasCause(a,b)||!!wed);if(r.cause)delete r.cause;if(a===0)delete r.vow;
   if(rebel)S.fac[a].lord=null;if(lordOf(b)===a)S.fac[b].lord=null;
   sendHome(a,b);setRel(a,b,'war');r.trade=false;r.by=a;r.open=bound&&!opt.joined?S.turn+1:S.turn;
-  delete r.married;addRel(a,b,betray?wed?-80:-50:opt.joined?-15:-25,betray?'betray':'attack');
+  delete r.married;delete r.wedEnds;if(betray)feel(a,'oath',wed?-16:-10,fname(b));addRel(a,b,betray?wed?-80:-50:opt.joined?-15:-25,betray?'betray':'attack');
   rememberRelation(a,b,rebel?`${fname(a)} rebelled against ${fname(b)}.`:betray?`${fname(a)} broke a treaty with ${fname(b)}.`:opt.joined?`${fname(a)} joined the war against ${fname(b)}.`:`${fname(a)} declared war on ${fname(b)}.`);
   if(betray&&a===0){M.grievances=M.grievances||[];M.grievances.unshift(`As ${fname(0)}, you broke a treaty with ${fname(b)} in ${year()}.`);M.grievances=M.grievances.slice(0,5);store(MKEY,M)}
   if(betray){S.fac.forEach(F=>{if(F.alive&&F.id!==a&&F.id!==b)addRel(a,F.id,wed?-20:-10,'betrayer')});if(a===0)S.pBetray+=wed?2:1}
@@ -206,7 +206,7 @@ function acrossRealms(a,b,fn){for(const x of realmOf(a))for(const y of realmOf(b
 function endLostCapital(a,b){for(const [f,o] of[[a,b],[b,a]]){const rc=S.fac[f].recovery;if(rc&&realmOf(o).includes(T(rc.p).o))settleCapital(f)}}
 // A crown you brought into a war resents it when you leave the war without it.
 function leftBehind(a,b){if(a!==0&&b!==0)return;const x=a||b;for(const F of S.fac)if(F.alive&&F.id&&R(0,F.id).pulled===x){delete R(0,F.id).pulled;if(atWar(F.id,x)&&!sameRealm(F.id,0))addRel(0,F.id,-15,'left')}}
-function makePeace(a,b){if(atWar(a,b))leftBehind(a,b);acrossRealms(a,b,(x,y)=>{setRel(x,y,'peace');endLostCapital(x,y)});setRel(a,b,'peace');addRel(a,b,8,'peace');rememberRelation(a,b,'A peace treaty was signed.');log(`${fname(a)} and ${fname(b)} sign a treaty of peace.`,a===0||b===0);endLostCapital(a,b)}
+function makePeace(a,b){if(atWar(a,b)){leftBehind(a,b);for(const [x,y]of[[a,b],[b,a]])if(facPower(x)>=facPower(y)*.8)feel(x,'peace',5,fname(y))}acrossRealms(a,b,(x,y)=>{setRel(x,y,'peace');endLostCapital(x,y)});setRel(a,b,'peace');addRel(a,b,8,'peace');rememberRelation(a,b,'A peace treaty was signed.');log(`${fname(a)} and ${fname(b)} sign a treaty of peace.`,a===0||b===0);endLostCapital(a,b)}
 function makeTruce(a,b,len=TRUCE_LEN){const stop=(x,y)=>{setRel(x,y,'truce');R(x,y).until=S.turn+len};acrossRealms(a,b,stop);stop(a,b);leftBehind(a,b);addRel(a,b,4,'peace');log(`${fname(a)} and ${fname(b)} agree a cease-fire for ${len} seasons.`,a===0||b===0)}
 function makeAlliance(a,b){if(a===0||b===0)buzz('joy',a||b);setRel(a,b,'alliance');addRel(a,b,10,'deals');log(`${fname(a)} and ${fname(b)} form an alliance.`,a===0||b===0)}
 function makeTrade(a,b){const r=R(a,b);r.trade=true;r.tradeSince=S.turn;addRel(a,b,6,'deals');rememberRelation(a,b,'A trade road was opened.');log(`${fname(a)} and ${fname(b)} sign a trade pact. Caravans open a road between their capitals.`,a===0||b===0)}
@@ -393,7 +393,7 @@ function vow(f){R(0,f).vow=S.turn+8;addRel(0,f,10,'deals');return`${fname(f)} br
 function mock(f){addRel(0,f,-8,'insult');const glad=S.fac.filter(F=>F.alive&&F.id&&F.id!==f&&atWar(F.id,f)).map(F=>{addRel(0,F.id,4,'helped');return F.name});return`${NF(f).ruler.n} will remember that.${glad.length?` ${glad.join(' and ')} laughed.`:''}`}
 const kind=(f,n,text)=>{addRel(0,f,n,'helped');return text||`${NF(f).ruler.n} is pleased.`};
 const fee=(f,n,gain,text)=>{const P=S.fac[0];if(P.gold<n)return null;P.gold-=n;return kind(f,gain,text)};
-const cheer=n=>{const P=S.fac[0];P.popl=clamp(P.popl+n,0,100)};
+const cheer=n=>feel(0,'cheer',n);
 const LINES={
   hello:{militarist:['We share a border. I inspect my side of it every morning. I suggest you do the same.','I have heard you own an army. I look forward to seeing it, from whichever side.'],economist:['Our merchants could both grow fat. Shall we begin well?','War is expensive and wine is not. Let us talk before we shoot.'],turtle:['I ask for nothing but quiet on my border. My walls are high, and so are my hopes.','Stay on your side, and I will send you plums every autumn.'],diplomat:['I hope for a long friendship, or at least a long correspondence.','Every good peace begins with a letter. Here is mine.']},
   idle:{militarist:['My guards marched past for three hours today. I thought of you.','Peace makes my officers fat. How do you keep yours busy?','I have had my boots polished for a war that does not come. Any news?','My drummers have learned a new march. It is loud. You may hear it from there.','A horse stepped on my foot this morning. I have promoted the horse.'],economist:['The price of wool is up, the price of powder is down. A good year.','My treasurer smiled today. I have ordered a painting of it.','A merchant offered me a tulip for the price of a house. I bought the house.','We have a new coin. My nose looks too big on it, but it buys bread.','The harvest is in and the barns are full. I sleep like a miller.'],turtle:['We have finished another bastion. It is beautiful, and it points at nobody in particular.','It has rained for a month and nobody has attacked me. A perfect season.','I counted my cannons again. All of them are still here.','My gardener wants roses on the ramparts. I said yes, if they have thorns.','A stranger asked for the way to my fortress. I gave him the way to yours.'],diplomat:['My envoys say your court has the better cook. I demand an investigation.','Four treaties this year and not one of them broken yet. I am almost bored.','I have learned to say no in nine languages. I still say perhaps.','My ambassador has lost his wig at your court. He asks for it back, quietly.','Somebody wrote a play about us. You are the tall one.']},
