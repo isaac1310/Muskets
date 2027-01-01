@@ -171,11 +171,14 @@ blockquote{margin:0;font-family:var(--f-body);font-style:italic;font-size:15.5px
 .nations .opt{flex-direction:row;align-items:center;gap:8px}
 /* home */
 #home{position:fixed;inset:0;z-index:25;background:#0d0f0e;overflow:hidden}
-#homecv{position:absolute;inset:0;width:100%;height:100%}
-.hwrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-width:520px;margin:0 auto;gap:18px}
-.htitle{font-family:var(--f-display);font-size:clamp(44px,13vw,72px);line-height:.92;color:#f3e3b8;text-shadow:0 3px 18px rgba(0,0,0,.8);margin:0;text-wrap:balance}
-.hsub{font-family:var(--f-body);font-style:italic;color:#e6d7b4;font-size:15px;text-shadow:0 2px 10px rgba(0,0,0,.9);margin:0}
-.hmenu{display:flex;flex-direction:column;gap:8px}
+#homecv,#homefx{position:absolute;inset:0;width:100%;height:100%}
+.hwrap{position:relative;height:100%;display:flex;flex-direction:column;overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-width:520px;margin:0 auto;gap:18px}
+.hhead{text-align:center}
+.htitle{font-family:var(--f-display);font-size:clamp(34px,11.4vw,62px);line-height:1;white-space:nowrap;color:#f3e3b8;text-shadow:0 3px 18px rgba(0,0,0,.8);margin:0;text-wrap:balance}
+.hsub{font-family:var(--f-body);font-style:italic;color:#efe2c2;font-size:clamp(13px,3.45vw,16px);text-wrap:balance;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.9);margin:2px 0 0}
+.hmenu{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.hsmall{display:flex;gap:8px}.hmenu .hsmall .btn{flex:1 1 0;min-width:0;min-height:44px;padding:8px 6px;font-size:15.5px;text-align:center}
+@media(max-height:480px){.hwrap{max-width:640px;gap:10px;padding-top:12px;padding-bottom:10px}.htitle{font-size:34px}}
 .hver{font-family:var(--f-body);font-size:12px;color:#cdbf9f;opacity:.75;text-align:center;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .hmenu .btn{background:rgba(26,21,16,.82);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:12px 14px;font-family:var(--f-display);font-size:19px;text-align:left;border-color:rgba(207,169,94,.45)}
 .hmenu .btn.brass{background:var(--brass);color:var(--brass-ink)}
@@ -282,14 +285,14 @@ summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-heig
     <button class="btn brass" data-act="endturn" id="endbtn">End season</button>
   </div>
 </div>
-<div id="home" role="dialog" aria-modal="true" aria-label="Musket and Crown main menu"><canvas id="homecv" aria-hidden="true"></canvas><div class="hwrap">
-  <div><h1 class="htitle">Musket &amp; Crown</h1><p class="hsub">Eight crowns, one continent. From 1740, until one stands.</p></div>
+<div id="home" role="dialog" aria-modal="true" aria-label="Musket and Crown main menu"><canvas id="homecv" aria-hidden="true"></canvas><canvas id="homefx" aria-hidden="true"></canvas><div class="hwrap">
+  <div class="hhead"><h1 class="htitle">Musket &amp; Crown</h1><p class="hsub">Eight crowns, one continent. From 1740, until one stands.</p></div>
   <div class="hmenu" id="hmenu"></div>
   <p class="hver" id="hver"></p>
 </div></div>
 <div id="battle" role="dialog" aria-modal="true" aria-labelledby="btitle" hidden>
   <div class="bhead"><div><div class="btitle" id="btitle"></div><div class="bsub" id="bsub"></div></div><div class="bstat" id="bstat"></div></div>
-  <div class="bfield"><div id="bnotice" role="status" aria-live="polite"></div><div id="bzoom"><button class="btn sm" data-act="bexpand" id="bexpand" aria-pressed="false">Expand battlefield</button><button class="btn sm" data-act="borders" id="borders" aria-expanded="false" aria-controls="bctl">Show orders</button><button class="btn sm" data-act="bz" data-v="in" aria-label="Zoom in">+</button><button class="btn sm" data-act="bz" data-v="out" aria-label="Zoom out">−</button><button class="btn sm" data-act="bz" data-v="fort" id="bzfort" hidden>View fort</button><button class="btn sm" data-act="bz" data-v="auto" id="bzauto">Follow</button></div><canvas id="bcv" aria-label="Battlefield. Tap one of your units to command it."></canvas><div class="card" id="bres" role="dialog" aria-modal="true" aria-label="Battle result" hidden></div><div class="bctl" id="bctl"></div></div>
+  <div class="bfield"><div id="bnotice" role="status" aria-live="polite"></div><div id="bzoom"><button class="btn sm" data-act="bexpand" id="bexpand" aria-pressed="false">Expand battlefield</button><button class="btn sm" data-act="borders" id="borders" aria-expanded="false" aria-controls="bctl">Show orders</button><button class="btn sm" data-act="bz" data-v="fort" id="bzfort" hidden>View fort</button><button class="btn sm" data-act="bz" data-v="auto" id="bzauto">Follow</button></div><canvas id="bcv" aria-label="Battlefield. Tap one of your units to command it."></canvas><div class="card" id="bres" role="dialog" aria-modal="true" aria-label="Battle result" hidden></div><div class="bctl" id="bctl"></div></div>
   <div class="bbar" id="bbar"></div>
   <div class="bquick" id="bquick"></div>
 </div>

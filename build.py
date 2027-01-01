@@ -5,13 +5,19 @@
    game/diplomacy.part.js victory goals, protectorates, treaties and deals
    game/cities.part.js city states: character, guard, league, letters, favours
    game/sound.part.js  synthesised music and effects
+   game/recordings.part.js recorded sounds and music: night, dawn, mist and forest
+   game/warriors.part.js, game/camp.part.js, game/atmosphere.part.js warriors, tents and fires, night and mist to look at
+   game/rangers.part.js rangers, and how militia hide and run
+   game/home.part.js   the moving picture of the home page
+   offline/sound/*.mp3 recordings, fetched by the page when it needs them
    game/models.part.js 3D soldiers, horses and guns, rendered on the device
    game/brains.json pre-trained rival brains (optional)
 Writes game/musket-crown.html (single page) and offline/index.html (installable, works offline)."""
 import pathlib, json, base64
 root = pathlib.Path(__file__).parent
 g = root / "game"
-script = (g / "script.js").read_text().replace("/*__BATTLE__*/", (g / "battle.js").read_text()).replace("/*__SOUND__*/", (g / "sound.part.js").read_text()).replace("/*__MODELS__*/", (g / "models.part.js").read_text())
+script = (g / "script.js").read_text().replace("/*__BATTLE__*/", (g / "battle.js").read_text()).replace("/*__SOUND__*/", (g / "sound.part.js").read_text() + "\n" + (g / "recordings.part.js").read_text()).replace("/*__MODELS__*/", (g / "models.part.js").read_text().replace("/*__WARRIORS__*/", (g / "warriors.part.js").read_text()).replace("/*__RANGERS__*/", (g / "rangers.part.js").read_text()).replace("/*__CAMP__*/", (g / "camp.part.js").read_text())).replace("/*__AIR__*/", (g / "atmosphere.part.js").read_text())
+script = script.replace("/*__HOME__*/", (g / "home.part.js").read_text())
 script = script.replace("/*__DIPLOMACY__*/", (g / "diplomacy.part.js").read_text())
 script = script.replace("/*__CITIES__*/", (g / "cities.part.js").read_text())
 art_dir = root / "assets" / "realistic"
@@ -35,6 +41,9 @@ art["buildings"] = {name: image_data(art_dir / "buildings" / f"{name}.webp") for
 art["trees"] = {name: image_data(art_dir / "trees" / f"{name}.webp") for name in ("oak", "pine")}
 art["walls"] = {name: image_data(art_dir / "walls" / f"{name}.webp") for name in ("stone", "timber")}
 import hashlib
+# The recordings stay outside the page. Each is known by its fingerprint, so the copy saved on a phone is used until the recording changes.
+sounds = {f.stem: hashlib.md5(f.read_bytes()).hexdigest()[:8] for f in sorted((root / "offline" / "sound").glob("*.mp3"))}
+script = script.replace("/*__SOUND_FILES__*/{}", json.dumps(sounds, separators=(",", ":")))
 version = (root / "VERSION").read_text().strip()
 stamp = hashlib.md5((script + version).encode()).hexdigest()[:7]
 script = script.replace("/*__VERSION__*/'dev'", json.dumps(f"{version} · {stamp}"))

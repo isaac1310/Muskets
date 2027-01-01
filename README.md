@@ -23,7 +23,7 @@ Or just open `game/musket-crown.html` directly in a browser after building.
 
 | Path | What it is |
 |---|---|
-| `game/` | Source: `shell.html` (markup/CSS), `script.js` (campaign, AI, rendering), `battle.js` (battle sim, no DOM), `sound.part.js` (synth audio), `brains.json` (trained rival AI) |
+| `game/` | Source: `shell.html` (markup/CSS), `script.js` (campaign, AI, rendering), `battle.js` (battle sim, no DOM), `sound.part.js` (synth audio), `recordings.part.js` (recorded sound, files in `offline/sound/`), `warriors`, `rangers`, `camp`, `atmosphere` and `home.part.js` (pictures and light), `brains.json` (trained rival AI) |
 | `build.py` | Inlines source + art into one page. Writes `game/musket-crown.html` (git-ignored) and `offline/index.html` |
 | `offline/` | Deployable PWA: `index.html`, service worker, manifest, icons. **This is what Vercel serves** |
 | `assets/` | Painted art (`realistic/`) and editable sources; see [`assets/README.md`](assets/README.md) |

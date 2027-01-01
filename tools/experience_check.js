@@ -25,6 +25,6 @@ g(`globalThis.TB=${B};globalThis.QR=(s,t)=>TB.regs.filter(r=>r.side===s&&r.type=
 assert(g(`eff(TB,QR(0,'inf')[0])>eff(TB,QR(1,'inf')[0])*1.05`));assert.equal(g(`firingRange(QR(0,'inf')[0])`),g(`firingRange(QR(1,'inf')[0])`));
 assert(g(`(()=>{const a=QR(0,'inf')[0],b=QR(1,'inf')[0],m=r=>r.men.find(x=>!x.role&&x.alive),A=a.mor,C=b.mor;kill(TB,m(a),1);kill(TB,m(b),1);return A-a.mor<C-b.mor})()`),'steadier');
 // One look for every unit that can be trained.
-assert(g(`[0,1].every(s=>['cav','mil'].every(t=>QR(s,t).every(r=>(r.look||t)===t)))`),'all dragoons look like dragoons');
+assert(g(`[0,1].every(s=>['cav','mil'].every(t=>QR(s,t).every(r=>(r.look||t)===(r.ranger?'ranger':t))))&&QR(0,'mil').every(r=>r.ranger&&/Rangers/.test(r.label))&&QR(1,'mil').every(r=>!r.ranger)`),'one look for every unit; the militia of a hardened army are rangers');
 assert(/Experience 36/.test(g('skillHtml(TA)')));
 console.log('experience, grenadiers and one look for each unit: ok');

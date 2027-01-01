@@ -746,3 +746,17 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Lands**: road state on every row and a filter for lands without a road.
 - **Start fresh** in Settings asks first, then erases every `musket-crown*` key.
 - `tools/big_version_check.js` covers these rules.
+
+## 1.28.0: night sieges, ambushes and recorded sound
+
+- **Night** (`B.night`, `NIGHT`, `nightness`, `darkShot`): the attacker of a walled place chooses day or night, rivals too (`wantsNight`). In the dark the defenders shoot worse from afar and the guns find the wall less often. Full dark until second 55, morning by second 115.
+- **Ambush** (`orderAmbush`, `lieDown`, `spring`): only militia and warriors, only in a forest without walls. They hide in the woods between the armies, unseen until the enemy is near. After the first volley they fire on from the trees for 22 seconds (`r.trap`). Enemy ambushers are not drawn, cannot be chosen and do not count in the numbers (`unseen`). The forest sounds the same with or without them.
+- **Fire and fall back** (`orderFallBack`): militia and warriors fire, run back, and about two enemy units in three run after them out of their line (`r.lured`). Rivals use both orders (`wildTricks`).
+- **Native warriors**: hired like hussars (`BANDS`, `hireHussars(f,n,'war')`), 24 gold a band, 0.8 upkeep, they leave when unpaid. No walls, no cities of their own.
+- **Rangers** (`RANGER`, `rangers.part.js`): the militia of an army with grenadiers. Better shots, calmer, unseen until the enemy is closer. Town militia stay militia.
+- **Fallen flag** (`raiseFlag`): another man picks it up after 2.6 seconds, twice at most.
+- **Mist** in autumn and by rivers, a low sun in the morning. Looks: `atmosphere.part.js`, `camp.part.js`, `warriors.part.js`.
+- **Recorded sound** (`recordings.part.js`, `offline/sound/`): music, guns, calls and buttons. The files stay outside the page, are fetched when needed and kept on the device under their fingerprint. Without them the computed sound plays. `battleMood` tells it what the battle looks like. Keep "Sound credits" in the settings, one licence asks for it.
+- **Home page** (`home.part.js`): smoke, flashes and flags move; the first button leads back to the campaign.
+- **Battle zoom**: no + and − buttons. Two fingers, trackpad or mouse wheel.
+- Checks: `night_check.js`, `recordings_check.js`, `rangers_check.js`, `atmosphere_check.js`.

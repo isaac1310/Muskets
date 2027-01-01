@@ -301,13 +301,13 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     this.setLevels();this.loadBank();
   }catch(e){this.ctx=null;this.master=null;this.musicBus=null;this.fxBus=null}},
   // place: where each piece stopped, so the map takes it up again after a battle
-  bank:{},loops:{},voices:0,tuned:{},tuning:false,place:{},loud:1,
+  bank:{},real:{},loops:{},voices:0,tuned:{},tuning:false,place:{},loud:1,
   // One voice at a time between frames, so opening a battle never stutters.
   loadBank(){if(typeof setTimeout!=='function')return;const c=this.ctx,band=Object.entries(ORCHESTRA).flatMap(([k,v])=>v.roots.map(root=>[k,v,root])),jobs=Object.entries(BANK).flatMap(([k,v])=>Array.from({length:v[0]},()=>[k,v]));
-    this.tuning=true;
+    const lazy=typeof SOUND_FILES!=='undefined'&&!!SOUND_FILES.concerto;let asked=false;this.tuning=!lazy;this.tuneUp=()=>{if(asked)return;asked=true;this.tuning=true;tune()};
     const tune=()=>{const j=band.shift();if(this.ctx!==c)return;if(!j){this.tuning=false;setTimeout(next,12);return}const[k,v,root]=j;
       try{const d=renderVoice([1,v.dur,x=>v.fn(x,440*Math.pow(2,(root-69)/12))]);evenLoud(d,k);const b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.tuned[k]=this.tuned[k]||[]).push([root,b])}catch(e){this.tuning=false;return}setTimeout(tune,8)};
-    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(tune,30)},
+    const next=()=>{while(jobs.length&&this.real[jobs[0][0]])jobs.shift();const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice(j[1]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);(this.bank[j[0]]=this.bank[j[0]]||[]).push(b)}catch(e){return}setTimeout(next,12)};setTimeout(lazy?next:this.tuneUp,30)},
   // One note of an instrument, through the hall. Until the orchestra has tuned, a plain tone stands in.
   note(inst,t,n,dur,g=.2,pan=0){
     const set=this.tuned[inst];
@@ -351,7 +351,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     if(this.ctx&&this.battleState.paused!==paused)this.drumBus.gain.setTargetAtTime(paused?0:1,this.ctx.currentTime,.025);
     this.battleState=state;if(v)this.learn(this.tongue(v));
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
-    if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n*(r.mode==='charge'?1+(r.rush||0):1);else if(r.type==='inf'||r.type==='mil')foot+=r.n}
+    if(!paused)for(const r of v.B.regs)if(r.n&&r.moving){if(r.type==='cav'||r.type==='hus')horse+=r.n*(r.mode==='charge'?1+(r.rush||0):1);else if(isFoot(r.type))foot+=r.n}
     this.loop('wind',!v||v.closed||v.B.done?0:.05);this.loop('tramp',foot?Math.min(.5,.16+foot/620):0);this.loop('gallop',horse?Math.min(.6,.18+horse/90):0);
   },
   bus(name){return name==='music'?this.musicBus:name==='drum'?this.drumBus:this.fxBus},
