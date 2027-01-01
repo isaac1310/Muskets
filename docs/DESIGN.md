@@ -671,6 +671,15 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
 
+## Version 1.22.0: room in big armies, heavier impacts, walls with depth
+
+- **Big armies** (`crowdScale`, `B.each`, `headcount`): above 330 men an army is drawn with fewer figures, and the numbers on the screen still count every man. Battalions stand 130 apart with `lanes` between them and `rear` behind them. The second line (`inReserve`) keeps its distance behind the first until that gives way, until it is time to relieve it, or until the player chooses that unit by hand.
+- **Smoke and splinters** (`splinters`, `jet`, `drawJets`): a shell throws earth in tongues, hot splinters with a trail, a low grey ring and a black column that climbs (`rise`, `fade`, `thick`). A gun makes a thick white cloud, dust under the barrel and burning wads, and its flash points where the barrel points.
+- **Stone** (`markWall`, `holeFabric`, `shotHoles`, `drawBlock`, `layRubble`, `collapse`): a ball leaves its hole where it struck, two close hits make one larger hole, blocks tumble down and stay as rubble, and a beaten stretch sinks into its own dust.
+- **Walls** (`paving`, `wallPanel`, `drawParapet`): stones with edges, deep shadow under the ledge, arches inside, a paved walkway with the parapet's shadow, and solid merlons on the walls that run away from the viewer.
+- **Garrison** (`CRENEL`, `mountWalls`): in a city one man stands in every gap, a second rank behind the merlons, and up to four battalions share the wall. The men below hand up loaded muskets. `BT.wallFire.capital` keeps sieges as hard as they were.
+- **Checks**: `tools/big_army_check.js`.
+
 ## Version 1.21.0: lands, orders, choosing units, guns in rows
 
 - **Lands tab** (`landsPanel`, `showLand`, `openLand`, `landPick`): every land you hold, always, without pictures. The land that is open in the list is the land chosen on the map (`S.sel`), both ways. A dim button says why it cannot be used (`data-why`). While the tab is open a tap on the map only picks a land, no army marches.

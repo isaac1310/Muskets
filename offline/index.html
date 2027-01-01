@@ -391,7 +391,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.21.0 \u00b7 0f9bc81";
+const GAME_VERSION="1.22.0 \u00b7 24936b0";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -524,7 +524,7 @@ const lossStr=l=>cnt(l)?UT.filter(t=>l[t]).map(t=>`${l[t]} ${l[t]===1&&(t==='art
 // APPROACH is the extra ground between the armies: enough to manoeuvre, short enough that guns open fire at once.
 const FW=400,FH=900,DEPLOY_DEPTH=620,APPROACH=90;
 const BATTLE_PACE=1.05;
-const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,artRange:200,houseRange:345,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,canRange:85,canHit:.5,howRange:270,howReload:9.5,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1},gunSpeed:7.5,howSpeed:9.2,breakAt:.2};
+const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,artRange:200,houseRange:345,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,canRange:85,canHit:.5,howRange:270,howReload:9.5,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.9},gunSpeed:7.5,howSpeed:9.2,breakAt:.2};
 const MELEE={mil:{mil:.8,inf:.7,cav:.9,hus:.9,art:1.2,how:1.2},inf:{mil:1.2,inf:1,cav:1.4,hus:1.4,art:1.5,how:1.5},cav:{mil:1.2,inf:.8,cav:1,hus:1.1,art:3,how:3},hus:{mil:1.3,inf:.75,cav:.95,hus:1,art:3.2,how:3.2},art:{mil:.35,inf:.3,cav:.3,hus:.3,art:.4,how:.4},how:{mil:.3,inf:.25,cav:.25,hus:.25,art:.4,how:.4}};
 const PREF={mil:{mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{mil:.9,inf:1,cav:.7,hus:.7,art:1.1,how:1},cav:{mil:1,inf:1.3,cav:.9,hus:.9,art:.35,how:.3},hus:{mil:.9,inf:1.4,cav:.9,hus:.9,art:.3,how:.28},art:{mil:.7,inf:.6,cav:1.4,hus:1.4,art:.9,how:.9},how:{mil:.7,inf:.6,cav:1.5,hus:1.5,art:.8,how:.8}};
 const MEN={mil:12,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,inf:1,cav:2,hus:2,art:.75,how:.75};
@@ -574,11 +574,13 @@ function makeBattle(o){
     general:[null,null],gen:o.gen||[null,null],genDied:[false,false],perk:o.perk||[null,null],breaches:[],events:[],insights:[],insightKeys:new Set(),endReason:'',tally:[{all:0,flank:0},{all:0,flank:0}]};
   if(Wd){const n=o.fortKind==='capital'?24:12;B.segHp=o.fortKind==='palisade'?29:o.fortKind==='fort'?50:46;B.seg=Array(n).fill(B.segHp)}
   const g=o.gar||zeroU(),a=o.att,d=o.def||zeroU();
-  B.k=Math.min(1,1200/Math.max(1,menOfU(a),menOfU(addU(d,g))));
+  // Great armies are drawn with fewer men for every unit, so there is air between the battalions. Both sides share the scale.
+  const host=Math.max(1,menOfU(a),menOfU(addU(d,g)));B.k=crowdScale(host);let full=Math.min(1,1200/host);
   // Small forts cannot house a field army at open-field figure density. Apply the
   // same representation scale to both sides, then place supporting troops outside.
-  if(['fort','palisade'].includes(B.fortKind))B.k=Math.min(B.k,180/Math.max(1,menOfU(addU(d,g))));
-  const city=B.fortKind==='capital'&&o.city;if(city){B.k=Math.min(B.k,270/Math.max(1,menOfU(addU(d,g))));B.city=true}
+  if(['fort','palisade'].includes(B.fortKind)){const k=180/Math.max(1,menOfU(addU(d,g)));B.k=Math.min(B.k,k);full=Math.min(full,k)}
+  const city=B.fortKind==='capital'&&o.city;if(city){const k=270/Math.max(1,menOfU(addU(d,g)));B.k=Math.min(B.k,k);full=Math.min(full,k);B.city=true}
+  B.each=full/B.k; // men in the count for every man in the picture
   B.groves=B.terrain==='forest'?[[52,190,42,68],[348,190,42,68],[52,710,42,68],[348,710,42,68],[125,450,43,40],[275,450,43,40]].filter(g=>!B.river||Math.abs(g[1]-B.river)>55):[];
   deploy(B,0,a,null);deploy(B,1,d,g);
   if(['fort','palisade'].includes(B.fortKind))deployFortSupport(B);
@@ -596,9 +598,11 @@ function makeBattle(o){
     B.town=townPlan(o.city).filter(h=>!h.opt||!men.some(m=>m.x>h.x-9&&m.x<h.x+h.w+9&&m.y>h.y-7&&m.y<h.y+h.h+12));for(const h of B.town)h.hp=h.max=TOWN_HP[h.kind]||16;
     for(const m of men){clearOfHouses(B,m);m.px=m.x;m.py=m.y}for(const r of B.regs)for(const c of r.crews){c.x=c.gun.x+c.ox;c.y=c.gun.y+c.oy}}
   mountWalls(B);shelter(B);
+  if(B.town)for(const r of B.regs)if(r.wallPost!=null)for(const m of r.men)if(!m.post){clearOfHouses(B,m);m.px=m.x;m.py=m.y}
   B.start=[sideStr(B,0),sideStr(B,1)];
   return B;
 }
+const CROWD=330,crowdScale=n=>n>CROWD?Math.min(CROWD+(n-CROWD)*.18,520)/n:1;
 function menOf(B,t,c){return c?Math.max(c,Math.round(c*MEN[t]*B.k)):0}
 function addReg(B,side,type,gar,x,y,label){const r={id:B.nid++,side,type,gar,men:[],crews:[],n:0,n0:0,hp0:0,x,y,target:null,retarget:0,reload:.5+Math.random()*1.5,mode:'wait',mor:100,broken:false,fat:0,ord:null,forced:null,goal:null,dug:false,digT:0,hs:'ready',ht:0,label};B.regs.push(r);return r}
 function addMan(B,r,ox,oy,rank,hp,role){const m={reg:r,ox,oy,x:r.x+ox,y:r.y+oy,px:r.x+ox,py:r.y+oy,gait:rank*.7+ox*.13,walk:0,hp,alive:true,rank,cd:Math.random()*2.5,role:role||''};r.men.push(m);r.n++;r.n0++;r.hp0+=hp;
@@ -620,10 +624,10 @@ function deploy(B,side,u,gar){
   if(gar&&gar.inf)bats.push({t:'inf',n:menOf(B,'inf',gar.inf),gar:true});
   if(gar&&gar.mil)bats.push({t:'mil',n:menOf(B,'mil',gar.mil),gar:true});
   const walledIn=side===1&&(wk==='fort'||wk==='palisade'),inCity=side===1&&!!B.city;
-  const perRow=walledIn?Math.min(3,bats.length):Math.min(bats.length>12?4:3,bats.length),sp=walledIn?Math.min(48,140/Math.max(1,perRow)):Math.min(124,(inCity?262:342)/Math.max(1,perRow)),gap=walledIn?9.4:10.8;
-  const layout=b=>{const visualCols=Math.ceil(b.n/(b.n>40?4:3)),firingCols=Math.ceil(b.n/3),cols=walledIn?Math.min(7,visualCols):Math.min(visualCols,Math.max(3,Math.ceil(b.n/6),Math.floor((sp-12)/gap)));return{cols,firingCols,depth:(Math.ceil(b.n/cols)-1)*12}};
+  const perRow=walledIn?Math.min(3,bats.length):Math.min(bats.length>12?4:3,bats.length),sp=walledIn?Math.min(48,140/Math.max(1,perRow)):Math.min(130,(inCity?262:390)/Math.max(1,perRow)),gap=walledIn?9.4:10.8,lanes=inCity||walledIn?12:30,rear=wk?30:38;
+  const layout=b=>{const visualCols=Math.ceil(b.n/(b.n>40?4:3)),firingCols=Math.ceil(b.n/3),cols=walledIn?Math.min(7,visualCols):Math.min(visualCols,Math.max(3,Math.ceil(b.n/6),Math.floor((sp-lanes)/gap)));return{cols,firingCols,depth:(Math.ceil(b.n/cols)-1)*12}};
   const rowOffsets=[];let totalDepth=0,gunDepth=30,gunLane=99;
-  for(let start=0;start<bats.length;start+=perRow){rowOffsets.push(totalDepth);totalDepth+=Math.max(56,...bats.slice(start,start+perRow).map(b=>layout(b).depth+30))}
+  for(let start=0;start<bats.length;start+=perRow){rowOffsets.push(totalDepth);totalDepth+=Math.max(56,...bats.slice(start,start+perRow).map(b=>layout(b).depth+rear))}
   // The park sits behind the first line and the horse behind the last; deep armies squeeze these lanes before leaving the field.
   const footDepth=totalDepth,guns=(u.art||0)+(u.how||0),rows=walledIn?0:gunRows(guns),deepGuns=Math.max(0,rows-1)*GUN_DEEP,park=walledIn?0:rows>1?38+deepGuns:(u.art?34:0)+(u.how?34:0),wings=walledIn?0:(u.cav||u.hus?52:0)+(u.cav&&u.hus?40:0),ext=inCity||!guns?0:Math.max(0,Math.min(64,totalDepth+park-268)),room=(inCity?118:side===1&&wk==='capital'?158:268)+ext;
   if(!walledIn){const squeeze=Math.max(0,Math.min(1,(room-totalDepth)/Math.max(1,park+(guns?0:wings)))),first=rowOffsets.length?(rowOffsets[1]??totalDepth):0,lane=park*squeeze;
@@ -641,7 +645,7 @@ function deploy(B,side,u,gar){
     const r=addReg(B,side,b.t,b.gar,200+(col-(inRow-1)/2)*sp,walledIn?(wk==='palisade'?168:160)-row*30:lineFront+rowOffsets[row]*back,label);r.row=row;
     // Which uniform: the first battalion are grenadiers, the last of a larger army light infantry, and every second regiment has its own facings.
     r.look=b.gar?(b.t==='mil'?'milt':'inf'):b.t==='mil'?(nm%2?'mil':'mil2'):ni===1?'gren':ni>3&&ni===bats.filter(x=>x.t==='inf'&&!x.gar).length?'light':Math.ceil(ni/2)%2?'inf':'inf2';
-    const {cols,firingCols}=layout(b),sx=Math.max(gap,Math.min(gap+1.2,(sp-12)/Math.max(1,cols))),F=Math.min(cols,b.n>24?6:5);
+    const {cols,firingCols}=layout(b),sx=Math.max(gap,Math.min(gap+1.2,(sp-lanes)/Math.max(1,cols))),F=Math.min(cols,b.n>36?7:b.n>24?6:5);
     for(let k=0;k<b.n;k++){const c=k%cols,rk=Math.floor(k/cols),m=addMan(B,r,(c-(cols-1)/2)*sx,rk*12*back,Math.floor(k/firingCols),1);m.l=[m.ox,m.oy];m.c=[((k%F)-(F-1)/2)*gap,(Math.floor(k/F)+1)*12*back]}
     staff(B,r,back,cols*sx,Math.ceil(b.n/cols)*12,true);
     for(const m of r.men)if(m.role){m.l=[m.ox,m.oy];m.c=m.role==='officer'?[0,-10*back]:m.role==='flag'?[F*gap/2+6,2*12*back]:m.role==='sergeant'?[-(F*gap/2+6),Math.ceil(b.n/F)*12*back]:[-(F*gap/2+6),1*12*back]}
@@ -690,10 +694,10 @@ function deployFortSupport(B,attempt=0){
 }
 // ---- men on the walls ----
 // Places along the walkway, in order round the wall, about a man's width apart. n points outward.
-const STATION=6.3;
+const STATION=6.3,CRENEL=10;
 function wallStations(B){
-  if(B.stations)return B.stations;const S=B.stations=[],k=B.fortKind,put=(x,y,nx,ny)=>S.push({x,y,nx,ny,i:segOf(B,x+nx*5,y+ny*5),at:S.length}),towers=k==='capital'?[[182,210,12],[218,210,12],[40,30,16],[360,30,16],[40,210,16],[360,210,16]]:k==='fort'?[[200,44,10]]:[[180,220,8],[220,220,8],[200,30,8]],free=(x,y)=>!towers.some(([a,c,q])=>Math.hypot(x-a,y-c)<q);
-  if(k==='capital'){for(let x=58;x<=342;x+=STATION)if(free(x,206))put(x,205.5,0,1);for(let y=192;y>=46;y-=STATION)put(354.5,y,1,0);for(let x=342;x>=58;x-=STATION)put(x,34.5,0,-1);for(let y=46;y<=192;y+=STATION)put(45.5,y,-1,0)}
+  if(B.stations)return B.stations;const S=B.stations=[],k=B.fortKind,put=(x,y,nx,ny,gap=0)=>S.push({x,y,nx,ny,gap,i:segOf(B,x+nx*5,y+ny*5),at:S.length}),towers=k==='capital'?[[182,210,12],[218,210,12],[40,30,16],[360,30,16],[40,210,16],[360,210,16]]:k==='fort'?[[200,44,10]]:[[180,220,8],[220,220,8],[200,30,8]],free=(x,y)=>!towers.some(([a,c,q])=>Math.hypot(x-a,y-c)<q);
+  if(k==='capital'){for(let x=60;x<=340;x+=CRENEL)if(free(x,206))put(x,205.5,0,1,1);for(let y=192;y>=46;y-=STATION)put(354.5,y,1,0);for(let x=342;x>=58;x-=STATION)put(x,34.5,0,-1);for(let y=46;y<=192;y+=STATION)put(45.5,y,-1,0)}
   else{const cy=k==='palisade'?125:120,at=a=>{let q=91;if(k==='fort'){let t=(a-Math.PI/2)/(Math.PI*2)*10;t-=Math.floor(t);q=Math.min(95,(80+29*Math.abs(1-2*t))*.94)}return[200+Math.cos(a)*q,cy+Math.sin(a)*q]};
     let last=null;for(let i=0;i<1440;i++){const a=i/1440*Math.PI*2-Math.PI,[x,y]=at(a);if(last&&Math.hypot(x-last[0],y-last[1])<STATION)continue;last=[x,y];if(free(x,y))put(x,y,Math.cos(a),Math.sin(a))}}
   return S}
@@ -705,13 +709,14 @@ function manStations(r,S,ranks,dest){
   // The officer, colours, drummer and sergeant stand in the second rank.
   const order=[...plain.slice(0,files),...lead,...plain.slice(files)],seats=files*ranks;
   for(let q=0;q<order.length;q+=files){const row=order.slice(q,q+files).sort((a,c)=>along(a)-along(c)),rank=q/files;
-    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],back=up?rank*5.6:21+(rank-ranks)*8;m.wallOffset=[s.x-s.nx*back-dest.x,s.y-s.ny*back-dest.y];m.post=up?s:null})}
+    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],gaps=S[0].gap,back=up?rank*(gaps?6.4:5.6):21+(rank-ranks)*8.6,step=gaps&&up&&rank%2?CRENEL/2*(s.x<200?-1:1):0;m.wallOffset=[s.x-s.nx*back+Math.abs(s.ny)*step-dest.x,s.y-s.ny*back+Math.abs(s.nx)*step-dest.y];m.post=up?s:null})}
   for(const m of r.men){m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]}}
 // At the start of a siege the foot inside already stand on the walls that face the enemy.
 function mountWalls(B){
-  if(!B.seg)return;const own=B.regs.filter(r=>r.side===1&&isFoot(r.type)&&r.n).sort((a,c)=>Number(!!a.outwork)-Number(!!c.outwork)||(a.row||0)-(c.row||0)||Math.abs(a.x-200)-Math.abs(c.x-200)),ranks=B.fortKind==='capital'?3:2,
+  if(!B.seg)return;const own=B.regs.filter(r=>r.side===1&&isFoot(r.type)&&r.n).sort((a,c)=>Number(!!a.outwork)-Number(!!c.outwork)||(a.row||0)-(c.row||0)||Math.abs(a.x-200)-Math.abs(c.x-200)),ranks=2,
     S=wallStations(B).filter(s=>s.ny>(B.fortKind==='capital'?.9:.12)&&openStation(B,null,s)).sort((a,c)=>a.x-c.x);
-  let room=S.length;const pick=[];for(const r of own){const need=Math.ceil(r.n/ranks);if(room<Math.min(need,6))break;const f=Math.min(need,room);pick.push([r,f]);room-=f}
+  // In a city several battalions share the wall: each has a part of its men up and the rest at the foot of the stairs.
+  const share=B.fortKind==='capital'?Math.max(7,Math.floor(S.length/Math.max(1,Math.min(4,own.length)))):99;let room=S.length;const pick=[];for(const r of own){const need=Math.min(share,Math.ceil(r.n/ranks));if(room<Math.min(need,6))break;const f=Math.min(need,room);pick.push([r,f]);room-=f}
   if(!pick.length)return;pick.sort((a,c)=>a[0].x-c[0].x);const gap=Math.floor(room/(pick.length+1));let at=Math.floor((room-gap*(pick.length-1))/2);
   for(const [r,f]of pick){const mine=S.slice(at,at+f),mid=mine[f>>1],dest={x:mid.x-mid.nx*6,y:mid.y-mid.ny*6};at+=f+gap;
     r.wallPost=mid.i;r.wallDest=dest;r.wallEntry=null;r.autoPost=true;r.outwork=false;r.x=dest.x;r.y=dest.y;r.facing=Math.PI/2;r.form='line';r.forming=false;r.formT=9;manStations(r,mine,ranks,dest);
@@ -719,7 +724,7 @@ function mountWalls(B){
 // The rest of the garrison crouches close behind the front wall, shoulder to shoulder, with the guns and the horse in the yard behind.
 const HUDDLE=8.6,HUDDLE_RANK=9.5;
 function shelter(B){
-  if(B.fortKind!=='capital')return;const foot=B.regs.filter(r=>r.side===1&&isFoot(r.type)&&r.n&&!r.gar&&r.wallPost==null).sort((a,c)=>Number(c.type==='inf')-Number(a.type==='inf')||a.x-c.x),wide=B.city?238:290;let y=183,back=183;
+  if(B.fortKind!=='capital')return;const foot=B.regs.filter(r=>r.side===1&&isFoot(r.type)&&r.n&&!r.gar&&r.wallPost==null).sort((a,c)=>Number(c.type==='inf')-Number(a.type==='inf')||a.x-c.x),wide=B.city?238:290,low=Math.min(196,...B.regs.filter(r=>r.wallPost!=null).flatMap(r=>r.men.filter(m=>m.y>150).map(m=>m.y)));let y=Math.min(183,low-13),back=y;
   const place=(r,x,y0)=>{r.x=x;r.y=y0;for(const m of [...r.men,...r.crews]){m.x=(m.gun?m.gun.x:x)+m.ox;m.y=(m.gun?m.gun.y:y0)+m.oy;if(B.city&&!m.gun)clearOfHouses(B,m);if(!m.gun){m.px=m.x;m.py=m.y}}};
   for(let i=0,row=0;i<foot.length;row++){const some=foot.slice(i,i+(row?2:3)).sort((a,c)=>a.x-c.x);i+=some.length;const lane=row?(wide-76)/2:wide/some.length;let deep=0;
     const plans=some.map(r=>{const men=r.men.filter(m=>!m.role),lead=r.men.filter(m=>m.role),cols=Math.max(2,Math.min(12,Math.floor((lane-6)/HUDDLE))),ranks=Math.ceil(men.length/cols);deep=Math.max(deep,ranks*HUDDLE_RANK);return{r,men,lead,cols,ranks}});
@@ -770,7 +775,7 @@ function garrisonWalls(B,r,facing=false){
   if(!inside(B,r.x,r.y)){const entry=B.seg.map((_,j)=>segPoint(B,j)).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];r.wallEntry={x:entry.x+(200-entry.x)*.12,y:entry.y+((B.fortKind==='palisade'?125:120)-entry.y)*.12}}
   r.ord='garrison';r.goal=null;r.forced=null;r.focusMan=null;r.manualFace=true;r.facing=Math.atan2(ny,nx);r.form=r.formOrder='line';r.forming=true;r.formT=0;r.dug=false;r.bayonet=false;
   // Spread out from the middle of that section, as far as the wall stands and nobody else is there.
-  const all=wallStations(B),N=all.length,ranks=B.fortKind==='capital'?3:2,want=Math.ceil(r.n/ranks),start=all.filter(s=>s.i===i&&openStation(B,r,s)).sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0],mine=[start];let lo=start.at,hi=start.at,L=true,H=true;
+  const all=wallStations(B),N=all.length,ranks=2,want=Math.ceil(r.n/ranks),start=all.filter(s=>s.i===i&&openStation(B,r,s)).sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0],mine=[start];let lo=start.at,hi=start.at,L=true,H=true;
   const next=(k,from)=>{const s=all[(k+N)%N];return !mine.includes(s)&&openStation(B,r,s)&&Math.hypot(s.x-all[(from+N)%N].x,s.y-all[(from+N)%N].y)<34?s:null};
   while(mine.length<want&&(L||H)){if(H){const s=next(hi+1,hi);if(s){mine.push(s);hi++}else H=false}if(L&&mine.length<want){const s=next(lo-1,lo);if(s){mine.unshift(s);lo--}else L=false}}
   manStations(r,mine,ranks,dest);r.autoPost=false;
@@ -1098,7 +1103,7 @@ function melee(B,r,tg,dt){
   if(isFoot(r.type))r.bayonet=true;if(isFoot(tg.type))tg.bayonet=true;r.dug=tg.dug=false;strike(B,r,tg,dt);strike(B,tg,r,dt);return true}
 function volley(B,r,tg,d,range,base,ranks,only){
   const fm=flankMult(r,tg),p=eff(B,r)*base*(1.6-d/range)*cover(B,tg)*fm*(isHorse(tg.type)&&isFoot(r.type)?1.25:1)*(isGun(tg.type)?.3:1)*(r.type==='mil'?.38:1)*(r.wallPost!=null?BT.wallFire[B.fortKind]:1)*(personnelTarget(r)?.75:1)*(isFoot(r.type)?perk(B,r,'volley',1.09):1);
-  let k=0;for(const m of r.men){if(!m.alive||m.rank>ranks||(only!=null&&m.rank!==only))continue;m.shotT=B.t;if(B.fx)B.fx.shot(m,r.side,k++%2===0);if(Math.random()<p){const v=attackVictim(B,r,tg,range);if(v)kill(B,v,fm,{reg:r,kind:'musket',flank:fm})}}
+  let k=0;for(const m of r.men){if(!m.alive||m.rank>ranks||(only!=null&&m.rank!==only))continue;m.shotT=B.t;k++;if(B.fx&&(r.wallPost==null||m.post))B.fx.shot(m,r.side,k%2===1);if(Math.random()<p){const v=attackVictim(B,r,tg,range);if(v)kill(B,v,fm,{reg:r,kind:'musket',flank:fm})}}
   if(k&&B.fx&&B.fx.volley)B.fx.volley(r,k);
   r.fat=Math.min(100,r.fat+2);r.fired=true;if(isFoot(r.type))B.lastVolley=B.t;
 }
@@ -1137,6 +1142,9 @@ function massVolley(B,side){
   for(const r of lines){const t=volleyTarget(B,r);if(t)lineVolley(B,r,t)}
   return lines.length;
 }
+// The second line waits behind the first and keeps its distance. It goes forward when the first gives way, or after a while to relieve it.
+function inReserve(B,r,tg){if(!r.row||B.fortKind||B.t>(r.relief??(r.relief=34+Math.random()*22)))return false;const back=r.side===0?1:-1;
+  return B.regs.some(o=>o!==r&&o.side===r.side&&o.n>o.n0*.45&&isFoot(o.type)&&!o.broken&&!o.routing&&(o.row||0)<r.row&&Math.abs(o.x-r.x)<80&&(r.y-o.y)*back>0&&(r.y-o.y)*back<74)}
 function masked(B,r,tg){const dx=tg.x-r.x,dy=tg.y-r.y,L=Math.hypot(dx,dy)||1;
   for(const o of B.regs){if(o===r||o.side!==r.side||!o.n||o.type==='gen'||isGun(o.type)||o.broken)continue;
     const along=((o.x-r.x)*dx+(o.y-r.y)*dy)/L,across=Math.abs((o.x-r.x)*dy-(o.y-r.y)*dx)/L;
@@ -1161,6 +1169,7 @@ function foot(B,r,tg,d,dt){
     const deploying=(r.forming||r.form==='line'&&r.formT<2.6)&&o!=='charge'&&!r.bayonet&&!(prompt(B,r)&&d>firingRange(r)*1.2);
     if(r.wallPost==null&&!fixedGuard(B,r)&&!cavNear&&o!=='stand'&&o!=='ready'&&!deploying){
       if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
+      else if(o==='advance'&&d>60&&inReserve(B,r,tg)){}
       else if(o==='advance'){const dy=Math.abs(tg.y-r.y);
         // In line they win the ground by fire: walk, halt a rank at a time to shoot, and leave the cold steel to a charge.
         // Once the wall is open they shoot for a moment, and then every line goes in. A line that stands behind another one waits for its turn, then passes through and goes closer.
@@ -1246,7 +1255,7 @@ function guns(B,r,tg,d,dt){
   if(d<22&&!tg.house)melee(B,r,tg,dt);
   for(const g of r.men){if(!g.alive||g.role)continue;const crew=g.crew.filter(c=>c.alive).length;if(!crew)continue;g.cd-=dt*(1-r.fat*.003)*(.35+.65*crew/3);if(g.cd>0)continue;
     const dd=Math.hypot(tg.x-g.x,tg.y-g.y),walls=!!tg.house||siege;
-    if(dd<=BT.canRange&&!walls){let quota=Math.round(5*eff(B,r)+Math.random()*2);
+    if(dd<=BT.canRange&&!walls){let quota=Math.round(5*eff(B,r)*Math.max(.55,B.k)+Math.random()*2);
       for(const e of B.regs){if(quota<=0)break;if(e.side===r.side||!e.n||Math.hypot(e.x-g.x,e.y-g.y)>BT.canRange*1.6)continue;
         const fm=flankMult(r,e),pk=eff(B,r)*BT.canHit*cover(B,e)*fm*(isHorse(e.type)?.55:1),ax=tg.x-g.x,ay=tg.y-g.y,al=Math.hypot(ax,ay)||1;
         for(const m of targets(e)){if(!m.alive)continue;const dx=m.x-g.x,dy=m.y-g.y,dl=Math.hypot(dx,dy);if(dl>BT.canRange*1.15||(dx*ax+dy*ay)/(dl*al||1)<.9)continue;if(quota>0&&Math.random()<pk){kill(B,m,fm,{reg:r,kind:'canister',flank:fm});quota--}}}
@@ -3569,11 +3578,22 @@ function impactFragments(v,x,y,material,count,dx=0,dy=0,force=1,z=2){
   v.debris=v.debris||[];
   for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,speed=(12+Math.random()*32)*force;
     v.debris.push({x,y,z,vx:Math.cos(a)*speed+dx*12,vy:Math.sin(a)*speed*.6+dy*12,vz:(18+Math.random()*24)*(z>4?.7:force),
-      angle:a,spin:(Math.random()-.5)*15,l:0,max:1.5+Math.random()*.6,material,size:material==='dustchip'?.5+Math.random()*.5:1+Math.random()*1.5})}
-  const cap=v.low?90:240;if(v.debris.length>cap)v.debris.splice(0,v.debris.length-cap);
+      angle:a,spin:(Math.random()-.5)*15,l:0,max:1.5+Math.random()*.6,material,size:material==='dustchip'?.5+Math.random()*.5:material==='block'?1.3+Math.random()*1.7:1+Math.random()*1.5})}
+  const cap=v.low?120:330;if(v.debris.length>cap)v.debris.splice(0,v.debris.length-cap);
 }
+// Splinters fly far and fast, and the hot ones draw a line of smoke behind them.
+function splinters(v,x,y,count,force=1,z=3,material='wood'){v.debris=v.debris||[];for(let i=0;i<count;i++){const a=Math.random()*6.283,sp=(45+Math.random()*70)*force;
+  v.debris.push({x,y,z,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.55,vz:26+Math.random()*44*force,angle:a,spin:(Math.random()-.5)*26,l:0,max:1.1+Math.random()*.8,material,size:material==='wood'?1.2+Math.random()*1.4:.7+Math.random()*.7,trail:i%(v.low?3:2)===0?1:0})}
+  const cap=v.low?120:330;if(v.debris.length>cap)v.debris.splice(0,v.debris.length-cap)}
+// A block of cut stone: lit on top, half lit in front, dark at the side.
+function drawBlock(c,d,q){const s=d.size*q[2],t=d.angle,w=s*(1+.25*Math.sin(t)),h=s*(.8+.2*Math.cos(t*1.3)),e=s*.55;c.save();c.globalAlpha*=Math.min(1,(d.max-d.l)*6);c.translate(q[0],q[1]-d.z*q[2]);c.rotate(d.z>.2?Math.sin(t)*.7:Math.sin(t)*.2);
+  c.fillStyle='#8f8670';c.fillRect(-w,-h,w*2,h*2);c.fillStyle='#d9cfb4';c.beginPath();c.moveTo(-w,-h);c.lineTo(-w+e,-h-e);c.lineTo(w+e,-h-e);c.lineTo(w,-h);c.fill();c.fillStyle='#5b5444';c.beginPath();c.moveTo(w,-h);c.lineTo(w+e,-h-e);c.lineTo(w+e,h-e);c.lineTo(w,h);c.fill();c.restore()}
+// Where it comes to rest it stays, as rubble on the ground.
+function layRubble(v,d){const g=v.g,w=d.size*1.05,h=d.size*.62;g.save();g.translate(d.x,d.y);g.rotate(Math.sin(d.angle)*.3);g.fillStyle='rgba(18,16,8,.34)';g.fillRect(-w*.8,-h*.1,w*2.4,h*1.5);g.fillStyle='#857b66';g.fillRect(-w,-h*.3,w*2,h*1.1);g.fillStyle='#cabfa4';g.fillRect(-w,-h,w*2,h*.75);g.restore();v.stained=true}
 function drawFragment(c,d,project=P){
-  const q=project(d.x,d.y),wood=d.material==='wood',metal=d.material==='metal';
+  const q=project(d.x,d.y);if(d.material==='block')return drawBlock(c,d,q);
+  if(d.trail&&d.l<.75){const e=project(d.x-d.vx*.11,d.y-d.vy*.11),k=(1-d.l/.75);c.strokeStyle=`rgba(92,84,74,${.5*k})`;c.lineWidth=1.5*q[2]*(1.3-k*.5);c.lineCap='round';c.beginPath();c.moveTo(e[0],e[1]-Math.max(0,d.z-d.vz*.11)*q[2]);c.lineTo(q[0],q[1]-d.z*q[2]);c.stroke();c.lineCap='butt'}
+  const wood=d.material==='wood',metal=d.material==='metal';
   c.save();c.globalAlpha*=Math.min(1,(d.max-d.l)*3);c.translate(q[0],q[1]-d.z*q[2]);c.rotate(d.angle);c.scale(q[2],q[2]);
   c.fillStyle=wood?'#684020':metal?'#343b3b':d.material==='stone'?'#8d8574':d.material==='dustchip'?'#c9bfa6':'#6c5032';
   c.strokeStyle=wood?'#e5ba77':metal?'#c7c7bb':d.material==='stone'?'#d7cbb4':d.material==='earth'?'#4a3b26':'#b99a6b';c.lineWidth=.45;
@@ -3593,6 +3613,14 @@ function clods(v,x,y,dx,dy,count){v.debris=v.debris||[];if(v.debris.length>220)r
 function drawLitter(c,v){for(const l of v.litter||[]){const q=P(l.x,l.y),s=q[2];c.save();c.translate(q[0],q[1]);
     c.save();c.scale(1,.62);c.rotate(l.a);c.lineCap='round';c.strokeStyle='rgba(18,18,8,.35)';c.lineWidth=1.3*s;c.beginPath();c.moveTo(-6.4*s,.9*s);c.lineTo(8*s,.9*s);c.stroke();c.strokeStyle='#6f4526';c.lineWidth=1.5*s;c.beginPath();c.moveTo(-7*s,.5*s);c.lineTo(-3.6*s,0);c.stroke();c.lineWidth=.9*s;c.lineTo(5*s,0);c.stroke();c.strokeStyle='#cfd3d3';c.lineWidth=.5*s;c.beginPath();c.moveTo(-3*s,-.25*s);c.lineTo((l.mil?6:9)*s,-.25*s);c.stroke();c.restore();
     if(l.hat){c.translate(6*s*Math.cos(l.a+1),4*s*Math.sin(l.a+1));c.fillStyle='rgba(18,18,8,.35)';c.beginPath();c.ellipse(.6*s,.5*s,2.6*s,1.4*s,0,0,7);c.fill();c.fillStyle=l.mil?'#5a4330':'#28231f';c.beginPath();c.ellipse(0,0,2.5*s,1.4*s,.2,0,7);c.fill();c.fillStyle=l.mil?'#6d533c':'#3a332d';c.beginPath();c.ellipse(0,-.5*s,1.3*s,.9*s,0,0,7);c.fill()}c.restore()}}
+// Jets: earth or stone thrown out in tongues from the point of impact, up from the ground or out from the face of a wall.
+function jet(v,x,y,z,k,tone,max=.8,wall=0){(v.jets=v.jets||[]).push({x,y,z,k,tone,wall,l:0,max,n:v.low?5:9,a:Math.random()*9});if(v.jets.length>(v.low?10:22))v.jets.shift()}
+function drawJets(c,v){if(!v.jets?.length)return;for(const j of v.jets){const q=P(j.x,j.y),s=q[2]*j.k,p=j.l/j.max,out=1-Math.pow(1-p,2.6),y0=q[1]-j.z*q[2];
+    for(let i=0;i<j.n;i++){const h=wallHash(i+3,j.a),u=(i+.5)/j.n,a=j.wall?u*6.283+h:-Math.PI*(.12+.76*u),L=(9+15*h)*s*out*(j.wall?.72:1),drop=p*p*(j.wall?15:13)*s,x1=q[0]+Math.cos(a)*L*(j.wall?1:.75),y1=y0+Math.sin(a)*L+drop,w=(1+2.6*p)*s*(.7+h*.6),nx=-Math.sin(a)*w,ny=Math.cos(a)*w,root=p*.35;
+      const X=q[0]+(x1-q[0])*root,Y=y0+(y1-y0)*root;c.globalAlpha=Math.min(1,(1-p)*1.5)*.85;c.fillStyle=j.tone[i%j.tone.length];c.beginPath();c.moveTo(X-nx*.25,Y-ny*.25);c.quadraticCurveTo((X+x1)/2-nx*.8,(Y+y1)/2-ny*.8,x1-nx,y1-ny);c.quadraticCurveTo(x1+Math.cos(a)*w*1.4,y1+Math.sin(a)*w*1.4,x1+nx,y1+ny);c.quadraticCurveTo((X+x1)/2+nx*.8,(Y+y1)/2+ny*.8,X+nx*.25,Y+ny*.25);c.fill();
+      for(let d=0;d<2;d++){const e=1.12+.22*d+.2*wallHash(i,d+j.a);c.fillRect(q[0]+(x1-q[0])*e,y0+(y1-y0)*e,.9*s,.8*s)}}}
+  c.globalAlpha=1}
+const EARTH_JET=['#4e3a24','#6b5233','#3b2c1b'],STONE_JET=['#d8cfb8','#b8ad94','#efe7d2'],WOOD_JET=['#a87c4a','#6b4826','#c89a62'];
 // The fireball of a bursting shell: a flash, tongues of fire and burning splinters, gone in under a second.
 function blast(v,x,y,k=1,z=0){(v.blasts=v.blasts||[]).push({x,y,z,k,l:0,max:.6+.26*k,a:Math.random()*6});if(v.blasts.length>14)v.blasts.shift();
   for(let i=0;i<(v.low?9:20)*k;i++){const a=Math.random()*6.283,sp=50+Math.random()*110;v.spray.push({x,y,z:z+4,vx:Math.cos(a)*sp*k,vy:Math.sin(a)*sp*.6*k,vz:30+Math.random()*60,l:.35+Math.random()*.45,fire:true})}
@@ -3603,6 +3631,15 @@ function drawBlasts(c,v){if(!v.blasts?.length)return;c.save();c.globalCompositeO
       const g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,${240-p*110|0},${190-p*170|0},${.85*f})`);g.addColorStop(.45,`rgba(255,${150-p*70|0},40,${.6*f})`);g.addColorStop(1,'rgba(190,50,10,0)');c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)}
     if(p<.25){const R=26*s*(.6+p*2),g=c.createRadialGradient(q[0],y0-6*s,0,q[0],y0-6*s,R);g.addColorStop(0,`rgba(255,250,220,${.95*(1-p*4)})`);g.addColorStop(1,'rgba(255,170,60,0)');c.fillStyle=g;c.fillRect(q[0]-R,y0-6*s-R,R*2,R*2)}}
   c.restore()}
+// The ball leaves its hole exactly where it struck. Two hits close together make one larger hole.
+function markWall(v,x,y,z,big){const plan=wallPlan(v.B.fortKind);let best=null,bd=1e9,bt=0;for(const w of plan){const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],t=clamp(((x-w.a[0])*dx+(y-w.a[1])*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(w.a[0]+dx*t-x,w.a[1]+dy*t-y);if(d<bd){bd=d;best=w;bt=t}}
+  if(!best)return;const M=(v.marks=v.marks||{})[best.k]||(v.marks[best.k]=[]),t=clamp(bt+(Math.random()-.5)*.25,.14,.86),R=(big?4.5:3.3)*(.85+Math.random()*.35),old=M.find(m=>Math.hypot((m.t-t)*best.len,m.z-z)<m.R*.9);
+  if(old)old.R=Math.min(6.4,old.R+R*.3);else{M.push({t,z,R,s:Math.floor(Math.random()*6),at:v.B.t});if(M.length>5)M.shift()}}
+// A whole stretch comes down: it sinks into its own dust while the big blocks roll out on both sides.
+function collapse(v,x,y,kind,seg){const wood=kind==='palisade',H=WALL_H[kind],cx=x-200,cy=y-(wood?125:120),L=Math.hypot(cx,cy)||1,nx=cx/L,ny=cy/L,plan=wallPlan(kind).filter(w=>segOf(v.B,w.mx,w.my)===seg);
+  for(const w of plan){if(v.marks)delete v.marks[w.k];impactFragments(v,w.mx,w.my,wood?'wood':'block',v.low?5:13,nx*1.2,ny*1.2,.9,H*.55);impactFragments(v,w.mx,w.my,wood?'wood':'block',v.low?2:6,-nx,-ny,.7,H*.4);if(wood)splinters(v,w.mx,w.my,v.low?4:12,.9,H*.5);
+    for(let k=0;k<(v.low?4:9);k++){const a=Math.random()*6.283;v.smoke.push({x:w.mx+(Math.random()-.5)*w.len,y:w.my+ny*3,up:Math.random()*H*.6,r:6,g:24+Math.random()*12,a:.85,l:-.06*k,max:4+Math.random()*2.5,vx:nx*18+Math.cos(a)*26,vy:ny*12+Math.sin(a)*9,rise:3+Math.random()*9,fade:.42,thick:1})}
+    for(let k=0;k<(v.low?3:7);k++)v.dust.push({x:w.mx+(Math.random()-.5)*w.len,y:w.my+ny*4,r:5,g:30,a:.8,l:-.05*k,max:1.5+Math.random(),vx:nx*40+(Math.random()-.5)*40,vy:ny*26,tone:wood?'112,84,54':'196,186,162'})}}
 // Struck timber smoulders and burns for a while, then goes out.
 function kindle(v,x,y,z,seg){v.fires=v.fires||[];const near=v.fires.find(f=>f.seg===seg&&Math.hypot(f.x-x,f.y-y)<14);if(near){near.max=Math.min(near.l+11,near.max+4);return}
   v.fires.push({x,y,z:Math.min(z,20),seg,l:0,max:7+Math.random()*5,a:Math.random()*9});if(v.fires.length>(v.low?5:10))v.fires.shift()}
@@ -3650,8 +3687,8 @@ function gunWrecked(v,m){const N=NF(m.reg.side?v.o.df:v.o.af),how=m.reg.type==='
   piece3(v,'wreck',m.x,m.y,N,{model:m.reg.type+'wreck',fx:Math.sin((m.dir3||0)*Math.PI/4),fy:Math.cos((m.dir3||0)*Math.PI/4)});throwWheels(v,m.x,m.y,N,1);blast(v,m.x,m.y,how?1.2:1);paintCrater(v.g,m.x,m.y,how?12:10,false,true);
   if(!m.reg.gar){const all=gunTeams(v);breakTeam(v,all.find(t=>t.g===m),N);if(!m.reg.men.some(g=>g.crew&&g.alive)&&Math.random()<.6)blowWagon(v,all.find(t=>t.wagon&&t.r===m.reg))}
   return true}
-function blowWagon(v,t){if(!t||t.gone||t.bare)return;const N=NF(t.r.side?v.o.df:v.o.af),{x,y}=t;addShake(v,4);blast(v,x,y,2.1);v.boom.push({x,y,l:0,max:1.6,r:32});impactFragments(v,x,y,'wood',v.low?16:38,0,0,1.6);impactFragments(v,x,y,'metal',v.low?4:10,0,0,1.5);
-  for(let k=0;k<3;k++)v.smoke.push({x:x+(k-1)*7,y:y-k*4,r:7,g:20,a:.55,l:-.12*k,max:4+k*.6,vx:(k-1)*4,vy:-9-k*3,dark:true});throwWheels(v,x,y,N,v.low?2:3);paintCrater(v.g,x,y,17,false,true);v.terrainDirty=true;SND.explosion(1,SND.at(x,y)[0]);breakTeam(v,t,N);v.banners.push({t:'An ammunition wagon blows up!',l:0,max:2.4})}
+function blowWagon(v,t){if(!t||t.gone||t.bare)return;const N=NF(t.r.side?v.o.df:v.o.af),{x,y}=t;addShake(v,4);blast(v,x,y,2.1);v.boom.push({x,y,l:0,max:1.6,r:32});impactFragments(v,x,y,'wood',v.low?16:38,0,0,1.6);impactFragments(v,x,y,'metal',v.low?4:10,0,0,1.5);splinters(v,x,y,v.low?10:30,1.25,5);jet(v,x,y,0,2.3,EARTH_JET,1.2);
+  for(let k=0;k<(v.low?5:11);k++)v.smoke.push({x:x+(Math.random()-.5)*12,y,up:3+k*2,r:7,g:20+k*1.6,a:.8,l:-.05*k,max:4.5+k*.35,vx:(Math.random()-.5)*(6+k*2),vy:0,rise:15+k*4.6,fade:.4,thick:1,dark:k%4!==3});throwWheels(v,x,y,N,v.low?2:3);paintCrater(v.g,x,y,17,false,true);v.terrainDirty=true;SND.explosion(1,SND.at(x,y)[0]);breakTeam(v,t,N);v.banners.push({t:'An ammunition wagon blows up!',l:0,max:2.4})}
 function drawTeam(c,t,px,py,s,part){const N=NF(t.r.side?BV.o.df:BV.o.af);if(part==='cart'){if(!t.bare)M3D.piece(c,t.wagon?'caisson':'limber','roll',t,Math.floor(t.dist/2.2),N,px,py,s);return}
   const run=t.flee&&t.walk>.3,pose=run?'gallop':t.walk>.25?'trot':'idle',o=t['h'+part]||(t['h'+part]={});o.fx=t.fx;o.fy=t.fy;M3D.piece(c,'draft',pose,o,pose==='idle'?Math.floor(BV.B.t*2.4+part*3+t.r.id):Math.floor(t.dist/(run?1.8:1.13))+part*4,N,px,py,s,t.colours[part])}
 function drawPiece(c,p,px,py,s){const k=p.kind;
@@ -3674,17 +3711,25 @@ function fxOf(v){
       if(!v.low&&Math.random()<.6)v.smoke.push({up,x,y:m.y+dy*2.6,r:1.6,g:6+Math.random()*4,a:.85,l:-wait,max:2.2+Math.random()*1.4,vy:dy*11,vx:(Math.random()-.5)*4});cap(v.smoke,SMOKE_CAP(v));SND.musket(...SND.at(m.x,m.y))},
     volley(r,k){SND.volley(k,...SND.at(r.x,r.y));for(let i=0;i<Math.min(v.low?4:9,Math.ceil(k/3));i++){const w=r.wallPost!=null?r.men[(Math.random()*r.men.length)|0]:null;v.smoke.push({up:w?rampart(v.B,r,w):0,x:w?w.x:r.x+(Math.random()-.5)*Math.min(100,k*2.6),y:(w?w.y:r.y)+(r.side?10:-10),r:6,g:24+Math.random()*10,a:.36,l:-.2-Math.random()*.3,max:7+Math.random()*3,vy:r.side?15:-15,vx:(Math.random()-.5)*6})}},
     whistle(x=200){SND.shellWhistle(clamp((x-200)/200,-1,1))},
-    cannon(gun,side,can,tg){const dy=side?8:-8,up=gun.reg?rampart(v.B,gun.reg,gun):0;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,z:up,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({up,x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2)});cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
+    cannon(gun,side,can,tg){const dy=side?8:-8,up=gun.reg?rampart(v.B,gun.reg,gun):0;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,z:up,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({up,x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2),fade:.75});
+      // a white ring at the muzzle, a long tongue of smoke, dust from under the barrel and burning wads
+      const how=gun.reg?.type==='how';for(let k=0;k<(v.low?3:7);k++)v.smoke.push({up:up+(how?k*3:1),x:gun.x+(Math.random()-.5)*3,y:gun.y+dy*(1.2+k*.5),r:4+k*.9,g:19+k*1.7+Math.random()*6,a:1,thick:1,l:-k*.02,max:3.4+Math.random()*1.6,vy:dy*(4+k*(how?1:2.1)),vx:(Math.random()-.5)*(16+k*2),fade:.78,rise:how?9:2});
+      if(!up)for(let k=0;k<(v.low?3:7);k++){const a=(k+.5)/7*6.283;v.dust.push({x:gun.x+Math.cos(a)*5,y:gun.y+dy*.6+Math.sin(a)*3,r:2,g:13,a:.5,l:0,max:.9,vx:Math.cos(a)*34,vy:Math.sin(a)*17})}
+      for(let k=0;k<(v.low?5:13);k++){const a=(side?1:-1)*Math.PI/2+(Math.random()-.5)*.9,sp=90+Math.random()*130;v.spray.push({x:gun.x,y:gun.y+dy,z:up+9,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:10+Math.random()*34,l:.25+Math.random()*.4,fire:true})}
+      cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
       if(can&&tg)for(let k=0;k<16;k++){const a=Math.atan2(tg.y-gun.y,tg.x-gun.x)+(Math.random()-.5)*.6,sp=180+Math.random()*80;v.spray.push({x:gun.x,y:gun.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.35})}},
     impact(m,dx,dy){impactFragments(v,m.x,m.y,isGun(m.reg.type)&&!m.role?'wood':'earth',v.low?5:10,dx,dy)},
-    dust(x,y,big){if(big)impactFragments(v,x,y,'earth',v.low?7:16);v.dust.push({x,y,r:big?2:1,g:big?20:10,a:.6,l:0,max:big?.9:.5});if(big){v.boom.push({x,y,l:0,max:.22,r:12});paintCrater(v.g,x,y,9);v.terrainDirty=true}},
-    shell(x,y){for(const t of v.teams||[])if(!t.flee&&!t.gone&&Math.hypot(t.x-x,t.y-y)<(t.wagon?20:13)&&Math.random()<.7)t.wagon?blowWagon(v,t):breakTeam(v,t,NF(t.r.side?v.o.df:v.o.af));addShake(v,3);impactFragments(v,x,y,'earth',v.low?14:30,0,0,1.25);impactFragments(v,x,y,'metal',v.low?5:12,0,0,1.5);impactFragments(v,x,y,'wood',v.low?4:9,0,0,1.4);
+    dust(x,y,big){if(big){impactFragments(v,x,y,'earth',v.low?9:22);jet(v,x,y,0,1,EARTH_JET,.85);v.smoke.push({x,y,r:4,g:14,a:.5,l:0,max:2.4,vy:-3,vx:(Math.random()-.5)*4,rise:7,dark:true})}else jet(v,x,y,0,.5,EARTH_JET,.45);v.dust.push({x,y,r:big?2:1,g:big?20:10,a:.6,l:0,max:big?.9:.5});if(big){v.boom.push({x,y,l:0,max:.22,r:12});paintCrater(v.g,x,y,9);v.terrainDirty=true}},
+    shell(x,y){for(const t of v.teams||[])if(!t.flee&&!t.gone&&Math.hypot(t.x-x,t.y-y)<(t.wagon?20:13)&&Math.random()<.7)t.wagon?blowWagon(v,t):breakTeam(v,t,NF(t.r.side?v.o.df:v.o.af));addShake(v,3);impactFragments(v,x,y,'earth',v.low?14:30,0,0,1.25);impactFragments(v,x,y,'metal',v.low?5:12,0,0,1.5);impactFragments(v,x,y,'wood',v.low?4:9,0,0,1.4);splinters(v,x,y,v.low?7:20,1,4,'metal');splinters(v,x,y,v.low?4:10,.9,4);jet(v,x,y,0,1.9,EARTH_JET,1.15);
       v.boom.push({x,y,l:0,max:1.5,r:30});blast(v,x,y,1.5);v.dust.push({x,y,r:5,g:34,a:.6,l:0,max:1.3});
-      for(let k=0;k<(v.low?2:3);k++)v.smoke.push({x:x+(Math.random()-.5)*10,y:y-k*3,r:5+k*2,g:15+Math.random()*7,a:k?.5:.62,l:-.1*k,max:3+Math.random()*1.6,vx:(Math.random()-.5)*9,vy:-7-k*4,dark:k<2});cap(v.smoke,SMOKE_CAP(v));
+      for(let k=0;k<(v.low?2:3);k++)v.smoke.push({x:x+(Math.random()-.5)*10,y:y-k*3,r:5+k*2,g:15+Math.random()*7,a:k?.5:.62,l:-.1*k,max:3+Math.random()*1.6,vx:(Math.random()-.5)*9,vy:-7-k*4,dark:k<2});
+      // the black column that climbs out of the crater and opens like a mushroom, over a low ring of grey
+      for(let k=0;k<(v.low?4:9);k++)v.smoke.push({x:x+(Math.random()-.5)*(5+k),y:y-1,up:2+k*2,r:7+k*.7,g:19+k*2+Math.random()*6,a:.95,l:-.045*k,max:3.6+k*.28+Math.random(),vx:(Math.random()-.5)*(5+k*1.5),vy:0,rise:13+k*4.2,fade:.42,thick:1.5,dark:k%4!==3});
+      for(let k=0;k<(v.low?4:9);k++){const a=k/9*6.283;v.smoke.push({x:x+Math.cos(a)*6,y:y+Math.sin(a)*4,r:5,g:19+Math.random()*7,a:.8,thick:.9,l:-.04,max:2.8+Math.random()*1.4,vx:Math.cos(a)*46,vy:Math.sin(a)*27,fade:.8})}cap(v.smoke,SMOKE_CAP(v));
       for(let i=0;i<(v.low?5:10);i++){const a=i*2.399,sp=25+Math.random()*45;v.dust.push({x,y,r:2,g:12,a:.65,l:0,max:.65+Math.random()*.45,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6})}cap(v.dust,180);cap(v.boom,60);{const [pan,near]=SND.at(x,y);SND.howitzerImpact(near,pan)}
       paintCrater(v.g,x,y,19+Math.random()*5,false,true);v.terrainDirty=true;for(const h of v.houses||[])if(!h.max&&!h.hit&&Math.hypot(x-h.x-h.w*.5,y-h.y-h.h*.3)<Math.max(h.w,h.h)*1.2){paintHouseDamage(v.g,h);impactFragments(v,h.x+h.w*.5,h.y,'wood',v.low?8:18)}},
     spark(x,y){v.spark.push({x:x+(Math.random()-.5)*4,y:y+(Math.random()-.5)*4,l:.12});SND.clash(...SND.at(x,y))},
-    breachOpen(x,y,kind){const seg=segOf(v.B,x,y);for(const d of v.dead)if(d.up&&(d.seg===seg||Math.hypot(d.x-x,d.y-y)<22)){d.up=0;d.slump=false;d.y+=6}for(const f of v.falls)if(f.rests&&f.dead.seg===seg){f.dead.up=0;f.dead.slump=false}const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
+    breachOpen(x,y,kind){const seg=segOf(v.B,x,y);for(const d of v.dead)if(d.up&&(d.seg===seg||Math.hypot(d.x-x,d.y-y)<22)){d.up=0;d.slump=false;d.y+=6}for(const f of v.falls)if(f.rests&&f.dead.seg===seg){f.dead.up=0;f.dead.slump=false}(v.fell=v.fell||{})[seg]=v.B.t;collapse(v,x,y,kind,seg);const g=v.g,cy=kind==='palisade'?125:120,a=kind==='capital'?(Math.abs(y-210)<5||Math.abs(y-30)<5?0:Math.PI/2):Math.atan2(y-cy,x-200)+Math.PI/2;
       g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#6e6247';g.beginPath();g.ellipse(0,0,17,13,0,0,7);g.fill();
       g.fillStyle='rgba(30,26,20,.55)';g.fillRect(-17,-11,3,22);g.fillRect(14,-11,3,22);
       for(let k=0;k<34;k++){const xx=(Math.random()-.5)*36,yy=(Math.random()-.5)*30,w=1.5+Math.random()*4;g.fillStyle=kind==='palisade'?(k%2?'#5f4026':'#8a6a42'):(k%3?'#a39782':'#6a6252');g.fillRect(xx,yy,w,w*.6);g.fillStyle='rgba(240,228,200,.35)';g.fillRect(xx,yy,w,.4)}
@@ -3692,7 +3737,10 @@ function fxOf(v){
     breach(x,y,big){const B=v.B,wood=B.fortKind==='palisade',seg=segOf(B,x,y),H=WALL_H[B.fortKind],z=H*(.3+Math.random()*.5),cx=x-200,cy=y-(wood?125:120),L=Math.hypot(cx,cy)||1,nx=cx/L,ny=cy/L,down=B.seg[seg]<=0;
       addShake(v,big?2.6:1);(v.wallHit=v.wallHit||{})[seg]=B.t;
       // Chips fly off the face of the wall, away from it, and rain down at its foot.
-      impactFragments(v,x,y,wood?'wood':'stone',v.low?(big?14:8):big?34:18,nx*1.6,ny*1.6,wood?1.5:1.1,z);if(!v.low&&!wood)impactFragments(v,x,y,'dustchip',14,nx,ny,.7,z);
+      impactFragments(v,x,y,wood?'wood':'stone',v.low?(big?14:8):big?30:16,nx*1.6,ny*1.6,wood?1.5:1.1,z);if(!v.low&&!wood)impactFragments(v,x,y,'dustchip',16,nx,ny,.8,z);
+      if(wood)splinters(v,x,y,v.low?5:big?20:12,.85,z);else{impactFragments(v,x+nx*2,y+ny*2,'block',v.low?(big?4:2):big?11:5,nx*1.1,ny*1.1,.5,z);markWall(v,x,y,z,big)}
+      jet(v,x+nx*3,y+ny*3,z,big?1.25:.85,wood?WOOD_JET:STONE_JET,big?.95:.75,1);
+      if(!wood)for(let k=0;k<(v.low?3:big?9:6);k++){const a=Math.random()*6.283;v.smoke.push({x:x+nx*3,y:y+ny*3,up:z+Math.sin(a)*5,r:3,g:(big?17:11)+Math.random()*6,a:.72,l:-.02*k,max:1.7+Math.random()*1.3,vx:nx*16+Math.cos(a)*19,vy:ny*9,rise:-4-Math.random()*6,fade:.8,thick:.95})}
       for(let k=0;k<(v.low?2:4);k++)v.dust.push({x:x+(Math.random()-.5)*8,y:y+ny*3,z,r:3,g:big?22:14,a:wood?.34:.55,l:-.03*k,max:.8+Math.random()*.6,vx:nx*22+(Math.random()-.5)*22,vy:ny*14,tone:wood?'112,84,54':'196,186,162'});
       if(big)blast(v,x,y,.75,z);else v.flash.push({x,y,l:.07,r:2.4,z:z-9});
       paintWallBreach(v.g,x+nx*6,y+ny*6,down,wood);v.terrainDirty=true;
@@ -3709,7 +3757,7 @@ function fxOf(v){
       const y=r.y-8*back,mid=(x0+x1)/2;g.fillStyle='rgba(28,24,15,.3)';g.beginPath();g.moveTo(x0-5,y+3);g.quadraticCurveTo(mid,y+1,x1+5,y+3);g.lineTo(x1+5,y+8);g.quadraticCurveTo(mid,y+6,x0-5,y+8);g.fill();
       g.strokeStyle='#5f4a2c';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x0-4,y);g.quadraticCurveTo(mid,y-3,x1+4,y);g.stroke();
       g.strokeStyle='#ad8d5d';g.lineWidth=1.25;g.stroke();for(let x=x0;x<x1;x+=7){const yy=y-2.5+Math.abs(x-mid)/Math.max(1,x1-x0)*3;g.strokeStyle='rgba(41,34,23,.5)';g.lineWidth=.6;g.beginPath();g.moveTo(x,yy+1);g.lineTo(x+.5,yy-2);g.stroke();g.fillStyle='rgba(110,125,66,.62)';g.fillRect(x+1,yy-1,2,.8)}g.lineCap='butt';v.terrainDirty=true;v.banners.push({t:`${r.label} has dug in`,l:0,max:2})},
-    death(m,source){body(v,m,source);if(!isGun(m.reg.type))SND.wounded(SND.at(m.x,m.y)[0]);if(isGun(m.reg.type)&&!m.role){v.boom.push({x:m.x,y:m.y,l:0,max:1.7,r:24});v.smoke.push({x:m.x,y:m.y,r:8,g:22,a:.85,l:0,max:8});SND.explosion(1);
+    death(m,source){body(v,m,source);if(!isGun(m.reg.type))SND.wounded(SND.at(m.x,m.y)[0]);if(isGun(m.reg.type)&&!m.role){v.boom.push({x:m.x,y:m.y,l:0,max:1.7,r:24});v.smoke.push({x:m.x,y:m.y,r:8,g:22,a:.85,l:0,max:8});SND.explosion(1);splinters(v,m.x,m.y,v.low?7:20,1.1,5);for(let k=0;k<(v.low?3:6);k++)v.smoke.push({x:m.x+(Math.random()-.5)*8,y:m.y,up:3+k*3,r:6,g:17+k*2,a:.75,l:-.05*k,max:4+k*.3,vx:(Math.random()-.5)*8,vy:0,rise:12+k*4,fade:.45,thick:1,dark:k%3!==2});
       impactFragments(v,m.x,m.y,'wood',v.low?12:26);impactFragments(v,m.x,m.y,'metal',v.low?4:10);if(!gunWrecked(v,m))paintDestroyedGun(v.g,m.x,m.y,m.reg.type==='how');v.terrainDirty=true;
       for(let k=0;k<22;k++){const a=Math.random()*7,sp=40+Math.random()*90;v.spray.push({x:m.x,y:m.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.5,fire:true})}}},
     banner(t){const said=t;t=t.split(' — ')[0].replace(/\.$/,'');v.banners.push({t,l:0,max:3.4});if(/breached/i.test(said))SND.signal('breach');else if(/breaks|wavering/i.test(t))SND.signal('morale');else if(/deployed and ready/i.test(t))SND.signal('ready')},
@@ -4961,7 +5009,8 @@ function masonry(g,x0,y0,w,h,rgb,l,seed,course=3.5,tex=null){
   g.fillStyle=shade(rgb,l*.62);g.fillRect(x0,y0,w,h);const rows=Math.max(1,Math.round(h/course)),rh=h/rows;
   for(let r=0;r<rows;r++){const y=y0+h-(r+1)*rh;let x=x0,i=0;const first=r%2?2.6:0;
     while(x<x0+w-.05){let len=i===0&&first?first:4.4+wallHash(seed+r*3,i)*3.4;if(x+len>x0+w-2.4)len=x0+w-x;const edge=r%2&&(i===0||x+len>=x0+w-.05),t=edge?.98:.86+wallHash(seed+r,i+9)*.24,warm=edge?0:(wallHash(seed+r,i+31)-.5)*12,q=[rgb[0]+warm,rgb[1]+warm*.4,rgb[2]-warm*.6];
-      const a=x+(edge&&i===0?0:.16),b=x+len-(edge&&i>0?0:.16);g.fillStyle=shade(q,l*t);g.fillRect(a,y+.16,b-a,rh-.32);g.fillStyle=`rgba(255,246,220,${.2*l})`;g.fillRect(a,y+.16,b-a,.34);g.fillStyle='rgba(22,18,12,.24)';g.fillRect(a,y+rh-.6,b-a,.44);
+      const a=x+(edge&&i===0?0:.16),b=x+len-(edge&&i>0?0:.16);g.fillStyle=shade(q,l*t);g.fillRect(a,y+.16,b-a,rh-.32);g.fillStyle=`rgba(255,246,220,${.2*l})`;g.fillRect(a,y+.16,b-a,.34);g.fillStyle='rgba(22,18,12,.3)';g.fillRect(a,y+rh-.66,b-a,.5);g.fillRect(b-.34,y+.3,.34,rh-.6);g.fillStyle=`rgba(255,246,220,${.14*l})`;g.fillRect(a,y+.3,.3,rh-.7);
+      if(!edge&&wallHash(seed+r*5,i+77)>.82){g.fillStyle='rgba(18,14,8,.34)';g.fillRect(a+.5,y+rh-.3,b-a,.75);g.fillRect(b,y+.6,.6,rh-.5);g.fillStyle=shade(q,l*t*1.13);g.fillRect(a,y+.1,b-a,rh-.4);g.fillStyle=`rgba(255,248,226,${.34*l})`;g.fillRect(a,y+.1,b-a,.45)}
       if(wallHash(seed+r,i+55)>.8){g.fillStyle='rgba(30,25,17,.2)';g.beginPath();g.ellipse(a+(b-a)*wallHash(r,i+3),y+rh*.5,.5+wallHash(i,r)*.7,.35,0,0,7);g.fill()}x+=len;i++}}
   if(tex){g.save();g.globalAlpha=.3;g.beginPath();g.rect(x0,y0,w,h);g.clip();const sx=(seed*97)%Math.max(1,tex.naturalWidth*.6);g.drawImage(tex,sx,0,tex.naturalWidth*.35,tex.naturalHeight*.6,x0,y0,w,h);g.restore()}}
 function arrowSlit(g,x,y,h,l,rgb){g.fillStyle=shade(rgb,l*1.12);g.fillRect(x-1.5,y-h/2-.9,3,h+1.8);g.fillStyle='rgba(24,19,12,.35)';g.fillRect(x+.9,y-h/2-.9,.6,h+1.8);g.fillStyle='#14100b';g.fillRect(x-.42,y-h/2,.84,h);g.fillRect(x-1.05,y-.45,2.1,.8)}
@@ -4969,7 +5018,9 @@ function arrowSlit(g,x,y,h,l,rgb){g.fillStyle=shade(rgb,l*1.12);g.fillRect(x-1.5
 function wallPanel(kind,what,len,l,seed,quoin){
   const H=WALL_H[kind],rgb=kind==='capital'?[186,172,144]:[160,152,134],L=LIGHTS[l];len=Math.round(len);
   return fabricOf(`s${kind}|${what}|${len}|${l}|${seed}|${quoin}`,len,H,(g,tex)=>{
-    masonry(g,0,0,len,H,rgb,L,seed*13+1,kind==='capital'?3.5:4.2,tex);if(what==='in'){g.fillStyle='rgba(16,13,8,.3)';g.fillRect(0,H*.8,len,H*.2);return}
+    masonry(g,0,0,len,H,rgb,L,seed*13+1,kind==='capital'?3.5:4.2,tex);if(what==='in'){const aw=len*.3,ax=len/2,ay=H*.46;g.fillStyle=shade(rgb,L*1.2);g.beginPath();g.moveTo(ax-aw-1.5,H);g.lineTo(ax-aw-1.5,ay);g.arc(ax,ay,aw+1.5,Math.PI,0);g.lineTo(ax+aw+1.5,H);g.fill();for(let i=1;i<9;i++){const a=Math.PI*(1+i/9);g.strokeStyle='rgba(22,18,12,.5)';g.lineWidth=.3;g.beginPath();g.moveTo(ax+Math.cos(a)*aw,ay+Math.sin(a)*aw);g.lineTo(ax+Math.cos(a)*(aw+1.5),ay+Math.sin(a)*(aw+1.5));g.stroke()}
+      const dark=g.createLinearGradient(ax-aw,0,ax+aw,0);dark.addColorStop(0,'#17120c');dark.addColorStop(.6,'#2b241a');dark.addColorStop(1,'#5a503d');g.fillStyle=dark;g.beginPath();g.moveTo(ax-aw,H);g.lineTo(ax-aw,ay);g.arc(ax,ay,aw,Math.PI,0);g.lineTo(ax+aw,H);g.fill();
+      const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(12,9,5,.4)');q.addColorStop(.2,'rgba(12,9,5,0)');q.addColorStop(.75,'rgba(12,9,5,0)');q.addColorStop(1,'rgba(12,9,5,.4)');g.fillStyle=q;g.fillRect(0,0,len,H);return}
     const foot=H*.2,fy=H-foot;masonry(g,0,fy,len,foot,rgb.map(q=>q*.94),L,seed*17+5,foot/2,tex);g.fillStyle=shade(rgb,L*1.26);g.fillRect(0,fy-.7,len,.8);g.fillStyle='rgba(20,16,10,.3)';g.fillRect(0,fy+.1,len,.5);
     for(let i=0;i<5;i++){const x=len*wallHash(seed,i+3),w=.5+wallHash(seed,i+4)*1.3,h=6+wallHash(seed,i+5)*13,q=g.createLinearGradient(0,3,0,3+h);q.addColorStop(0,'rgba(34,29,20,.32)');q.addColorStop(1,'rgba(34,29,20,0)');g.fillStyle=q;g.fillRect(x,3,w,h)}
     if(what==='b'){const x=len/2-2.6,w=5.2;g.fillStyle='rgba(18,14,8,.38)';g.beginPath();g.moveTo(x+w,9);g.lineTo(x+w+2.6,13);g.lineTo(x+w+2.6,H);g.lineTo(x+w,H);g.fill();masonry(g,x,9,w,H-9,rgb,L*1.1,seed*5+2,3.5,tex);masonry(g,x-.9,H*.62,w+1.8,H*.38,rgb,L*1.06,seed*7+3,3.5,tex);
@@ -4978,7 +5029,8 @@ function wallPanel(kind,what,len,l,seed,quoin){
     for(const [on,x,d]of[[quoin&1,0,1],[quoin&2,len,-1]])if(on)for(let i=0,y=H;y>0;i++){const h=3.6,w=i%2?4.4:2.8;y-=h;g.fillStyle=shade([206,196,170],L*(.96+wallHash(i,seed)*.12));g.fillRect(d>0?x:x-w,y+.15,w,h-.3);g.fillStyle='rgba(24,19,12,.28)';g.fillRect(d>0?x:x-w,y+h-.55,w,.4)}
     for(let i=0;i<13;i++){const x=len*wallHash(seed+3,i),y=H-foot*1.15*Math.pow(wallHash(seed+4,i),1.6);g.fillStyle=`rgba(${72+i%3*10},${88+i%4*7},44,.2)`;g.beginPath();g.ellipse(x,y,1+wallHash(i,seed)*2.4,.6+wallHash(seed,i+70)*1.1,0,0,7);g.fill()}
     const q=g.createLinearGradient(0,H-5,0,H);q.addColorStop(0,'rgba(12,10,6,0)');q.addColorStop(1,'rgba(12,10,6,.42)');g.fillStyle=q;g.fillRect(0,H-5,len,5);
-    g.fillStyle='rgba(18,14,9,.26)';g.fillRect(0,0,len,4.6)})}
+    const under=g.createLinearGradient(0,0,0,LEDGE+9);under.addColorStop(0,'rgba(12,9,5,.62)');under.addColorStop(LEDGE/(LEDGE+9),'rgba(12,9,5,.5)');under.addColorStop(1,'rgba(12,9,5,0)');g.fillStyle=under;g.fillRect(0,0,len,LEDGE+9);
+    const fall=g.createLinearGradient(0,LEDGE,0,H);fall.addColorStop(0,'rgba(255,240,205,.1)');fall.addColorStop(.45,'rgba(255,240,205,0)');fall.addColorStop(1,'rgba(24,20,16,.26)');g.fillStyle=fall;g.fillRect(0,LEDGE,len,H-LEDGE)})}
 // The breast wall stands out on a ledge over a row of stone brackets. LEDGE is how far it hangs down the face.
 const LEDGE=6.4;
 const breastPanel=(kind,l,seed)=>{const rgb=kind==='capital'?[196,183,154]:[170,162,143],L=LIGHTS[l],H=SILL+LEDGE;return fabricOf(`sbreast${kind}|${l}|${seed}`,11,H,(g,tex)=>{
@@ -4990,7 +5042,7 @@ const merlonPanel=(kind,l,seed)=>{const rgb=kind==='capital'?[200,187,158]:[174,
   g.fillStyle=shade(rgb,L*1.12);g.fillRect(0,.5,7.4,1.2);g.fillStyle=shade(rgb,L*1.38);g.beginPath();g.moveTo(0,.6);g.lineTo(1.2,0);g.lineTo(6.2,0);g.lineTo(7.4,.6);g.fill()})};
 // An unhurt stretch of parapet, ledge, breast wall and merlons in one piece.
 const parapetStrip=(kind,len,n,l,seed)=>{const T=MERLON+.6,H=T+SILL+LEDGE;len=Math.round(len);return fabricOf(`sstrip${kind}|${len}|${n}|${l}|${seed}`,len,H,g=>{const b=len/n;
-  for(let i=0;i<n;i++){const a=breastPanel(kind,l,(seed+i)%3),m=merlonPanel(kind,l,(seed+i)%2);if(!a||!m)return;g.drawImage(a,i*b,T,b+.05,SILL+LEDGE);g.drawImage(m,(i+.17)*b,0,b*.66,T)}})};
+  for(let i=0;i<n;i++){const a=breastPanel(kind,l,(seed+i)%3),m=merlonPanel(kind,l,(seed+i)%2);if(!a||!m)return;g.drawImage(a,i*b,T,b+.05,SILL+LEDGE);g.drawImage(m,(i+.24)*b,0,b*.52,T)}})};
 // A trunk of the palisade with its bark, knots and sharpened head; a broken one ends in splinters.
 const LOG_H=10;
 const logPanel=(l,i,torn)=>fabricOf(`wlog${l}|${i}|${torn}`,3.6,WALL_H.palisade+3.4,(g,tex)=>{const H=WALL_H.palisade+3.4,L=LIGHTS[l]*(.92+i*.08),rgb=[[134,96,58],[118,84,50],[146,108,68]][i%3];g.beginPath();
@@ -5005,12 +5057,20 @@ const logPanel=(l,i,torn)=>fabricOf(`wlog${l}|${i}|${torn}`,3.6,WALL_H.palisade+
 function setPiece(c,im,p,q,z0,z1,sy=0,sh=1){const f=q[0]<p[0],L=f?q:p,R=f?p:q,w=R[0]-L[0];if(w<.5)return;c.save();c.transform(1,(R[1]-z0*R[2]-L[1]+z0*L[2])/w,0,1,L[0],L[1]-z0*L[2]);c.drawImage(im,0,im.height*sy,im.width,im.height*sh,0,-(z1-z0)*L[2],w+.35,(z1-z0)*L[2]);c.restore()}
 // What stands in this stretch: buttresses and slits keep clear of the hanging cloths and the gate.
 function wallFeature(kind,w){if(kind==='fort')return w.k%4===1||w.k%4===2?'s':'p';const x=w.mx;return[70,130,270,330].some(q=>Math.abs(q-x)<4)?'b':[90,110,150,170,230,250,290,310].some(q=>Math.abs(q-x)<4)?'p':'s'}
+// Flagstones between the outer edge (u=0) and the inner edge (u=1) of the walkway.
+function paving(c,w,a,b,ia,ib,H,v){const at=(t,u)=>{const x0=a[0]+(b[0]-a[0])*t,y0=a[1]-H*a[2]+(b[1]-H*b[2]-a[1]+H*a[2])*t,x1=ia[0]+(ib[0]-ia[0])*t,y1=ia[1]-H*ia[2]+(ib[1]-H*ib[2]-ia[1]+H*ia[2])*t;return[x0+(x1-x0)*u,y0+(y1-y0)*u]},box=(t0,t1,u0,u1)=>{const p=at(t0,u0),q=at(t1,u0),r=at(t1,u1),s=at(t0,u1);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.lineTo(r[0],r[1]);c.lineTo(s[0],s[1]);c.closePath()};
+  if(BTF[0]>2.8){const n=Math.max(2,Math.round(w.len/5)),rows=[.24,.5,.76,1];for(const tone of[0,1,2]){c.fillStyle=['rgba(60,50,34,.17)','rgba(255,248,226,.16)','rgba(40,34,24,.34)'][tone];c.beginPath();for(let j=0;j<3;j++)for(let i=0;i<n;i++){const h=wallHash(w.k*3+j,i+5),o=j%2?.5/n:0,t0=Math.max(0,i/n-o),t1=Math.min(1,(i+1)/n-o);if(tone===2){box(t0,t0+.035,rows[j],rows[j+1]);if(j)box(t0,t1,rows[j]-.018,rows[j]+.018)}else if(tone?h>.72:h<.3)box(t0,t1,rows[j],rows[j+1])}c.fill()}}
+  const sun=.5+w.nx*.35+w.ny*.35;if(sun<.5){c.fillStyle='rgba(20,17,10,.34)';c.beginPath();box(0,1,.2,.2+(.5-sun)*1.05);c.fill()}
+  c.fillStyle='rgba(20,17,10,.22)';c.beginPath();box(0,1,.2,.29);c.fill();c.fillStyle='rgba(255,248,226,.5)';c.beginPath();box(0,1,.955,1);c.fill()}
 function drawWall(c,B,it,v){
   const {wall:w,a,b,ia,ib,H,broken,parapet}=it,whole=B.seg[it.seg]/B.segHp,kind=B.fortKind,wood=kind==='palisade',stone=wood?[122,86,50]:kind==='capital'?[176,164,140]:[166,158,138];
   // Sun from the upper left: faces turned left are bright, faces turned right fall into shade.
   const light=.78-w.nx*.2+(w.front?.06:-.1),f0=w.front?a:ia,f1=w.front?b:ib,o0=w.front?ia:a,o1=w.front?ib:b;
   if(broken){
     c.fillStyle='rgba(30,26,18,.35)';quad(c,a[0],a[1],b[0],b[1],ib[0],ib[1],ia[0],ia[1]);c.fill();
+    const since=B.t-(v?.fell?.[it.seg]??-9),drop=since>=0&&since<1.15?since/1.15:1;
+    if(drop<1&&Math.abs(b[0]-a[0])>2){const z=H*(1-drop*drop),im=wood?null:wallPanel(kind,'p',w.len,lightStep(light),w.k%3,0),lean=Math.sin(w.k*2.3)*drop*5*a[2],sag=drop*drop*4*a[2]*(w.k%2?1:-1),u=[a[0]+lean,a[1]+drop*5*a[2],a[2]],x=[b[0]+lean,b[1]+drop*5*b[2]+sag,b[2]];if(im)setPiece(c,im,u,x,0,z,0,Math.max(.05,z/H));else{c.fillStyle=shade(stone,light);quad(c,u[0],u[1],x[0],x[1],x[0],x[1]-z*x[2],u[0],u[1]-z*u[2]);c.fill()}
+      c.fillStyle=shade([206,190,156],light);quad(c,u[0],u[1]-z*u[2],x[0],x[1]-z*x[2],x[0],x[1]-(z+2)*x[2],u[0],u[1]-(z+2)*u[2]);c.fill()}
     const plan=wallPlan(kind),near=d=>{const n=plan[(w.k+d+plan.length)%plan.length];return B.seg[segOf(B,n.mx,n.my)]>0};
     // The torn ends of the wall still stand on both sides of the gap, step by step down to the rubble.
     if(Math.abs(b[0]-a[0])>2)for(const [on,p,q]of[[near(-1),a,b],[near(1),b,a]]){if(!on)continue;const l=lightStep(light),steps=wood?3:4;
@@ -5025,9 +5085,9 @@ function drawWall(c,B,it,v){
   const since=B.t-(v?.wallHit?.[it.seg]??-9),jolt=since>=0&&since<.22?Math.sin(since*70)*(1-since/.22)*1.5*a[2]:0;if(jolt){c.save();c.translate(jolt*.6,jolt)}
   if(parapet){drawParapet(c,B,it,light,stone,whole);if(jolt)c.restore();return}
   const h0=H*f0[2],h1=H*f1[2],g0=H*o0[2],g1=H*o1[2],deck=wood?.62:1;
-  if(w.front){c.fillStyle='rgba(14,16,8,.3)';quad(c,a[0],a[1]-1,b[0],b[1]-1,b[0]+7*b[2],b[1]+3.5*b[2],a[0]+7*a[2],a[1]+3.5*a[2]);c.fill()}
+  if(w.front)for(const k of[3.5,7.5,12]){c.fillStyle='rgba(14,16,8,.15)';quad(c,a[0],a[1]-1,b[0],b[1]-1,b[0]+k*b[2],b[1]+k*.52*b[2],a[0]+k*a[2],a[1]+k*.52*a[2]);c.fill()}
   // Walkway first, then the face that turns towards the viewer.
-  c.fillStyle=shade(wood?[139,104,64]:[190,180,156],w.front?.98:.9);quad(c,f0[0],f0[1]-h0*deck,f1[0],f1[1]-h1*deck,o1[0],o1[1]-g1*deck,o0[0],o0[1]-g0*deck);c.fill();
+  c.fillStyle=shade(wood?[139,104,64]:[190,180,156],w.front?.98:.9);quad(c,f0[0],f0[1]-h0*deck,f1[0],f1[1]-h1*deck,o1[0],o1[1]-g1*deck,o0[0],o0[1]-g0*deck);c.fill();if(!wood)paving(c,w,a,b,ia,ib,H,v);
   const face=(p,q,hp,hq,l)=>{c.fillStyle=shade(stone,l);quad(c,p[0],p[1],q[0]+.25,q[1],q[0]+.25,q[1]-hq,p[0],p[1]-hp);c.fill()};
   const tex=WALL_IMAGES?.[wood?'timber':'stone'],paint=(p,q,hp,hq,l)=>{
     if(!wood&&Math.abs(q[0]-p[0])>.8){const flip=q[0]<p[0],tip=kind==='fort'&&w.front?(w.k%4===0?1:w.k%4===3?2:0):0,quoin=flip&&tip?3-tip:tip,im=wallPanel(kind,w.front?wallFeature(kind,w):'in',w.len,lightStep(l),w.k%3,quoin);if(im){setPiece(c,im,p,q,0,H);return}}
@@ -5041,7 +5101,7 @@ function drawWall(c,B,it,v){
     if(w.front)logBeam(c,w,a,b,H*.3,light);
     scars(c,w,f0,f1,H*deck,whole,true);if(jolt)c.restore();return;
   }
-  paint(f0,f1,h0,h1,light);scars(c,w,f0,f1,H,whole,false);
+  paint(f0,f1,h0,h1,light);scars(c,w,f0,f1,H,whole,false,w.front?v?.marks?.[w.k]?.length||0:0);if(w.front)shotHoles(c,v,B,w,f0,f1,light);
   // Pale coping course, then battlements standing on the outer edge.
   c.fillStyle=shade([214,204,180],light+.12);quad(c,f0[0],f0[1]-h0,f1[0],f1[1]-h1,f1[0],f1[1]-h1+1.3*f1[2],f0[0],f0[1]-h0+1.3*f0[2]);c.fill();
   if(!w.front)drawParapet(c,B,it,light,stone,whole);if(jolt)c.restore();
@@ -5049,8 +5109,16 @@ function drawWall(c,B,it,v){
 // Shot holes, cracks and lost stones grow as a section weakens.
 const wallHash=(k,i)=>{const x=Math.sin(k*127.1+i*311.7)*43758.5453;return x-Math.floor(x)};
 const postHeight=(i,k,whole)=>(1+((i*7+k*5)%5-2)*.018)*(whole<.95&&wallHash(k,i+3)>whole+.12?.52+wallHash(k,i)*.25:1);
-function scars(c,w,p,q,H,whole,wood){
-  if(whole>=.99)return;const n=Math.round((1-whole)*w.len*.42);
+// One of six holes: broken edge, lit on the far side, dark in the depth, loose stones in it and cracks running out.
+const holeFabric=(k,l)=>fabricOf(`shole${k}|${l}`,20,20,g=>{const L=LIGHTS[l],x=10,y=10,ring=(q,j,dx=0,dy=0)=>{g.beginPath();for(let i=0;i<11;i++){const a=i/11*6.283,u=q*(.74+.5*wallHash(k*7+j,i));i?g.lineTo(x+dx+Math.cos(a)*u,y+dy+Math.sin(a)*u):g.moveTo(x+dx+Math.cos(a)*u,y+dy+Math.sin(a)*u)}g.closePath();g.fill()};
+  const dust=g.createRadialGradient(x,y,2,x,y,9.5);dust.addColorStop(0,'rgba(232,222,198,.75)');dust.addColorStop(.55,'rgba(226,216,192,.34)');dust.addColorStop(1,'rgba(226,216,192,0)');g.fillStyle=dust;g.fillRect(0,0,20,20);
+  for(let i=0;i<7;i++){const a=i*.9+wallHash(k,i)*.7,u=5+4.4*wallHash(k,i+20),b=a+(wallHash(k,i+40)-.5)*.6;for(const [o,col,w]of[[.25,'rgba(246,238,216,.5)',.3],[0,'rgba(24,19,12,.8)',.42]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x+Math.cos(a)*3+o,y+Math.sin(a)*3+o);g.lineTo(x+Math.cos(b)*u*.65+o,y+Math.sin(b)*u*.65+o);g.lineTo(x+Math.cos(a)*u+o,y+Math.sin(a)*u+o);g.stroke()}}
+  g.fillStyle=shade([226,214,186],L*1.08);ring(4.9,1);g.fillStyle=shade([150,138,112],L);ring(4.1,2,.25,.25);g.fillStyle=shade([196,182,150],L*1.02);ring(3.5,3,.55,.6);g.fillStyle='#2c251a';ring(3.3,3,-.2,-.3);g.fillStyle='#120e09';ring(2.1,4,-.5,-.7);
+  for(let i=0;i<4;i++){const u=x-2.4+i*1.5+wallHash(k,i+60)*.5,w=1.3+wallHash(k,i+61),h=.9+wallHash(k,i+62)*.7,d=y+1.9+wallHash(k,i+63)*.9;g.fillStyle='rgba(8,6,3,.6)';g.fillRect(u+.2,d+.2,w,h);g.fillStyle=shade([164,150,122],L);g.fillRect(u,d,w,h);g.fillStyle=shade([222,208,178],L);g.fillRect(u,d,w,.35)}});
+function shotHoles(c,v,B,w,p,q,light){const M=v?.marks?.[w.k];if(!M)return 0;const flip=q[0]<p[0],dx=q[0]-p[0];if(Math.abs(dx)<1)return M.length;const fl=clamp(Math.abs(dx)/(w.len*p[2]),.25,1.35),slope=(q[1]-p[1])/dx;
+  for(const m of M){const im=holeFabric(m.s,lightStep(light));if(!im)continue;const t=m.t,s=p[2]+(q[2]-p[2])*t,x=p[0]+dx*t,y=p[1]+(q[1]-p[1])*t-m.z*s,u=m.R*2.35*s*Math.min(1,.55+(B.t-m.at)*9);c.save();c.transform(fl,slope*fl,0,1,x,y);c.drawImage(im,-u,-u,u*2,u*2);c.restore()}return M.length}
+function scars(c,w,p,q,H,whole,wood,hits=0){
+  if(whole>=.99)return;const n=Math.max(0,Math.round((1-whole)*w.len*(wood?.42:.3))-hits*2);
   for(let i=0;i<n;i++){const t=.06+.88*wallHash(w.k,i),z=H*(.14+.72*wallHash(w.k,i+40)),s=p[2]+(q[2]-p[2])*t,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t-z*s,R=(1.2+2*wallHash(w.k,i+80))*s*(1.25-whole*.6),fl=clamp(Math.abs(q[0]-p[0])/(w.len*s),.25,1);
     c.fillStyle=wood?'rgba(24,14,7,.75)':'rgba(38,32,24,.72)';c.beginPath();for(let k=0;k<7;k++){const a=k*.9,u=R*(.7+.5*wallHash(i,k));k?c.lineTo(x+Math.cos(a)*u*fl,y+Math.sin(a)*u):c.moveTo(x+u*fl,y)}c.closePath();c.fill();
     c.strokeStyle=wood?'rgba(214,166,104,.6)':'rgba(240,230,204,.6)';c.lineWidth=.35*s;c.beginPath();c.arc(x,y+.2*s,R*.85*fl,.3,2.4);c.stroke();
@@ -5075,11 +5143,15 @@ function drawParapet(c,B,it,light,stone,whole){
       if(!im){c.fillStyle=side;quad(c,P0[0],P0[1]-lo*p[2],Q0[0]+.2,Q0[1]-lo*q[2],Q0[0]+.2,Q0[1]-hi*q[2],P0[0],P0[1]-hi*p[2]);c.fill();return}
       if(up)setPiece(c,im,A,Z,lo,hi+.6);else{const all=SILL+LEDGE,d=w.front?LEDGE:0;setPiece(c,im,A,Z,lo-d,hi,z1<SILL?0:0,z1<SILL?1:(SILL+d)/all)}};
   const n=Math.max(1,Math.round(w.len/11)),there=i=>whole>.95||wallHash(w.k,i+7)<whole+.15,mount=t=>{const x=w.a[0]+(w.b[0]-w.a[0])*t,y=w.a[1]+(w.b[1]-w.a[1])*t;return guns.some(g=>Math.hypot(g.x-x,g.y-y)<13)};
-  const strip=whole>.95&&!Array.from({length:n},(_,i)=>mount((i+.5)/n)).some(Boolean)&&parapetStrip(B.fortKind,w.len,n,lightStep(light+.05),w.k%3);
+  const strip=whole>.95&&!(Math.abs(w.nx)>.8&&B.fortKind==='capital')&&!Array.from({length:n},(_,i)=>mount((i+.5)/n)).some(Boolean)&&parapetStrip(B.fortKind,w.len,n,lightStep(light+.05),w.k%3);
   if(strip){const pi=at(a,ia,thick),qi=at(b,ib,thick),lid=(t0,t1,z)=>{const p=at(a,b,t0),q=at(a,b,t1),u=at(pi,qi,t0),v=at(pi,qi,t1);z+=H;c.moveTo(p[0],p[1]-z*p[2]);c.lineTo(q[0],q[1]-z*q[2]);c.lineTo(v[0],v[1]-z*q[2]);c.lineTo(u[0],u[1]-z*p[2]);c.closePath()};
-    c.fillStyle=top;c.beginPath();lid(0,1,SILL);for(let i=0;i<n;i++)lid((i+.17)/n,(i+.83)/n,SILL+MERLON);c.fill();const all=MERLON+.6+SILL+LEDGE,d=w.front?LEDGE:0;setPiece(c,strip,w.front?a:[pi[0],pi[1],a[2]],w.front?b:[qi[0],qi[1],b[2]],H-d,H+SILL+MERLON+.6,0,(all-LEDGE+d)/all);return}
+    c.fillStyle=top;c.beginPath();lid(0,1,SILL);for(let i=0;i<n;i++)lid((i+.24)/n,(i+.76)/n,SILL+MERLON);c.fill();const all=MERLON+.6+SILL+LEDGE,d=w.front?LEDGE:0;setPiece(c,strip,w.front?a:[pi[0],pi[1],a[2]],w.front?b:[qi[0],qi[1],b[2]],H-d,H+SILL+MERLON+.6,0,(all-LEDGE+d)/all);return}
+  if(Math.abs(w.nx)>.8&&B.fortKind==='capital'){const far=a[1]<b[1],T=.24,bx=(t0,t1,z0,z1,cap)=>{if(!far){const q=1-t0;t0=1-t1;t1=q}const A=far?a:b,Z=far?b:a,iA=far?ia:ib,iZ=far?ib:ia,p=at(A,Z,t0),q=at(A,Z,t1),u=at(iA,iZ,t0),x=at(iA,iZ,t1),pi=[p[0]+(u[0]-p[0])*T,p[1]+(u[1]-p[1])*T],qi=[q[0]+(x[0]-q[0])*T,q[1]+(x[1]-q[1])*T],lo=H+z0,hi=H+z1;
+      c.fillStyle=shade(stone,w.nx>0?1.02:.6);quad(c,pi[0],pi[1]-lo*p[2],qi[0],qi[1]-lo*q[2],qi[0],qi[1]-hi*q[2],pi[0],pi[1]-hi*p[2]);c.fill();c.fillStyle=shade(stone,w.nx>0?.62:1.04);quad(c,p[0],p[1]-lo*p[2],q[0],q[1]-lo*q[2],q[0],q[1]-hi*q[2],p[0],p[1]-hi*p[2]);c.fill();
+      c.fillStyle=top;quad(c,p[0],p[1]-hi*p[2],q[0],q[1]-hi*q[2],qi[0],qi[1]-hi*q[2],pi[0],pi[1]-hi*p[2]);c.fill();if(cap){c.fillStyle=shade(stone,.82);quad(c,q[0],q[1]-lo*q[2],qi[0],qi[1]-lo*q[2],qi[0],qi[1]-hi*q[2],q[0],q[1]-hi*q[2]);c.fill();c.fillStyle='rgba(20,16,10,.3)';quad(c,q[0],q[1]-lo*q[2],qi[0],qi[1]-lo*q[2],qi[0],qi[1]-(lo+1)*q[2],q[0],q[1]-(lo+1)*q[2]);c.fill()}};
+    for(let i=0;i<n;i++){const id=far?i:n-1-i,low=SILL*(there(id+20)?1:.45);bx(i/n,(i+1)/n,0,low,i===n-1);if(there(id))bx((i+.24)/n,(i+.76)/n,low,low+MERLON,true)}return}
   for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,m=(t0+t1)/2,low=mount(m)?SILL*.35:SILL*(there(i+20)?1:.45);block(t0,t1,0,low);
-    if(!mount(m)&&there(i))block(t0+.17/n,t0+.83/n,low,low+MERLON)}
+    if(!mount(m)&&there(i))block(t0+.24/n,t0+.76/n,low,low+MERLON)}
 }
 const towerFabric=(kind,rad,h,roof,down)=>{const wood=kind==='palisade',H=(down?h*.42:h)+(roof&&!down?rad*2.1:3)+6,W=rad*PHX*2.9,rgb=wood?[132,96,58]:kind==='capital'?[190,177,150]:[166,158,140];return fabricOf(`${wood?'w':'s'}tower${kind}|${rad}|${h}|${roof}|${down}`,W,H+rad*.5,(g,tex)=>{
   const R=rad*PHX,e=R*.36,x=W/2,y=H,T=down?h*.42:h,body=(r,y0,y1,l=1)=>{g.beginPath();g.moveTo(x-r,y-y1);g.lineTo(x-r,y-y0);g.ellipse(x,y-y0,r,r*.36,0,Math.PI,0,true);g.lineTo(x+r,y-y1);g.closePath();g.fillStyle=shade(rgb,l);g.fill()};
@@ -5101,7 +5173,8 @@ const towerFabric=(kind,rad,h,roof,down)=>{const wood=kind==='palisade',H=(down?
     for(let i=0;i<6;i++){const a=Math.PI*(.08+i*.168),X=x-Math.cos(a)*r2*.97,Y=top+Math.sin(a)*e2*.97,w=2.3*Math.max(.5,Math.sin(a));g.fillStyle=shade(rgb,1.12-.5*i/6);g.fillRect(X-w/2,Y-4,w,4.4);g.fillStyle=shade(rgb,1.4-.5*i/6);g.fillRect(X-w/2-.2,Y-4.4,w+.4,.8)}}})};
 function drawTower(c,B,t,N,time){
   const down=B.seg[segOf(B,t.x,t.y)]<=0&&!(B.fortKind==='fort'),[x,y,s]=t.q,R=t.rad*s*PHX,h=t.h*s*(down?.42:1),e=R*.36,im=towerFabric(B.fortKind,t.rad,t.h,!!t.roof,down);
-  c.fillStyle='rgba(14,16,8,.32)';c.beginPath();c.ellipse(x+R*.9,y+e*.3,R*1.6,e*1.1,-.06,0,7);c.fill();
+  for(const k of[1,.78,.56]){c.fillStyle='rgba(14,16,8,.14)';c.beginPath();c.ellipse(x+R*.9*k,y+e*.3,R*1.9*k,e*1.3*k,-.06,0,7);c.fill()}
+  if(B.fortKind==='capital'&&!down&&t.y>200&&t.x<300&&B.seg[segOf(B,t.x+t.rad+8,t.y)]>0&&t.x!==181){const H=WALL_H.capital*s,W=R*1.5,q=c.createLinearGradient(x+R*.9,0,x+R*.9+W,0);q.addColorStop(0,'rgba(14,11,6,.46)');q.addColorStop(.55,'rgba(14,11,6,.3)');q.addColorStop(1,'rgba(14,11,6,0)');c.fillStyle=q;quad(c,x+R*.9,y,x+R*.9+W,y,x+R*.9+W*.8,y-H*.95,x+R*.9,y-H*.95);c.fill()}
   if(im){const H=(down?t.h*.42:t.h)+(t.roof&&!down?t.rad*2.1:3)+6,W=t.rad*PHX*2.9;c.drawImage(im,x-W*s/2,y-H*s,W*s,(H+t.rad*.5)*s)}
   else{c.fillStyle='#a69a84';c.fillRect(x-R,y-h,R*2,h)}
   const top=y-h-(t.roof&&!down?R*1.85+3.6*s:0);
@@ -5223,7 +5296,7 @@ function drawBattle(v){
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(q[0],q[1],2*q[2],1*q[2],0,0,7);c.fill();
     const tail=P(sh.x-(sh.tx-sh.sx)/Math.max(1,sh.L)*9,sh.y-(sh.ty-sh.sy)/Math.max(1,sh.L)*9);c.strokeStyle='rgba(185,165,135,.55)';c.lineWidth=1.15*q[2];c.beginPath();c.moveTo(tail[0],tail[1]-lift-2*q[2]);c.lineTo(q[0],q[1]-lift);c.stroke();
     c.fillStyle='#1c1814';c.beginPath();c.arc(q[0],q[1]-lift,2.3*q[2],0,7);c.fill();c.fillStyle='#ffb44a';c.fillRect(q[0]+1,q[1]-lift-2,1,1)}
-  for(const sp of v.spray){const q=P(sp.x,sp.y);c.fillStyle=sp.fire?`rgba(255,${120+((sp.l*300)|0)},40,${Math.min(1,sp.l*3)})`:'rgba(40,35,30,.8)';if(sp.vz!=null){const e=P(sp.x-sp.vx*.025,sp.y-sp.vy*.025),z=Math.max(0,sp.z);c.strokeStyle=c.fillStyle;c.lineWidth=.9*q[2];c.beginPath();c.moveTo(e[0],e[1]-(z-sp.vz*.025)*q[2]);c.lineTo(q[0],q[1]-z*q[2]);c.stroke();continue}c.fillRect(q[0],q[1]-(sp.fire?(.5-sp.l)*30*q[2]:0),1.4*q[2],1.4*q[2])}
+  for(const sp of v.spray){const q=P(sp.x,sp.y);c.fillStyle=sp.fire?`rgba(255,${125+((sp.l*130)|0)},50,${Math.min(1,sp.l*3)})`:'rgba(40,35,30,.8)';if(sp.vz!=null){const e=P(sp.x-sp.vx*.025,sp.y-sp.vy*.025),z=Math.max(0,sp.z);c.strokeStyle=c.fillStyle;c.lineWidth=.9*q[2];c.beginPath();c.moveTo(e[0],e[1]-(z-sp.vz*.025)*q[2]);c.lineTo(q[0],q[1]-z*q[2]);c.stroke();continue}c.fillRect(q[0],q[1]-(sp.fire?(.5-sp.l)*30*q[2]:0),1.4*q[2],1.4*q[2])}
   for(const r of B.regs)if(drumming(B,r)){const m=r.drummer,q=P(m.x,m.y),beat=(B.t*2)%1;
     c.strokeStyle=`rgba(246,213,119,${.7*(1-beat)})`;c.lineWidth=1.3*q[2];c.beginPath();c.ellipse(q[0],q[1],(5+beat*15)*q[2],(2+beat*5)*q[2],0,0,Math.PI*2);c.stroke();
     c.fillStyle='#f6df9e';c.font='bold 7px sans-serif';c.textAlign='center';c.fillText('DRUM RALLY',q[0],q[1]-24*q[2])}
@@ -5238,8 +5311,8 @@ function drawBattle(v){
     if(p<.18){const rr=b.r*(.2+p*2)*q[2],glow=c.createRadialGradient(q[0],q[1]-rr*.5,0,q[0],q[1]-rr*.5,rr);glow.addColorStop(0,`rgba(255,243,190,${1-p/.18})`);glow.addColorStop(.4,'rgba(248,146,54,.5)');glow.addColorStop(1,'rgba(220,89,28,0)');c.fillStyle=glow;c.fillRect(q[0]-rr,q[1]-rr*1.5,rr*2,rr*2)}
     c.globalAlpha=Math.min(1,(1-p)*2);for(let i=0;i<(v.low?4:9);i++){const a=i*2.399+b.x*.03,dist=b.r*p*(.45+(i%3)*.25),x=q[0]+Math.cos(a)*dist*q[2],y=q[1]+Math.sin(a)*dist*.4*q[2]-Math.sin(p*Math.PI)*(7+i%4*3)*q[2];
       c.save();c.translate(x,y);c.rotate(a+p*5);c.fillStyle=i%3?'#70604b':'#b4a085';c.fillRect(-.8*q[2],-.5*q[2],(1.3+i%3*.5)*q[2],q[2]);c.restore()}c.globalAlpha=1}
-  drawBlasts(c,v);
-  c.fillStyle='#ffe8a0';for(const f of v.flash){if(f.wait>0)continue;const q=P(f.x,f.y);if(f.z)q[1]-=f.z*q[2];const im=f.r>=5?EFFECT_IMAGES?.['cannon-flash']:null;if(im?.complete&&im.naturalWidth){const w=f.r*5*q[2],h=w*im.naturalHeight/im.naturalWidth;c.save();c.translate(q[0],q[1]-h*.5);c.scale(f.dir||1,1);c.drawImage(im,0,-h*.5,w,h);c.restore()}
+  drawJets(c,v);drawBlasts(c,v);
+  c.fillStyle='#ffe8a0';for(const f of v.flash){if(f.wait>0)continue;const q=P(f.x,f.y);if(f.z)q[1]-=f.z*q[2];const im=f.r>=5?EFFECT_IMAGES?.['cannon-flash']:null;if(im?.complete&&im.naturalWidth){const w=f.r*5*q[2],h=w*im.naturalHeight/im.naturalWidth;c.save();c.translate(q[0],q[1]-7*q[2]);c.rotate((f.dir||1)*Math.PI/2);c.drawImage(im,-w*.06,-h*.5,w,h);c.restore()}
     else{const fy=q[1]-9*q[2];c.fillStyle='rgba(255,170,70,.45)';c.beginPath();c.arc(q[0],fy,f.r*2*q[2],0,7);c.fill();c.fillStyle='#fff3c4';c.beginPath();c.arc(q[0],fy,f.r*.9*q[2],0,7);c.fill()}}
   c.fillStyle='#f4f6f8';for(const sp of v.spark){const q=P(sp.x,sp.y);c.fillRect(q[0],q[1]-5*q[2],1.3,1.3)}
   // From close by the smoke is thinner, so the soldiers stay in sight.
@@ -5247,8 +5320,8 @@ function drawBattle(v){
   // A shot gives a thick puff for a moment, then a light veil. Where many units fire, the veils share a limit, so the field stays visible.
   const veil=new Map(),cellOf=sm=>Math.floor(sm.x/36)*64+Math.floor(sm.y/36);
   for(const sm of v.smoke){if(sm.l<0)continue;const kk=sm.l/sm.max,R=sm.r+sm.g*Math.sqrt(kk);sm.veil=sm.a*.62*(1-kk);const id=cellOf(sm);veil.set(id,(veil.get(id)||0)+sm.veil*Math.min(1,R*R/500))}
-  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*.68*Math.exp(-sm.l*1.1)+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9+(sm.up||0)*(1-kk*.6))*q[2];
-    c.globalAlpha=a;c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
+  for(const sm of v.smoke){if(sm.l<0)continue;const q=P(sm.x,sm.y),kk=sm.l/sm.max,a=(sm.a*(sm.thick||.68)*Math.exp(-sm.l*(sm.fade||1.1))+sm.veil/(1+veil.get(cellOf(sm))/SMOKE_VEIL))*Math.min(1,sm.l*6)*thin,radius=(sm.r+sm.g*Math.sqrt(kk))*q[2],y=q[1]-(9+kk*9+(sm.up||0)*(1-kk*.6))*q[2];
+    c.globalAlpha=Math.min(1,a);c.drawImage(sm.dark?SMOKE_DARK:SMOKE_STAMP,q[0]-radius*1.15,y-radius*.9,radius*2.3,radius*1.8)}c.globalAlpha=1;
   drawMist(c,v);for(const g of v.gibs||[])if(!g.down)drawGib(c,P(g.x,g.y),g);
   drawAllBlood(c,v.blood||[]);
   for(const d of v.debris||[])drawFragment(c,d);
@@ -5293,7 +5366,7 @@ function tickFx(v,dt){
   if(dt>0)for(const d of v.dead)d.age=Math.min(6,(d.age??6)+dt);
   for(const d of v.debris||[]){d.l+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=65*dt;d.angle+=d.spin*dt;
     if(d.z<0){d.z=0;d.vz=Math.abs(d.vz)*.22;d.vx*=Math.exp(-dt*10);d.vy*=Math.exp(-dt*10);d.spin*=Math.exp(-dt*8)}}
-  if(v.debris)v.debris=v.debris.filter(d=>d.l<d.max);
+  if(v.debris)v.debris=v.debris.filter(d=>{if(d.l<d.max)return true;if(d.material==='block')layRubble(v,d);return false});
   for(const b of v.blood||[]){b.l+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vz-=34*dt;if(b.z<0){if(!b.hit){b.hit=true;if(b.size>1.1||Math.random()<.3)bloodSplat(v,b.x,b.y,b.size*.75)}b.z=0;b.vz=0;b.vx*=Math.exp(-dt*14);b.vy*=Math.exp(-dt*14)}}
   v.blood=(v.blood||[]).filter(b=>b.l<b.max);
   if(v.mist?.length)v.mist=age(v.mist);
@@ -5302,16 +5375,18 @@ function tickFx(v,dt){
   // Hill ground is a warped copy, so refresh it for new stains only now and then.
   if(v.stained&&(v.stainT=(v.stainT||0)+dt)>1.2){v.stainT=0;v.stained=false;v.terrainDirty=true}
   if(dt>0)for(const d of v.dust){d.x+=(d.vx||0)*dt;d.y+=(d.vy||0)*dt;if(d.vx!=null){d.vx*=Math.exp(-dt*3);d.vy*=Math.exp(-dt*3)}}
-  for(const s of v.smoke){if(s.l<0)continue;if(s.vy!=null){s.x+=s.vx*dt||0;s.y+=s.vy*dt;const k=Math.exp(-dt*3.2);s.vy*=k;if(s.vx)s.vx*=k}s.x+=(.65+Math.sin(v.B.t*.12)*.25)*dt;s.y-=.18*dt}
+  for(const s of v.smoke){if(s.l<0)continue;if(s.vy!=null){s.x+=s.vx*dt||0;s.y+=s.vy*dt;const k=Math.exp(-dt*3.2);s.vy*=k;if(s.vx)s.vx*=k}s.x+=(.65+Math.sin(v.B.t*.12)*.25)*dt;s.y-=.18*dt;if(s.rise){s.up=(s.up||0)+s.rise*dt;s.rise*=Math.exp(-dt*.9)}}
   if(dt>0)for(const h of v.houses||[]){if(!h.fire||h.gone&&v.B.t-h.goneT>30)continue;h.puff=(h.puff||0)+dt*(h.gone?1.1:Math.min(1,h.fire/4)*(v.low?1.6:3));while(h.puff>1){h.puff--;v.smoke.push({x:h.x+Math.random()*h.w,y:h.y+h.h*.2,r:4,g:22+Math.random()*12,a:.6,l:0,max:6+Math.random()*4,vx:2+Math.random()*3,vy:-9-Math.random()*5,dark:true})}}
   for(const f of v.flash)if(f.wait>0)f.wait-=dt;else f.l-=dt;v.flash=v.flash.filter(f=>f.l>0);
   for(const s of v.spark)s.l-=dt;v.spark=v.spark.filter(s=>s.l>0);
   for(const s of v.spray){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;if(s.vz!=null){s.z+=s.vz*dt;s.vz-=120*dt}}
-  for(const b of v.blasts||[])b.l+=dt;if(v.blasts)v.blasts=v.blasts.filter(b=>b.l<b.max);
+  for(const b of v.blasts||[])b.l+=dt;if(v.jets?.length){for(const j of v.jets)j.l+=dt;v.jets=v.jets.filter(j=>j.l<j.max)}if(v.blasts)v.blasts=v.blasts.filter(b=>b.l<b.max);
   if(dt>0&&v.fires){for(const f of v.fires){f.l+=dt;f.puff=(f.puff||0)+dt*(v.low?.8:1.5);if(f.puff>1){f.puff=0;v.smoke.push({x:f.x+(Math.random()-.5)*6,y:f.y,up:f.z+5,r:2.5,g:10+Math.random()*5,a:.42,l:0,max:3+Math.random()*1.5,vx:2+Math.random()*2,vy:-6,dark:true})}}v.fires=v.fires.filter(f=>f.l<f.max)}v.spray=v.spray.filter(s=>s.l>0);
 }
 function selOf(v){return(v.sel||[]).filter(r=>r.n&&!r.broken)}
-function sideMen(B,s){let n=0;for(const r of B.regs)if(r.side===s&&r.type!=='gen'&&!r.broken)n+=r.n;return n}
+// A great army is drawn with fewer figures than it has men; the numbers on the screen count them all.
+const headcount=(B,rs)=>Math.round(rs.reduce((n,r)=>n+r.n*(isGun(r.type)?1:B?.each||1),0));
+function sideMen(B,s){return headcount(B,B.regs.filter(r=>r.side===s&&r.type!=='gen'&&!r.broken))}
 function statHtml(v){const B=v.B,a=B.routing===0?0:sideStr(B,0),d=B.routing===1?0:sideStr(B,1),p=Math.round(100*a/Math.max(.01,a+d));
   return `<div class="tug" role="img" aria-label="Strength ${p} to ${100-p}"><i style="width:${p}%;background:${NF(v.o.af).col}"></i><i style="width:${100-p}%;background:${NF(v.o.df).col}"></i></div>`+[0,1].map(s=>{const f=s?v.o.df:v.o.af;return`<span><i class="sw" style="background:${NF(f).col}"></i>${cap1(fname(f)).replace(/^The /,'')} ${sideMen(v.B,s)}</span>`}).join('')}
 function unitStatus(B,r){
@@ -5352,9 +5427,9 @@ function refreshBattleStatus(v){
   const point=$('bwallpoint');if(point)point.disabled=v.B.done||v.B.routing>=0||!v.B.seg?.some(hp=>hp>0)||!(sel.length?sel:v.B.regs.filter(r=>r.side===v.ps)).some(r=>isGun(r.type)&&r.n&&!r.broken);
   const wall=$('bwall');if(wall){const troops=sel.length?sel:v.B.regs.filter(r=>r.side===v.ps);wall.disabled=!troops.some(r=>r.wallPost!=null||wallSlots(v.B,r).length);wall.classList?.toggle('brass',troops.some(r=>r.wallPost!=null))}
   // Update the bar in place: rebuilding buttons while a finger is down would swallow the tap.
-  for(const b of ($('bbar')?.querySelectorAll?.('.bcard')||[])){const g=b.dataset.g,rs=v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&(g==='all'||grp(r.type)===g)),left=rs.reduce((n,r)=>n+r.n,0),mor=moraleOf(rs),on=g==='all'?!sel.length||v.group==='all':v.group===g;
+  for(const b of ($('bbar')?.querySelectorAll?.('.bcard')||[])){const g=b.dataset.g,rs=v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&(g==='all'||grp(r.type)===g)),left=headcount(v.B,rs),mor=moraleOf(rs),on=g==='all'?!sel.length||v.group==='all':v.group===g;
     const num=b.querySelector('small'),strip=b.querySelector('i');if(num.textContent!==String(left))num.textContent=left;strip.style.width=Math.round(mor)+'%';strip.style.background=moraleTint(mor);b.disabled=!left||v.B.routing>=0;b.classList.toggle('brass',on);b.setAttribute('aria-pressed',String(on))}
-  const pick=$('bpick');if(pick?.querySelector&&sel.length){const mor=moraleOf(sel),t=pick.querySelector('small'),strip=pick.querySelector('i'),men=pickedText(sel)[1];if(t.textContent!==men)t.textContent=men;strip.style.width=Math.round(mor)+'%';strip.style.background=moraleTint(mor)}
+  const pick=$('bpick');if(pick?.querySelector&&sel.length){const mor=moraleOf(sel),t=pick.querySelector('small'),strip=pick.querySelector('i'),men=pickedText(sel,v.B)[1];if(t.textContent!==men)t.textContent=men;strip.style.width=Math.round(mor)+'%';strip.style.background=moraleTint(mor)}
   const wide=$('bline');if(wide){const f=troops.filter(r=>isFoot(r.type)),on=f.length>0&&f.every(r=>inLine(v.B,r));wide.classList?.toggle('brass',on);wide.setAttribute('aria-pressed',String(on));wide.disabled=v.B.routing>=0||v.B.done||!f.length}
   const vol=$('bvolley');if(vol){const wait=Math.max(0,Math.ceil((v.B.volleyReady?.[v.ps]||0)-v.B.t)),armed=!!v.B.volleyArmed?.[v.ps],text=armed?'Ready…':wait?`Volley ${wait}s`:'Volley!';if(vol.textContent!==text)vol.textContent=text;vol.disabled=!canVolley(v.B,v.ps);vol.classList?.toggle('brass',armed);vol.setAttribute?.('aria-pressed',String(armed))}
   const rally=$('brally');if(rally){const wait=Math.max(0,Math.ceil((v.rallyAt||0)-v.B.t));rally.textContent=wait?`Rally ${wait}s`:'Rally';rally.disabled=v.B.routing>=0||wait>0||!v.B.general[v.ps]?.alive}
@@ -5376,12 +5451,12 @@ const gunOrderFits=(v,o)=>o==='walls'?v.ps===0&&!!v.B.seg:o==='houses'?v.ps===0&
 // The first row says who gets the next order: everybody, one kind of troops, or the units that were tapped, by name.
 const whoIs=(v,g)=>v.B.regs.filter(r=>r.side===v.ps&&r.n&&!r.broken&&r.type!=='gen'&&(!g||grp(r.type)===g));
 const wholeGroup=(v,sel,g)=>{const all=whoIs(v,g);return sel.length>0&&all.length===sel.length&&all.every(r=>sel.includes(r))};
-const pickedText=sel=>sel.length===1?[sel[0].label,`${sel[0].n} ${isGun(sel[0].type)?'gun'+(sel[0].n===1?'':'s'):isHorse(sel[0].type)?'riders':'men'}`]:[`${sel.length} units`,`${sel.reduce((n,r)=>n+r.n,0)} men`];
+const pickedText=(sel,B)=>sel.length===1?[sel[0].label,`${headcount(B,sel)} ${isGun(sel[0].type)?'gun'+(sel[0].n===1?'':'s'):isHorse(sel[0].type)?'riders':'men'}`]:[`${sel.length} units`,`${headcount(B,sel)} men`];
 const moraleOf=rs=>rs.reduce((n,r)=>n+(r.broken?0:r.mor)*r.n,0)/Math.max(1,rs.reduce((n,r)=>n+r.n,0)),moraleTint=m=>m<30?'var(--danger)':m<60?'var(--warn)':'var(--good)';
 function commandBar(v,sel,groups,dis){
   const B=v.B,names={foot:'Foot',horse:'Horse',guns:'Guns'},kinds=['foot','horse','guns'].filter(g=>B.regs.some(r=>r.side===v.ps&&r.n&&grp(r.type)===g)),kind=kinds.find(g=>wholeGroup(v,sel,g)),picked=sel.length&&!v.group;
-  const card=(g,name,rs,on)=>{const m=moraleOf(rs);return `<button class="btn bcard ${on?'brass':''}" data-act="bselg" data-g="${g}" aria-pressed="${!!on}" ${dis}><b>${name}</b><small>${rs.reduce((n,r)=>n+r.n,0)}</small><i style="width:${Math.round(m)}%;background:${moraleTint(m)}"></i></button>`};
-  const [who,men]=picked?pickedText(sel):[],m=moraleOf(sel);
+  const card=(g,name,rs,on)=>{const m=moraleOf(rs);return `<button class="btn bcard ${on?'brass':''}" data-act="bselg" data-g="${g}" aria-pressed="${!!on}" ${dis}><b>${name}</b><small>${headcount(B,rs)}</small><i style="width:${Math.round(m)}%;background:${moraleTint(m)}"></i></button>`};
+  const [who,men]=picked?pickedText(sel,B):[],m=moraleOf(sel);
   const cards=picked?`<button class="btn" data-act="bdesel" ${dis}>‹ All</button><div class="bpick" id="bpick"><b>${esc(who)}</b><small>${men}</small><i style="width:${Math.round(m)}%;background:${moraleTint(m)}"></i></div><button class="btn ${v.addMode?'brass':''}" data-act="badd" aria-pressed="${!!v.addMode}" ${dis}>${v.addMode?'Done':'+ Add'}</button>`
     :card('all','All',whoIs(v),!sel.length||v.group==='all')+kinds.map(g=>card(g,names[g],B.regs.filter(r=>r.side===v.ps&&r.n&&grp(r.type)===g),v.group===g||kind===g)).join('');
   const one=groups.length===1?groups[0]:null,list=one?BAR_ORDERS[one].filter(([o])=>gunOrderFits(v,o)):ALL_ORDERS;
@@ -5411,7 +5486,8 @@ const PLANS={attack:{foot:'advance',horse:'auto',guns:'fire'},hold:{foot:'ready'
 const planOn=(v,kind,troops)=>{const plan=PLANS[kind];return !!plan&&troops.length>0&&troops.every(r=>{const o=ordOf(v.B,r),w=plan[grp(r.type)];return !r.goal&&(o===w||w==='fire'&&o==='walls')})};
 // Every order is answered at once: the units it reaches light up with a sign of what they will do, also while the battle is paused.
 const ACK_TIME=1500;
-function obeyed(v,units,kind){const t=performance.now(),L=units.filter(r=>r.n&&!r.broken);if(L.length)v.acks=[...(v.acks||[]).filter(a=>!L.includes(a.r)&&t-a.t<ACK_TIME),...L.map(r=>({r,kind,t}))]}
+function obeyed(v,units,kind){const t=performance.now(),L=units.filter(r=>r.n&&!r.broken);if(v.sel?.length&&!v.group)for(const r of L)r.relief=v.B.t; // chosen by hand: it goes now, also from the second line
+  if(L.length)v.acks=[...(v.acks||[]).filter(a=>!L.includes(a.r)&&t-a.t<ACK_TIME),...L.map(r=>({r,kind,t}))]}
 const orderBanner=(v,t)=>v.B.fx.banner(v.paused?`${t} · on Resume`:t);
 const ACK_GO=new Set(['advance','charge','flank','auto','move','shoot']);
 function drawAcks(v,c){

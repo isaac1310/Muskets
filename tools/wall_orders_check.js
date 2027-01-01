@@ -50,7 +50,7 @@ console.log('Chosen wall sections: attacker artillery only, point-specific aim/a
 // Defending foot start on the walls: each man on a place of his own on the walkway, facing out; hits, gaps and orders bring them down.
 for(const kind of ['fort','palisade','capital']){const B=makeBattle({att:{...zeroU(),inf:4,art:2},def:{...zeroU(),inf:3,mil:1},gar:{...zeroU(),mil:2,art:1},fortKind:kind,city:kind==='capital'?3:0,terrain:'plains'});B.player=1;B.orders[1]={foot:'ready',horse:'wait',guns:'stand'};
  const up=B.regs.filter(r=>r.wallPost!=null);assert(up.length>=2,`${kind}: battalions on the walls`);assert(B.regs.every(r=>r.side===1||r.wallPost==null));
- const men=up.flatMap(r=>r.men),high=men.filter(m=>m.high===1);assert(high.length>men.length*.8,`${kind}: ${high.length} of ${men.length} men up`);
+ const men=up.flatMap(r=>r.men),high=men.filter(m=>m.high===1);assert(high.length>men.length*(kind==='capital'?.45:.8),`${kind}: ${high.length} of ${men.length} men up`);
  for(const m of high){assert(inside(B,m.x,m.y),'On the wall is inside');assert(m.post.ny>.1,'Facing the enemy');for(const o of high)if(o!==m)assert(Math.hypot(o.x-m.x,o.y-m.y)>3,'Nobody shares a place')}
  for(let i=0;i<90;i++)stepBattle(B,1/30);assert(high.filter(m=>m.alive).every(m=>m.high===1),'They stay up');
  const r=up[0],s=r.men.find(m=>m.post).post.i,p=segPoint(B,s),n=men.filter(m=>m.alive).length;damageWall(B,p.x,p.y,1000);const down=men.filter(m=>m.alive&&m.post?.i===s);assert.equal(down.length,0,'Nobody stands on a broken wall');assert(men.filter(m=>m.alive).length<=n);
