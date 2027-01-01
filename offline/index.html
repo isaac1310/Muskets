@@ -32,7 +32,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline
 .brand{font-family:var(--f-display);font-size:20px;letter-spacing:.02em;color:var(--brass);white-space:nowrap}
 .date{font-family:var(--f-body);font-style:italic;color:var(--muted);font-size:13px}
 .spacer{flex:1}
-.res{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:6px}
+.res{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:6px}@media (max-width:430px){.res{flex-wrap:nowrap;gap:4px}.res .chip{flex:1 1 auto;justify-content:center;padding:3px 4px;gap:3px;white-space:nowrap;min-width:0}.res .chip small{font-size:9px;letter-spacing:0}}
 .chip{background:var(--walnut);border:1px solid var(--line);border-radius:4px;padding:3px 7px;display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
 .chip small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chip b{font-weight:600}button.chip{font:inherit;color:inherit;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;position:relative}button.chip::after{content:'';position:absolute;inset:-9px -2px}
@@ -52,7 +52,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #mapnotes{position:sticky;left:0;top:0;height:0;z-index:2}
 #mapnotes button{position:absolute;top:6px;background:rgba(36,29,22,.94);border:1px solid var(--brass);color:var(--ink);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #mail{left:6px;min-width:52px;height:42px;font-size:16px;font-weight:700;background:var(--brass)!important;color:var(--brass-ink)!important}
-#mapnotes #mapfort{left:6px;top:auto;height:46px;display:flex;align-items:center;gap:7px;padding:2px 10px 2px 4px;text-align:left}#mapnotes #mapfort[hidden]{display:none}#mapfort img,#mapfort canvas{width:38px;height:38px}#mapfort b{display:block;font-size:13.5px}#mapfort small{font-size:11.5px;color:var(--brass);white-space:nowrap}#mapfort.off b,#mapfort.off small{color:var(--muted)}#mapnotes #mapfort.slim{height:40px;padding:2px 12px;margin-top:6px}#mapfort.slim small{margin-left:0}#mapfort.slim b,#mapfort.slim small{display:inline;margin-right:7px}
+#mapnotes #mapfort{position:absolute;left:6px;top:auto;display:flex;align-items:center;gap:6px;pointer-events:none}#mapnotes #mapfort[hidden]{display:none}#mapnotes .defbtn{pointer-events:auto;position:static;height:46px;display:flex;align-items:center;gap:6px;padding:2px 10px 2px 4px;text-align:left;white-space:nowrap}#mapfort img{width:36px;height:36px}#mapfort .pic{width:36px;height:36px}#mapfort b{display:block;font-size:13.5px}#mapfort small{display:block;font-size:11.5px;color:var(--brass)}#mapfort .off b,#mapfort .off small{color:var(--muted)}#mapnotes #mapfort.open .defbtn{padding:2px 8px 2px 3px;gap:3px}#mapfort.open img,#mapfort.open .pic{width:28px;height:28px}#mapnotes #mapfort.open:not(.slim):has(.head){gap:4px;margin-top:-44px}#mapfort.open:has(.head) img,#mapfort.open:has(.head) .pic{display:none}#mapnotes #mapfort.open:has(.head) .defbtn{padding:2px 8px}#mapnotes #mapfort.open .defbtn.head{min-width:44px;justify-content:center}#mapfort.open b{font-size:12.5px}#mapfort.open small{font-size:11px}#mapnotes #mapfort.open .head{padding:2px 12px}#mapfort.open .head b{font-size:20px}#mapnotes #mapfort.slim{position:static;margin-top:6px;flex-wrap:wrap}#mapnotes #mapfort.slim .defbtn{height:40px;padding:2px 11px}
 #news{left:6px;right:6px;padding:8px 11px;text-align:left;font-family:var(--f-body);font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:4px}#mail:not([hidden])+#news{left:64px}
 #news span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#news small{color:var(--brass);font-size:11.5px}
 canvas{display:block;touch-action:manipulation}
@@ -97,7 +97,7 @@ canvas{display:block;touch-action:manipulation}
 .own{display:flex;gap:9px;align-items:center;padding:5px 0}.own>div{flex:1;min-width:0}.own b{font-family:var(--f-body);font-size:13.5px}.own .btn{flex:none;border-radius:7px}
 .opt.tile{position:relative;touch-action:manipulation}.tally{position:absolute;right:-4px;top:-7px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:24px;text-align:center;font:bold 12px/1.5 var(--f-ui);padding:0 5px;box-sizing:border-box}.troops{display:flex;gap:6px;flex-wrap:wrap}.troop{display:flex;flex-direction:column;align-items:center;width:58px;position:relative;font-size:11px}.troop .pic{width:46px;height:46px}.troop b{position:absolute;right:2px;top:-3px;background:var(--brass);color:var(--brass-ink);border-radius:10px;min-width:19px;text-align:center;font-size:12px;padding:1px 4px;box-sizing:border-box}.troop small{color:var(--muted);margin-top:2px}
 .picks{display:flex;flex-direction:column;gap:4px}.pick{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 46px;align-items:center;gap:6px}.pick>button:first-child{display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--ink);padding:0;text-align:left;font:inherit;min-height:46px}.pick>button:first-child[aria-pressed=false]{opacity:.45}.pick .pic{width:40px;height:40px}.pick small{font-size:13.5px}.pick>b{text-align:center;font-variant-numeric:tabular-nums}.pick .btn{min-height:44px;font-size:20px;padding:0}
-.tiles .opt em{white-space:normal}.landsum{padding:0 2px}.landrow{border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.landrow.open{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}.landhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;min-height:50px;background:rgba(255,255,255,.03);border:0;color:var(--ink);text-align:left;font:inherit;touch-action:manipulation;cursor:pointer}.landrow.open .landhead{background:rgba(207,169,94,.16)}.landhead>span{min-width:0}.landhead b{display:block;font-size:15.5px;line-height:1.25}.landhead small{color:var(--muted);font-size:12.5px}.landhead em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap;flex:none}.landhead em.room{color:var(--brass);font-weight:600}.landhead em.busy{color:var(--ink)}.landhead em.bad{color:var(--danger);font-weight:600}.landbody{padding:9px 10px 11px;display:flex;flex-direction:column;gap:11px}
+.tiles .opt em{white-space:normal}.landsum{padding:0 2px}.landrow{border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.landrow.open{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}.landhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;min-height:50px;background:rgba(255,255,255,.03);border:0;color:var(--ink);text-align:left;font:inherit;touch-action:manipulation;cursor:pointer}.landrow.open .landhead{background:rgba(207,169,94,.16)}.landhead>span{min-width:0}.landhead b{display:block;font-size:15.5px;line-height:1.25}.landhead small{color:var(--muted);font-size:12.5px}.landhead em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap;flex:none}.landhead em.room{color:var(--brass);font-weight:600}.landhead em.busy{color:var(--ink)}.landhead em.bad{color:var(--danger);font-weight:600}.marks{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.landhead em.rd{font-size:12px}.campbtn{width:100%;min-height:42px}.landbody{padding:9px 10px 11px;display:flex;flex-direction:column;gap:11px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:7px}.lgrid.brief{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}.lgrid.brief .lbtn{padding:6px 8px}.lbtn{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px;min-width:0;padding:6px 10px;background:var(--walnut-2);border:1px solid #7b6138;border-radius:8px;color:var(--ink);font:inherit;text-align:left;touch-action:manipulation;cursor:pointer}.lbtn b{font-size:13.5px;line-height:1.2;font-weight:700}.lbtn em{font-style:normal;font-size:12.5px;color:var(--brass);font-variant-numeric:tabular-nums}.lbtn span{font-size:11.5px;line-height:1.3;color:var(--muted)}.lbtn.off{border-color:var(--line);background:none}.lbtn.off b,.lbtn.off em{color:var(--muted)}.lbtn.done b{color:var(--ink)}.lbtn.done em{color:var(--good)}.lbtn:active,.btn:active:not([disabled]),.landhead:active{filter:brightness(1.35);transform:translateY(1px)}
 .locks{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted)}
 .log .now{border-left-color:var(--brass)}
@@ -281,7 +281,7 @@ summary{cursor:pointer;color:var(--brass);padding:8px 0;font-size:13px;line-heig
   <div class="res" id="res"></div>
   <div id="recovery" hidden role="status"></div>
   <main>
-    <div id="mapwrap"><div id="mapbox"><div id="mapnotes"><button id="mail" data-act="mail" hidden></button><button id="news" data-act="news" role="status" hidden></button><button id="mapfort" data-act="build" data-b="fort" hidden></button></div><canvas id="map" aria-label="Campaign map"></canvas></div></div>
+    <div id="mapwrap"><div id="mapbox"><div id="mapnotes"><button id="mail" data-act="mail" hidden></button><button id="news" data-act="news" role="status" hidden></button><div id="mapfort" hidden></div></div><canvas id="map" aria-label="Campaign map"></canvas></div></div>
     <div class="gripbar"><button id="grip" data-act="grip">▲ Card</button></div>
     <section id="desk">
       <div class="tabs" role="tablist" id="tabs"></div>
@@ -331,8 +331,9 @@ const BLD={
   church:{n:'Church',cost:50,on:['plains','hills'],d:'+3 popularity a season',gold:()=>0},
   barracks:{n:'Barracks',cost:65,on:['plains','forest','hills'],d:'Infantry and dragoons',gold:()=>0},
   foundry:{n:'Cannon foundry',cost:95,on:['plains','hills'],d:'Guns and howitzers',gold:()=>0},
-  palisade:{n:'Wooden fort',cost:35,on:[],d:'Walls and 1 gun',gold:()=>0},
-  fort:{n:'Fort',cost:70,on:['plains','forest','hills'],d:'Stone walls and 2 guns',gold:()=>0},
+  trench:{n:'Trenches',cost:18,on:['plains','forest','hills'],d:'Your foot fight from cover here',gold:()=>0},
+  palisade:{n:'Wooden fort',cost:35,on:['plains','forest','hills'],d:'Log walls and 1 gun',gold:()=>0},
+  fort:{n:'Stone fort',cost:70,on:['plains','forest','hills'],d:'Stone walls and 2 guns',gold:()=>0},
 };
 const UT=['mil','inf','cav','hus','art','how'];
 const zeroU=()=>({mil:0,inf:0,cav:0,hus:0,art:0,how:0});
@@ -344,7 +345,7 @@ const UNIT={
   art:{n:'Field guns',s:'Guns',cost:26,up:.5,at:['foundry'],d:'Roundshot and canister beat infantry'},
   how:{n:'Howitzers',s:'Howitzers',cost:42,up:.6,at:['foundry'],d:'Travel on a wagon, deploy to fire. Shells wreck walls'},
 };
-const BUILD_TIME={farm:1,sawmill:1,mine:2,market:2,house:1,church:2,barracks:2,foundry:3,palisade:1,fort:2};
+const BUILD_TIME={farm:1,sawmill:1,mine:2,market:2,house:1,church:2,barracks:2,foundry:3,trench:1,palisade:1,fort:2};
 const TRAINING={mil:1,inf:2,cav:3,art:3,how:4};
 const BASE={mil:1.8,inf:3,cav:4,hus:4.5,art:4,how:3.5};
 const BEATS={mil:[],inf:['cav','hus','mil'],cav:['art','how','mil'],hus:['art','how','mil'],art:['inf','mil'],how:['mil']};
@@ -407,11 +408,12 @@ const DEFAULT_POP=[{"g":{"agg":0.67,"spend":1.306,"fort":0.926,"expand":0.899,"t
 /* ============ storage (optional, never required) ============ */
 const MKEY='musket-crown-memory-v2',SKEY='musket-crown-save-v4',PKEY='musket-crown-prefs-v1';
 function load(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
-function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let WIPED=false;
+function store(k,v){if(WIPED)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function freshMemory(){return{games:0,aiWins:0,playerWins:0,gen:0,mix:{mil:.1,inf:.4,cav:.25,hus:0,art:.2,how:.05},firstWar:[],treaties:0,betrayals:0,
   strat:Object.fromEntries(Object.keys(STRATS).map(k=>[k,{n:0,score:0}])),pop:DEFAULT_POP.map(x=>({g:{...x.g},fit:x.fit,n:1}))}}
 let M=load(MKEY)||freshMemory();for(const t of UT)if(M.mix[t]==null)M.mix[t]=0;
-const GAME_VERSION="1.26.0 \u00b7 0bae83c";
+const GAME_VERSION="1.27.0 \u00b7 17a4074";
 const PREFS=Object.assign({watch:'all',sound:true,speed:1,musicVol:65,effectsVol:75},load(PKEY)||{});
 if(PREFS.battlePaceVersion!==2){PREFS.speed=1;PREFS.battlePaceVersion=2;store(PKEY,PREFS)}
 
@@ -442,6 +444,7 @@ const owned=f=>S.prov.filter(t=>t.o===f).length;
 const land=f=>S.prov.reduce((s,t,i)=>s+(t.o===f?G.size[i]:0),0);
 const capitalOf=f=>{const p=S.prov.findIndex(t=>t.o===f&&t.b==='capital');return p>=0?p:(S.fac[f].recovery?.refuge??-1)};
 const unitsOf=f=>S.armies.filter(a=>a.f===f).reduce((s,a)=>addU(s,a.u),zeroU());
+// A town, city or fort of the player with an enemy army beside it that could take it.
 const anyWar=f=>S.fac.some(F=>F.alive&&atWar(f,F.id));
 const cityAt=p=>S.cities.find(c=>c.p===p);
 const placeName=p=>{const c=cityAt(p);return c?c.name:S.names[p]};
@@ -468,23 +471,25 @@ function recordEngagement(a,p,won,defended,died){
 function serviceText(r){return`${r.battles} battles · ${r.wins} victories · ${r.retreats} retreats survived · ${r.defences} successful defences`}
 // A land holds up to three buildings beside its settlement, and a fort on top of them. t.b is the settlement or the first building, t.x the others.
 const LAND_ROOM=3;
-const isWall=b=>b==='palisade'||b==='fort';
+// Three defences, from the weakest to the strongest. A land has one of them; a stronger one takes its place for a lower price.
+const WALL_RANK={trench:1,palisade:2,fort:3},isWall=b=>b in WALL_RANK,wallIn=t=>bldsOf(t).find(x=>isWall(x.b))?.b||'';
 function bldsOf(t){const x=t.x||[];return BLD[t.b]?[{b:t.b,level:t.level||1},...x]:x}
 const civilOf=t=>bldsOf(t).filter(x=>!isWall(x.b));
 function lvlB(t,b){return bldsOf(t).find(x=>x.b===b)?.level||0}
 function addB(t,b,level=1){
-  if(!t.b||b==='fort'&&t.b==='palisade'){t.b=b;t.level=level}
+  if(isWall(b)&&wallIn(t))dropB(t,wallIn(t));
+  if(!t.b){t.b=b;t.level=level}
   else if(isWall(b)&&BLD[t.b]){(t.x=t.x||[]).unshift({b:t.b,level:t.level||1});t.b=b;t.level=level}
   else(t.x=t.x||[]).push({b,level});
 }
 function dropB(t,b){if(t.b===b){const n=t.x?.shift();t.b=n?n.b:null;if(n)t.level=n.level;else delete t.level}else if(t.x)t.x=t.x.filter(x=>x.b!==b)}
 function canBuild(p,b){const t=T(p),B=BLD[b];if(!t||!B||!B.on.includes(t.t))return false;const L=bldsOf(t);
-  if(isWall(b))return !L.some(x=>isWall(x.b))||b==='fort'&&t.b==='palisade'; // stone replaces the wooden fort
+  if(isWall(b))return WALL_RANK[b]>(WALL_RANK[wallIn(t)]||0)&&(b==='fort'||t.b!=='capital'&&t.b!=='city'); // a capital has walls already
   return civilOf(t).length<LAND_ROOM&&!L.some(x=>x.b===b)}
 // Anything left to build here, apart from the fort.
 const canGrow=p=>Object.keys(BLD).some(b=>!isWall(b)&&canBuild(p,b));
 function saving(f,b){let n=0;for(const t of S.prov)if(t.o===f&&t.b)n+=lvlB(t,b);return Math.min(.3,n*.1)}
-function buildCost(f,p,b,cut=saving(f,'sawmill')){const t=T(p);return Math.ceil((b==='fort'&&t.b==='palisade'?40:isWall(b)?BLD[b].cost:BLD[b].cost*(1+civilOf(t).length))*(1-cut))}
+function buildCost(f,p,b,cut=saving(f,'sawmill')){const t=T(p);return Math.ceil((isWall(b)?BLD[b].cost-({trench:10,palisade:30}[wallIn(t)]||0):BLD[b].cost*(1+civilOf(t).length))*(1-cut))}
 function unitCost(f,k){if(k==='mil'||k==='hus')return UNIT[k].cost;const p=perkOf(f);return Math.round(UNIT[k].cost*(1-saving(f,'mine'))*(p==='guns'&&(k==='art'||k==='how')||p==='levy'&&k==='inf'?.82:1))}
 function recruitHere(f,p,type){const t=T(p);if(!t||!UNIT[type])return false;
   const at=UNIT[type].at;return at.includes(t.b)||(t.x||[]).some(x=>at.includes(x.b))||(S.fac[f].recovery?.refuge===p&&at.includes('capital'))}
@@ -510,6 +515,9 @@ const GENERIC={mil:1,inf:1,cav:1,hus:1,art:1,how:1};
 const health=a=>a?.health??100;
 const vigour=a=>.7+.3*health(a)/100;
 const HEALTH_WORDS=[[80,'Fresh'],[60,'Tired'],[35,'Worn out'],[0,'Exhausted']];
+// An army in camp stays where it is for the season and recovers almost twice as fast as by standing still.
+const CAMP=1.8,inCamp=a=>a.camp===S.turn&&!a.marched&&a.fought!==S.turn,canCamp=a=>!S.over&&a.mv>0&&!a.marched&&a.fought!==S.turn&&health(a)<100,campGain=a=>Math.min(100-health(a),Math.round(restGain(a)*CAMP));
+function makeCamp(a){if(inCamp(a)){a.camp=null;a.mv=movementAllowance(a);return false}if(!canCamp(a))return false;a.camp=S.turn;a.mv=0;return true}
 const healthWord=h=>HEALTH_WORDS.find(([k])=>h>=k)[1];
 const healthCol=h=>h>=80?'#7fae52':h>=60?'#d9b24c':h>=35?'#e08a3c':'#d2452f';
 const isWinter=()=>season()===3;
@@ -532,26 +540,25 @@ function restGain(a,p=a.p){const t=T(p),own=t.o===a.f||t.o!=null&&allied(a.f,t.o
 function skillHtml(a){const x=skill(a);return`<div class="health skill"><div><span><b>${a.gren?'Grenadiers':x>=25?'Seasoned':'New troops'}</b><small>Experience ${x}${a.gren?'':` · grenadiers at ${GREN_AT}`}</small></span><i role="meter" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x}"><u style="width:${x}%;background:#c9a24e"></u>${a.gren?'':`<s style="left:${GREN_AT}%"></s>`}</i></div></div>`}
 // The bar on an army's card: how it is, what that does in battle, and what rest gives.
 function healthHtml(a,own=true){const h=health(a),less=Math.round((1-vigour(a))*100),pic=own&&h<80?woundedPic(h):'';
-  return`<div class="health">${pic?`<img src="${pic}" alt="">`:''}<div><span><b>${healthWord(h)}</b><small>Health ${h}</small></span><i role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h}"><u style="width:${h}%;background:${healthCol(h)}"></u></i>${h<100?`<small>${less>1?`Fights ${less}% weaker. `:''}${own?a.fought===S.turn?'Fought this season, so no rest yet.':a.marched?'Marched: little rest this season.':`Standing still: +${Math.min(100-h,restGain(a))} this season${isWinter()?', half because of the snow':''}.`:''}</small>`:''}</div></div>`}
-function restArmies(){for(const a of S.armies){if(a.fought===S.turn)continue;const g=a.marched?Math.round(restGain(a)*.25):restGain(a);if(health(a)<100)a.health=Math.min(100,health(a)+g)}}
+  return`<div class="health">${pic?`<img src="${pic}" alt="">`:''}<div><span><b>${healthWord(h)}</b><small>Health ${h}</small></span><i role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h}"><u style="width:${h}%;background:${healthCol(h)}"></u></i>${h<100?`<small>${less>1?`Fights ${less}% weaker. `:''}${own?a.fought===S.turn?'Fought this season, so no rest yet.':a.marched?'Marched: little rest this season.':inCamp(a)?`In camp: +${campGain(a)} this season${isWinter()?', less because of the snow':''}.`:`Standing still: +${Math.min(100-h,restGain(a))} this season${isWinter()?', half because of the snow':''}.`:''}</small>`:''}</div></div>`}
+function restArmies(){for(const a of S.armies){if(a.fought===S.turn)continue;const g=a.marched?Math.round(restGain(a)*.25):inCamp(a)?Math.round(restGain(a)*CAMP):restGain(a);if(health(a)<100)a.health=Math.min(100,health(a)+g)}}
 function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))*armyForm(a)}
 function armyPower(f){return S.armies.filter(a=>a.f===f).reduce((s,a)=>s+armyStr(a),0)}
 function facPower(f){return armyPower(f)+land(f)*.3}
 // A fort may stand beside a village, a town or the capital; its guns join whatever guard the place has.
-const fortIn=t=>lvlB(t,'fort')>0;
-function garrisonOf(t){const g=baseGuard(t);return fortIn(t)?{...(g||zeroU()),art:(g?.art||0)+2}:g}
+const fortIn=t=>lvlB(t,'fort')>0,palIn=t=>lvlB(t,'palisade')>0,trenchIn=t=>lvlB(t,'trench')>0;
+function garrisonOf(t){const g=baseGuard(t);const n=fortIn(t)?2:palIn(t)?1:0;return n?{...(g||zeroU()),art:(g?.art||0)+n}:g}
 function baseGuard(t){
   const z=zeroU();
-  if(t.b==='palisade')return{...z,art:1};
   if(t.b==='capital')return{...z,mil:3,art:1};
   if(t.b==='city'){if(t.o!=null)return{...z,mil:2,art:1};const c=S.cities.find(c=>S.prov[c.p]===t);return c?.g?{...c.g}:{...z,inf:3,mil:3,art:1}}
   if(t.b==='town'&&t.o!=null)return{...z,mil:2};
   return null;
 }
-function wallsOf(t){return t.b==='capital'||t.b==='city'?'capital':fortIn(t)?'fort':t.b==='palisade'?'palisade':''}
+function wallsOf(t){return t.b==='capital'||t.b==='city'?'capital':fortIn(t)?'fort':palIn(t)?'palisade':''}
 function defMult(p,attU){
   const t=T(p);let m=TER[t.t].def;
-  const wall=fortIn(t)?1.6:t.b==='palisade'?1.3:(t.b==='capital'||t.b==='city')?1.4:t.b==='town'?1.1:1;
+  const wall=fortIn(t)?1.6:(t.b==='capital'||t.b==='city')?1.4:palIn(t)?1.3:trenchIn(t)?1.2:t.b==='town'?1.1:1;
   const cut=attU?Math.min(.6,(attU.how||0)*.15):0;
   m*=1+(wall-1)*(1-cut);if(t.r)m*=1.25;return m;
 }
@@ -573,7 +580,7 @@ const lossStr=l=>cnt(l)?UT.filter(t=>l[t]).map(t=>`${l[t]} ${l[t]===1&&(t==='art
 // APPROACH is the extra ground between the armies: enough to manoeuvre, short enough that guns open fire at once.
 const FW=400,FH=900,DEPLOY_DEPTH=620,APPROACH=90;
 const BATTLE_PACE=1.05;
-const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,artRange:200,houseRange:345,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:270,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.2};
+const BT={infRange:130,milRange:105,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,swords:48,generalShot:70,artRange:200,houseRange:345,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:270,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.3};
 const MELEE={mil:{mil:.8,inf:.7,cav:.9,hus:.9,art:1.2,how:1.2},inf:{mil:1.2,inf:1,cav:1.4,hus:1.4,art:1.5,how:1.5},cav:{mil:1.2,inf:.8,cav:1,hus:1.1,art:3,how:3},hus:{mil:1.3,inf:.75,cav:.95,hus:1,art:3.2,how:3.2},art:{mil:.35,inf:.3,cav:.3,hus:.3,art:.4,how:.4},how:{mil:.3,inf:.25,cav:.25,hus:.25,art:.4,how:.4}};
 const PREF={mil:{mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{mil:.9,inf:1,cav:.7,hus:.7,art:1.1,how:1},cav:{mil:1,inf:1.3,cav:.9,hus:.9,art:.35,how:.3},hus:{mil:.9,inf:1.4,cav:.9,hus:.9,art:.3,how:.28},art:{mil:.7,inf:.6,cav:1.4,hus:1.4,art:.9,how:.9},how:{mil:.7,inf:.6,cav:1.5,hus:1.5,art:.8,how:.8}};
 const MEN={mil:12,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,inf:1,cav:2,hus:2,art:.75,how:.75};
@@ -582,8 +589,8 @@ const firingRange=r=>r.type==='inf'?BT.infRange:r.type==='mil'?BT.milRange:r.typ
 const horseSpeed=t=>BT.cavSpeed*(t==='hus'?1.2:.93);
 const grp=t=>isFoot(t)?'foot':isHorse(t)?'horse':isGun(t)?'guns':'gen';
 const WALLS={fort:{cover:.6,hp:100},palisade:{cover:.8,hp:60},capital:{cover:.85,hp:100}};
-const ORDN={stand:'Hold & fire',ready:'Hold & fire',advance:'Advance',hold:'Hold the line',dig:'Dig in',charge:'Charge!',flank:'Flank',shoot:'Shoot',wait:'Hold',auto:'At will',fire:'Bombard',counter:'Hit guns',walls:'Hit walls',houses:'Hit houses',garrison:'Garrison walls'};
-const ORDS={foot:['ready','advance','charge','flank'],horse:['wait','charge','shoot','flank'],guns:['stand','fire','counter','walls','houses']};
+const ORDN={attack:'Attack!',stand:'Hold & fire',ready:'Hold & fire',advance:'Advance',hold:'Hold the line',dig:'Dig in',charge:'Charge!',flank:'Flank',shoot:'Shoot',wait:'Hold',auto:'At will',fire:'Bombard',counter:'Hit guns',walls:'Hit walls',houses:'Hit houses',garrison:'Garrison walls'};
+const ORDS={foot:['attack','ready','advance','charge','flank'],horse:['wait','charge','shoot','flank'],guns:['stand','fire','counter','walls','houses']};
 const menOfU=u=>u.mil*MEN.mil+u.inf*MEN.inf+u.cav*MEN.cav+u.hus*MEN.hus+(u.art+u.how)*6;
 const ORDINAL=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
 
@@ -651,6 +658,7 @@ function makeBattle(o){
   mountWalls(B);shelter(B);
   if(B.town)for(const r of B.regs)if(r.wallPost!=null)for(const m of r.men)if(!m.post){clearOfHouses(B,m);m.px=m.x;m.py=m.y}
   for(const r of B.regs){r.worn=r.gar?0:1-B.health[r.side]/100;if(r.worn&&r.type!=='gen'){r.fat=22*r.worn;r.mor-=10*r.worn}}
+  if(o.trench&&!Wd)digTrench(B);
   B.start=[sideStr(B,0),sideStr(B,1)];
   return B;
 }
@@ -761,7 +769,10 @@ function manStations(r,S,ranks,dest){
   // The officer, colours, drummer and sergeant stand in the second rank.
   const order=[...plain.slice(0,files),...lead,...plain.slice(files)],seats=files*ranks;
   for(let q=0;q<order.length;q+=files){const row=order.slice(q,q+files).sort((a,c)=>along(a)-along(c)),rank=q/files;
-    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],gaps=S[0].gap,back=up?rank*(gaps?8:7.2):(gaps?28:26)+(rank-ranks)*8.6,step=gaps&&up&&rank%2?CRENEL/2*(s.x<200?-1:1):0;m.wallOffset=[s.x-s.nx*back+Math.abs(s.ny)*step-dest.x,s.y-s.ny*back+Math.abs(s.nx)*step-dest.y];m.post=up?s:null;m.edge0=up?back*Math.max(0,s.ny):0;m.beat=up&&rank===1&&(m.role==='sergeant'||!m.role&&(gaps||j%3!==1))?S.indexOf(s):null})}
+    row.forEach((m,j)=>{const up=q+j<seats,s=S[row.length<files?Math.min(files-1,Math.round((j+.5)*files/row.length-.5)):j],gaps=S[0].gap,back=up?rank*(gaps?8:7.2):(gaps?28:26)+(rank-ranks)*8.6,step=gaps&&up&&rank%2?CRENEL/2*(s.x<200?-1:1):0;m.wallOffset=[s.x-s.nx*back+Math.abs(s.ny)*step-dest.x,s.y-s.ny*back+Math.abs(s.nx)*step-dest.y];m.post=up?s:null;m.edge0=up?back*Math.max(0,s.ny):0;m.beat=null})}
+  // A few men of the second rank are on guard. Each walks a stretch of his own, and all turn at the same moment, so nobody runs into another.
+  const second=live.filter(m=>m.post&&m.rank!=null&&!m.role&&order.indexOf(m)>=files),walkers=Math.min(second.length,Math.max(files>=5?1:0,Math.floor(files/7)));
+  for(let k=0;k<walkers;k++){const lo=Math.round(k*files/walkers)+1,hi=Math.round((k+1)*files/walkers)-2;if(hi-lo<2)continue;const at=S[lo],m=second.filter(m=>m.beat==null).sort((a,c)=>Math.hypot(a.post.x-at.x,a.post.y-at.y)-Math.hypot(c.post.x-at.x,c.post.y-at.y))[0];if(m){m.beat=lo;m.beatTo=hi}}
   for(const m of r.men){m.ox=m.wallOffset[0];m.oy=m.wallOffset[1]}}
 // At the start of a siege the foot inside already stand on the walls that face the enemy.
 function mountWalls(B){
@@ -787,7 +798,7 @@ function shelter(B){
     back=y-deep;y=back-13}
   const horse=B.regs.filter(r=>r.side===1&&isHorse(r.type)&&r.n);for(const r of horse){const lead=Math.max(...r.men.map(m=>m.oy)),tail=Math.min(...r.men.map(m=>m.oy)),want=Math.min(r.y,back-24-lead);if(want+tail>44)place(r,r.x,want)}}
 // The player may send the garrison out through the gate: whoever is told to go forward leaves his shelter behind the wall.
-const sallies=(B,r)=>!!gateFor(B,r)&&['advance','charge','flank','shoot'].includes(ordOf(B,r));
+const sallies=(B,r)=>!!gateFor(B,r)&&['attack','advance','charge','flank','shoot'].includes(ordOf(B,r));
 function leaveShelter(r,back){if(!r.sheltered)return;if(back&&r.wallPost==null&&!r.goal&&!r.broken){r.goal=r.sheltered;r.escort=true}r.sheltered=null;for(const m of r.men)if(m.l0){m.l=m.l0;delete m.l0}if(r.wallPost==null){r.forming=true;r.formT=0}}
 // A man's height on the wall, from 0 on the ground to 1 on the walkway.
 // The garrison is on its guard while the enemy is near or shot is striking; otherwise part of the second rank walks its beat along the wall.
@@ -796,7 +807,7 @@ function watchWalls(B,dt){if(!B.seg||(B.watchT=(B.watchT||0)-dt)>0)return;B.watc
   const near=B.regs.some(e=>e.side===0&&e.n&&!e.broken&&(B.fortKind==='capital'?Math.hypot(Math.max(0,Math.abs(e.x-200)-160),Math.max(0,Math.abs(e.y-120)-90)):Math.hypot(e.x-200,e.y-cy)-95)<235);
   B.alarm=near||B.t-(B.hotT??-99)<14}
 // Where a guard is on his beat: along the places of his battalion and back, on the inner side of the walkway, with a halt at each end to look out.
-function patrol(B,r,m){const A=r.wallAt,N=A.length,span=Math.min(N-1,7),lo=clamp(m.beat-Math.floor(span/2),0,N-1-span),T=span*1.5,rest=3.2,cyc=2*(T+rest),t=(B.t+manHash(m,7)*cyc)%cyc,k=t<T?t/T:t<T+rest?1:t<2*T+rest?1-(t-T-rest)/T:0,p=lo+k*span,i=Math.min(N-1,Math.floor(p)),f=p-i,a=B.stations[A[i]],b=B.stations[A[Math.min(N-1,i+1)]],back=B.fortKind==='capital'?16.5:13;
+function patrol(B,r,m){const A=r.wallAt,N=A.length,lo=m.beat,span=Math.min(N-1,m.beatTo)-lo,T=5*1.5,rest=3.2,cyc=2*(T+rest),t=B.t%cyc,k=t<T?t/T:t<T+rest?1:t<2*T+rest?1-(t-T-rest)/T:0,p=lo+k*span,i=Math.min(N-1,Math.floor(p)),f=p-i,a=B.stations[A[i]],b=B.stations[A[Math.min(N-1,i+1)]],back=B.fortKind==='capital'?16.5:13;
   // How far he is from the outer edge, towards the viewer's back: the picture needs it to draw him on top of the walkway.
   m.edge=back*Math.max(0,a.ny);
   return[a.x+(b.x-a.x)*f-(a.nx+(b.nx-a.nx)*f)*back-r.x,a.y+(b.y-a.y)*f-(a.ny+(b.ny-a.ny)*f)*back-r.y]}
@@ -1008,17 +1019,22 @@ const GREN={fight:1.1,heart:.84};
 function eff(B,r){const G=inAura(B,r);return(r.gren?GREN.fight:1)*(r.officer?(r.officer.alive?1.1:.86):1)*(r.mor<30?.6:1)*(1-r.fat*.004)*(1-.14*(r.worn||0))*(G&&G.lvl?1+.04*G.lvl:1)}
 function kill(B,m,shock,source){if(!m.alive)return;m.hitT=B.t;const sx=source?.x??source?.reg?.x??m.x,sy=source?.y??source?.reg?.y??(m.y+(m.reg.side?-10:10)),hd=Math.hypot(m.x-sx,m.y-sy)||1;m.hitDX=(m.x-sx)/hd;m.hitDY=(m.y-sy)/hd;recordHit(B,m,source);if(m.role==='crew'){m.alive=false;if(!m.gun.crew.some(c=>c.alive))battleInsight(B,`crew-${m.reg.id}`,`${formationName(m.reg)} lost a gun's last crew member: that gun can no longer fire.`,3);if(B.fx?.crewDeath)B.fx.crewDeath(m,source);return}m.hp--;if(m.hp>0){if(B.fx&&isGun(m.reg.type))B.fx.spark(m.x,m.y);return}m.alive=false;const r=m.reg;r.n--;if(B.fx){B.fx.death(m,source)}if(m.crew)for(const c of m.crew)if(c.alive)kill(B,c,shock,{...source,kind:'shell',x:m.x,y:m.y});
   if(r.type==='gen'&&m.role!=='general')return;
-  if(r.type==='gen'){const gi=B.gen[r.side];for(const o of B.regs)if(o.side===r.side)o.mor-=gi?25:12;if(B.routing<0)(B.genFell=B.genFell||[null,null])[r.side]=B.t;if(gi)B.genDied[r.side]=true;battleInsight(B,`general-${r.side}`,`${formationName(r)} fell: every friendly formation lost ${gi?25:12} morale and its commander support.`,5);return}
+  if(r.type==='gen'){const gi=B.gen[r.side];for(const o of B.regs)if(o.side===r.side)o.mor-=(gi?25:12)*(unhurt(o)?.35:1);if(B.routing<0)(B.genFell=B.genFell||[null,null])[r.side]=B.t;if(gi)B.genDied[r.side]=true;battleInsight(B,`general-${r.side}`,`${formationName(r)} fell: every friendly formation lost ${gi?25:12} morale and its commander support.`,5);return}
   r.mor-=(r.gren?GREN.heart:1)*(isFoot(r.type)?perk(B,r,'firm',.84):1)*108/Math.max(1,r.n0)*(r.flagman&&r.flagman.alive?.85:1)*(r.gar?.6:1)*(r.type==='mil'?1.5:1)*(r.dug?.8:1)*(shock||1);
   if(m.role==='flag'){r.mor-=15;battleInsight(B,`flag-${r.id}`,`${formationName(r)} lost its colours: −15 morale and flag recovery stopped.`,3)}
   else if(m.role==='officer'){r.mor-=12;battleInsight(B,`officer-${r.id}`,`${formationName(r)} lost its officer: −12 morale and about 22% less effective fighting.`,3)}
   else if(m.role==='sergeant'){r.mor-=8;battleInsight(B,`sergeant-${r.id}`,`${formationName(r)} lost its sergeant: −8 morale and 15% slower reloading.`,3)}
   else if(m.role==='drum'){r.mor-=5;battleInsight(B,`drum-${r.id}`,`${formationName(r)} lost its drummer: −5 morale, drum support stopped.`,3)}}
+// Trenches dug in time of peace: an earth bank with baskets and stakes in front of the first line of the defenders.
+function digTrench(B){
+  const foot=B.regs.filter(r=>r.side===1&&isFoot(r.type));if(!foot.length)return;const front=Math.max(...foot.map(r=>r.y)),line=foot.filter(r=>front-r.y<30).flatMap(r=>r.men);
+  B.trench={y:front+8,x0:Math.max(6,Math.min(...line.map(m=>m.x))-12),x1:Math.min(FW-6,Math.max(...line.map(m=>m.x))+12)};B.orders[1].foot='stand'}
+const inTrench=(B,r)=>!!B.trench&&r.side===1&&isFoot(r.type)&&!r.moving&&!r.broken&&r.x>B.trench.x0-8&&r.x<B.trench.x1+8&&r.y<B.trench.y+3&&r.y>B.trench.y-26;
 function cover(B,r,shell){
   let c=terrainCover(B,r);if(r.side===1&&!B.fortKind)c*=.95; // the defenders chose this ground
   if(r.side!==1&&isHorse(r.type)&&r.mode==='charge')c*=.8;
   if(isHorse(r.type)&&ordOf(B,r)==='flank')c*=r.flanked?.7:.55;
-  if(r.dug)c*=.65;
+  if(inTrench(B,r))c*=.85;else if(r.dug)c*=.65;
   // Besiegers dig their guns in behind earth baskets.
   if(B.fortKind&&r.side===0&&isGun(r.type))c*=.6;
   if(r.type==='mil'&&(r.dug||terrainCover(B,r)===.8||B.fortKind&&inside(B,r.x,r.y)))c*=.8;
@@ -1046,12 +1062,15 @@ function changeFormation(r,form){
   }
   for(const m of r.men){const q=formationOffset(r,form==='line'?m.l:m.c);m.ox=q[0];m.oy=q[1]}
 }
-function orderFormation(r,form){if(r.wallPost!=null)leaveWallPost(r);if(!isFoot(r.type)||!['line','column','auto'].includes(form))return;if(form==='auto'){r.formOrder=null;return}r.formOrder=form;changeFormation(r,form)}
+function orderFormation(r,form){if(r.wallPost!=null)leaveWallPost(r);if(!isFoot(r.type)||!['line','column','auto'].includes(form))return;if(form==='auto'){r.formOrder=null;return}const keeps=inRanks(r);r.formOrder=form;if(form!=='line'||!keeps)changeFormation(r,form)}
+// A battalion that already stands or marches in line keeps every man in his place when it is told to hold and fire; only great gaps make it close up.
+const inRanks=r=>r.form==='line'&&r.formOrder==='line'&&!r.forming&&r.n>(r.spreadN||r.n0)*.7;
 // Hold & fire and Advance in line: the men still standing close up and take all the width their neighbours leave them, two or three deep.
 function spreadLine(B,units){
   const lines=units.filter(r=>isFoot(r.type)&&r.wallPost==null&&!r.gar&&!r.broken&&!r.melee&&!(B.fortKind&&inside(B,r.x,r.y))),at=new Map(B.regs.map(r=>[r,r.x]));
   for(const r of lines){
-    const back=r.side===0?1:-1,men=r.men.filter(m=>m.alive&&!m.role),n=men.length,scale=r.displayScale||1;if(n<6)continue;
+    if(inRanks(r))continue;
+    const back=r.side===0?1:-1,men=r.men.filter(m=>m.alive&&!m.role),n=men.length,scale=r.displayScale||1;if(n<6)continue;r.spreadN=r.n;
     let lo=6,hi=FW-6;const x=at.get(r);
     for(const o of B.regs){if(o===r||o.side!==r.side||!o.n||o.broken||o.type==='gen'||Math.abs(o.y-r.y)>34)continue;const ox=at.get(o),mid=isFoot(o.type)?(x+ox)/2:ox+(x>ox?1:-1)*(26+Math.max(0,...o.men.filter(m=>m.alive).map(m=>Math.abs(m.ox)))-12);
       if(ox<x-8)lo=Math.max(lo,mid+4);else if(ox>x+8)hi=Math.min(hi,mid-4)}
@@ -1069,7 +1088,7 @@ function spreadLine(B,units){
 }
 // A new order from the player: whatever held the unit up ends at once, and it looks for its target afresh.
 const prompt=(B,r)=>r.side===B.player; // the player's units do not wait for perfect ranks before they obey
-function heed(B,r){r.fixUntil=0;r.fixRun=0;r.retarget=0;r.heedT=B.t}
+function heed(B,r){r.gaveFire=false;r.presentT=null;r.fixUntil=0;r.fixRun=0;r.retarget=0;r.heedT=B.t}
 function ordOf(B,r){return r.ord||B.orders[r.side][grp(r.type)]}
 // A battery whose guns are all wrecked or have no crew is finished, even while its officer still stands.
 const silent=e=>isGun(e.type)&&!e.men.some(m=>!m.role&&operational(m));
@@ -1086,7 +1105,7 @@ function pickTarget(B,r){
   if(r.wallPost!=null){const candidates=B.regs.filter(e=>e.side!==r.side&&e.n&&inFireArc(r,e));if(candidates.length)return candidates.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0]}
   if(isHorse(r.type)&&ordOf(B,r)==='flank'){if(!r.flanked&&r.target&&r.target.n&&isFoot(r.target.type))return r.target;
     let best=null,dist=1e9;for(const e of B.regs)if(e.side!==r.side&&e.n&&isFoot(e.type)){const d=Math.hypot(e.x-r.x,e.y-r.y);if(d<dist){best=e;dist=d}}if(best)return best}
-  const counter=isGun(r.type)&&ordOf(B,r)==='counter',linear=isFoot(r.type)&&['stand','advance','hold','dig'].includes(ordOf(B,r))&&!r.goal;
+  const counter=isGun(r.type)&&ordOf(B,r)==='counter',linear=isFoot(r.type)&&['stand','attack','advance','hold','dig'].includes(ordOf(B,r))&&!r.goal;
   if(linear){let best=null,bs=1e9;for(const e of B.regs){if(e.side===r.side||!e.n||e.sheltered||e.type==='gen'||!isFoot(e.type))continue;const sc=Math.abs(e.x-r.x)*2+Math.abs(e.y-r.y)*(e.broken?2.5:1);if(sc<bs){bs=sc;best=e}}
     // Nobody left in front: turn in on the nearest enemy and take him from the side. A unit that holds its ground only turns to one it can hit.
     const R=firingRange(r),far=best?Math.hypot(best.x-r.x,best.y-r.y):1e9;if(!B.fortKind&&far>R*.95){let side=null,sd=['stand','hold','dig'].includes(ordOf(B,r))?R*.95:Math.min(R*1.8,far*.85);for(const e of B.regs){if(e.side===r.side||!e.n||e.broken||e.sheltered||e.type==='gen'||silent(e)||B.fortKind&&inside(B,e.x,e.y)!==inside(B,r.x,r.y))continue;const D=Math.hypot(e.x-r.x,e.y-r.y);if(D<sd){sd=D;side=e}}if(side)return side}
@@ -1142,7 +1161,7 @@ function gatherMen(r){const live=r.men.filter(m=>m.alive);if(live.length){r.x=cl
 // The shock of a charge that arrives at the gallop.
 function chargeHit(B,r,tg){
   const d=Math.hypot(tg.x-r.x,tg.y-r.y)||1,dx=(tg.x-r.x)/d,dy=(tg.y-r.y)/d,force=r.rush||0;r.struck=true;r.rush=0;if(force>=.5)r.shockT=B.t+(r.type==='cav'&&!isHorse(tg.type)?6:4);if(force<.5||tg.type==='gen')return;
-  const firm=bayonetBraced(B,tg)&&flankMult(r,tg)===1;
+  const firm=(bayonetBraced(B,tg)||inTrench(B,tg))&&flankMult(r,tg)===1;
   for(const m of tg.men){if(!m.alive||isGun(tg.type)&&!m.role)continue;const near=1-Math.min(1,Math.max(0,((m.x-tg.x)*dx+(m.y-tg.y)*dy)+14)/34);if(near<=0)continue;m.hitT=B.t;m.hitDX=dx*2;m.hitDY=dy*2;const push=(firm?2:7)*(r.type==='cav'?1.35:1)*near*(.5+manHash(m,2));m.x+=dx*push+(manHash(m,4)-.5)*push;m.y+=dy*push}
   if(!firm){const heavy=r.type==='cav'&&!isHorse(tg.type);tg.mor-=heavy?32:22;const hits=Math.min(heavy?18:12,Math.round(r.n/(guardedGuns(B,r,tg)?7:heavy?1.8:3)));for(let i=0;i<hits;i++)if(Math.random()<.8){const v=attackVictim(B,r,tg,34,true);if(v)kill(B,v,1,{reg:r,kind:'melee',flank:1})}}
   // Even fixed bayonets give a little when the heavy horses arrive.
@@ -1229,11 +1248,37 @@ function waypoint(r,tg,w){const out=tg.x<FW/2?-1:1;return{x:clamp(tg.x+out*w,14,
 // Through an open wall: each line gets its own moment, a few seconds after it has come up to the wall.
 function stormsGap(B,r,tg){if(r.side!==0||!B.breaches.length||!inside(B,tg.x,tg.y)||inside(B,r.x,r.y)){r.stormT=null;return false}
   const q=nearestBreach(B,r.x,r.y);if(r.stormT==null&&Math.hypot(q.x-r.x,q.y-r.y)<firingRange(r)*1.35)r.stormT=B.t+5+Math.random()*9;return r.stormT!=null&&B.t>=r.stormT}
+// Behind the first gap the whole garrison waits. The besiegers keep firing until the defence is worn down, or their patience ends.
+function stormTime(B){const gap=B.breaches[0],men=s=>B.regs.reduce((n,r)=>n+(r.side===s&&isFoot(r.type)&&!r.broken&&!r.outwork?r.n:0),0);
+  return !!gap&&(B.storm=B.storm||B.regs.every(r=>r.side===0||r.wallPost==null)||B.t-gap.t>BT.stormWait||men(1)<(B.garFoot=B.garFoot||men(1))*BT.stormAt)}
+// Before the walls an attack waits for its guns: the front line stands beside them or shoots it out with the men on the walls, and the whole army goes in when the defence is worn down.
+const canBreach=B=>B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&!silent(r));
+function awaitGap(B,r,dt){if(r.row!==0||r.melee)return;let gy=null;for(const g of B.regs)if(g.side===0&&isGun(g.type)&&!g.broken&&!silent(g))gy=gy==null?g.y:Math.min(gy,g.y);
+  const posted=B.regs.filter(e=>e.side===1&&e.n&&!e.broken&&e.wallPost!=null),top=posted.length?Math.max(...posted.map(e=>e.y)):null;if(gy==null&&top==null){r.waits=false;return}
+  const y=top==null?gy+18:gy==null?top+BT.infRange*.86:Math.min(gy+18,top+BT.infRange*.86);r.waitX=r.waitX??(top==null?r.x:FW/2+(r.x-FW/2)*(B.fortKind==='capital'?.95:.64));
+  if(r.y-y>(r.waits?4:top==null?30:8)&&(top==null||gy==null||gy-top<BT.artRange*1.15)){r.waits=true;moveToward(B,r,r.waitX,y,BT.infSpeed,dt,3)}else r.waits=false}
+// Attack: the unit does what it takes. It closes the range and fires, and goes in with the bayonet when the enemy wavers, or when a while of shooting has not moved him.
+function pressHome(B,r,tg,d,dt){
+  if(isGun(tg.type))return d<95?'charge':'advance';
+  if(!isFoot(tg.type)||tg.broken||r.mor<30){r.home=null;r.nearT=0;return 'advance'}
+  if(r.home===tg&&d<110)return 'charge';r.home=null;
+  r.nearT=d<firingRange(r)*.95?(r.nearT||0)+dt:0;
+  const able=r.mor>50&&r.n>=tg.n*.9&&!masked(B,r,tg),shaken=tg.mor<42||tg.n<tg.n0*.45;
+  if(able&&d<firingRange(r)*.95&&(shaken||d<36)){r.home=tg;return 'charge'}
+  return 'advance'}
+const charging=(B,r)=>ordOf(B,r)==='charge'||ordOf(B,r)==='attack'&&!!r.home;
+// One volley on the way in: at close range a charging line halts for a moment, all its loaded muskets fire together, and it goes on with the bayonet.
+const CHARGE_FIRE={from:66,to:30,halt:.6};
+function chargeVolley(B,r,tg,d){
+  if(r.presentT!=null){if(B.t<r.presentT&&d>24)return true;r.presentT=null;r.gaveFire=true;if(volleyShot(B,r,tg))lineVolley(B,r,tg);return false}
+  if(r.gaveFire||d>CHARGE_FIRE.from||d<CHARGE_FIRE.to||r.reload>0||!volleyShot(B,r,tg))return false;r.presentT=B.t+CHARGE_FIRE.halt;return true}
 function foot(B,r,tg,d,dt){
   if(r.sheltered){r.reload=Math.max(0,r.reload-dt);return} // the wall is in the way, for them and for the enemy
   let o=ordOf(B,r),cavNear=false;
   // Told to charge before the walls are open, the foot goes up to musket range and shoots until there is a gap.
+  const press=o==='attack';if(press&&B.seg&&r.side===0&&!inside(B,r.x,r.y)&&(shutOut(B,r,tg)?canBreach(B):!stormTime(B))){awaitGap(B,r,dt);o='ready'}else if(press)o=shutOut(B,r,tg)?'advance':B.seg&&r.side===0?'charge':pressHome(B,r,tg,d,dt);else r.home=null;
   if((o==='charge'||o==='flank')&&shutOut(B,r,tg)){o='advance';r.bayonet=false}
+  if(o!=='charge')r.gaveFire=false;
   if(r.goal){if(moveToward(B,r,r.goal.x,r.goal.y,BT.infSpeed,dt,4)){r.goal=null;r.ord=r.escort?null:'hold';r.escort=false}}
   else{
     if(d<22&&melee(B,r,tg,dt))return;
@@ -1242,7 +1287,8 @@ function foot(B,r,tg,d,dt){
     // Far from the enemy they set off at once and dress their ranks on the way.
     const deploying=(r.forming||r.form==='line'&&r.formT<2.6)&&o!=='charge'&&!r.bayonet&&!(prompt(B,r)&&d>firingRange(r)*1.2);
     if(r.wallPost==null&&!fixedGuard(B,r)&&!cavNear&&o!=='stand'&&o!=='ready'&&!deploying){
-      if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
+      if(o==='charge'&&chargeVolley(B,r,tg,d)){}
+      else if(o==='charge'||(isGun(tg.type)&&d<95&&o!=='hold'&&o!=='dig')){moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.7,dt,18);r.bayonet=true}
       else if(o==='advance'&&d>60&&inReserve(B,r,tg)){}
       else if(o==='advance'){const dy=Math.abs(tg.y-r.y);
         // In line they win the ground by fire: walk, halt a rank at a time to shoot, and leave the cold steel to a charge.
@@ -1251,8 +1297,8 @@ function foot(B,r,tg,d,dt){
         if(storm){r.bayonet=true;moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.6,dt,18)}
         else if(r.formOrder==='line'&&d>=45){const behind=d<R*1.25&&masked(B,r,tg);r.behindT=behind?(r.behindT||0)+dt:Math.max(0,(r.behindT||0)-dt*.25);const close=R*(r.behindT>9?.33:.6);
           if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r)*(d<R&&!behind?.8:1),dt,close);else if(d>R*.92)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,R*.75)}
-        else if(d<45||(B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
-        else{const close=firingRange(r)*(B.t>26?.62:.88);if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,close);else if(d>R*.92)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,R*.75)}}
+        else if(d<45||(!press&&B.t>(r.pushAt??(r.pushAt=38+Math.random()*28))&&dy<firingRange(r)*.7))moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);
+        else{const close=firingRange(r)*(press?(r.nearT>16?.62:.9):B.t>26?.62:.88);if(dy>close)moveToward(B,r,r.x+clamp(tg.x-r.x,-20,20),tg.y,BT.infSpeed*lineFactor(B,r),dt,close);else if(d>R*.92)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,R*.75)}}
       else if(o==='flank'){if(!r.flanked){const w=waypoint(r,tg,90);if(moveToward(B,r,w.x,w.y,BT.infSpeed*1.2,dt,20))r.flanked=true}
         else if(d<60)moveToward(B,r,tg.x,tg.y,BT.infSpeed*1.8,dt,18);else if(d>firingRange(r)*.7)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.7)}
       else if(o==='hold'&&d>firingRange(r)*.9&&!shutIn(B,r)){if(Math.abs(tg.x-r.x)>30)moveToward(B,r,tg.x,r.y,BT.infSpeed,dt,0);else if(B.t>14&&!r.ord)moveToward(B,r,tg.x,tg.y,BT.infSpeed,dt,firingRange(r)*.8)}
@@ -1265,9 +1311,14 @@ function foot(B,r,tg,d,dt){
   else if(d<=firingRange(r)&&!masked(B,r,tg))r.other=null;
   if(r.other?.n&&!r.other.broken&&volleyShot(B,r,r.other)){tg=r.other;d=Math.hypot(tg.x-r.x,tg.y-r.y)}
   if(d<=firingRange(r)&&r.reload<=0&&r.form!=='column'&&masked(B,r,tg))r.maskedSeconds=(r.maskedSeconds||0)+dt;
-  if(d<=firingRange(r)&&r.reload<=0&&!holdsFire(B,r,d)&&inFireArc(r,tg)&&!masked(B,r,tg)&&!(r.fixRun>B.t)&&(r.form!=='column')&&(!r.forming&&(!r.form||r.formT>2.6)||prompt(B,r)&&o==='ready'&&r.formT>1.2&&r.formProgress>=.7)){let rk=(r.rankTurn=((r.rankTurn||0)+1)%3);if(r.men.filter(m=>m.alive&&m.rank===rk).length<3)rk=null; // a thinned rank fires together with the others
+  if(d<=firingRange(r)&&r.reload<=0&&(o!=='charge'||B.fortKind)&&!holdsFire(B,r,d)&&inFireArc(r,tg)&&!masked(B,r,tg)&&!(r.fixRun>B.t)&&(r.form!=='column')&&(!r.forming&&(!r.form||r.formT>2.6)||prompt(B,r)&&o==='ready'&&r.formT>1.2&&r.formProgress>=.7)){let rk=(r.rankTurn=((r.rankTurn||0)+1)%3);if(r.men.filter(m=>m.alive&&m.rank===rk).length<3)rk=null; // a thinned rank fires together with the others
     volley(B,r,tg,d,firingRange(r),BT.infHit*1.33,2,rk);r.reload=BT.infReload*.5*(.9+Math.random()*.2)*(cavNear&&isHorse(tg.type)?.7:1)}
 }
+// The general fires his pistol at whoever comes too close to him.
+function generalFires(B,r,dt){
+  r.pistolT=(r.pistolT??1)-dt;const g=r.men.find(m=>m.role==='general'&&m.alive);if(!g||r.pistolT>0||B.routing>=0)return;
+  let best=null,bd=BT.generalShot;for(const e of B.regs){if(e.side===r.side||!e.n||e.sheltered||e.broken||Math.hypot(e.x-r.x,e.y-r.y)>bd+60)continue;for(const m of e.men)if(m.alive&&!(isGun(e.type)&&!m.role)){const D=Math.hypot(m.x-g.x,m.y-g.y);if(D<bd){bd=D;best=m}}}
+  if(!best){r.pistolT=.4;return}r.pistolT=5.5+Math.random()*2;g.shotT=B.t;r.aimAt={x:best.x,y:best.y};if(B.fx)B.fx.shot(g,r.side,true);if(Math.random()<.5)kill(B,best,1,{reg:r,kind:'musket',flank:1})}
 function horse(B,r,tg,d,dt){
   if(shutIn(B,r)&&!gateFor(B,r)){r.mode='wait';return}
   let o=ordOf(B,r);
@@ -1284,6 +1335,10 @@ function horse(B,r,tg,d,dt){
   if(o==='flank'){if(!r.flanked){r.mode='wait';if(!r.flankPoint||r.flankTarget!==tg.id){const w=waypoint(r,tg,100);r.flankPoint={x:w.x,y:(r.y+tg.y)/2};r.flankTarget=tg.id}
       if(moveToward(B,r,r.flankPoint.x,r.flankPoint.y,BT.cavSpeed*2.1,dt,12)||Math.hypot(r.x-r.flankPoint.x,r.y-r.flankPoint.y)<12.1)r.flanked=true;return}
     r.mode='charge';if(d<20){if(!r.struck)chargeHit(B,r,tg);melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,chargeSpeed(r,d,dt),dt,16);return}
+  // Carbines from a distance; when the enemy is close the swords come out, and they stay at him until he is gone.
+  if(o==='shoot'&&isFoot(tg.type)&&bayonetBraced(B,tg)&&flankMult(r,tg)===1)r.drawn=null;
+  else if(o==='shoot'&&d<Math.min(BT.swords,firingRange(r)*.6))r.drawn=tg;
+  if(o==='shoot'&&r.drawn===tg&&d<BT.swords*2){r.mode='charge';if(d<20){if(!r.struck)chargeHit(B,r,tg);melee(B,r,tg,dt);return}moveToward(B,r,tg.x,tg.y,chargeSpeed(r,d,dt),dt,16);return}
   if(o==='shoot'){r.mode='wait';const R=firingRange(r);
     if(d<24&&melee(B,r,tg,dt))return;
     if(d>R*.9)moveToward(B,r,tg.x,tg.y,BT.cavSpeed*.5,dt,R*.8);
@@ -1319,6 +1374,8 @@ function aimAt(B,r,g,tg){
 function nextHouse(B,r){const taken=new Set(B.regs.filter(o=>o!==r&&o.side===r.side&&o.n).map(o=>o.houseTarget)),up=B.town.filter(h=>!h.gone),free=up.filter(h=>!taken.has(h));
   return(free.length?free:up).sort((a,b)=>Math.hypot(a.x+a.w/2-r.x,a.y-r.y)-Math.hypot(b.x+b.w/2-r.x,b.y-r.y))[0]||null}
 function guns(B,r,tg,d,dt){
+  // Alone with the enemy among the guns, the crews run.
+  if(!r.gar&&d<24&&!tg.broken&&!isGun(tg.type)&&!B.regs.some(o=>o.side===r.side&&o.n&&!o.broken&&isFoot(o.type)&&Math.hypot(o.x-r.x,o.y-r.y)<60))r.mor-=9*dt;
   if(r.houseTarget?.gone){r.houseTarget=null;r.retarget=0}
   if(!r.houseTarget&&ordOf(B,r)==='houses'){r.houseTarget=B.town&&r.side===0?nextHouse(B,r):null;if(!r.houseTarget){r.ord='fire';r.retarget=0;if(B.town)battleEvent(B,`${r.label}: no house left standing, firing on the enemy`);return}}
   if(r.houseTarget){const h=r.houseTarget;tg={x:h.x+h.w/2,y:h.y+h.h/2,house:true};d=Math.hypot(tg.x-r.x,tg.y-r.y)}
@@ -1397,9 +1454,7 @@ function aiCommand(B,side){
   if(B.t>45&&ms<B.start[side]*.3&&ms<ts*.4){rout(B,side,`${sideName(side)} ordered a retreat after falling below 30% of their starting steady strength and 40% of the enemy’s remaining strength.`);if(B.fx)B.fx.banner(`${side?'The defenders':'The attackers'} sound the retreat`);return}
   const siege=side===0&&B.fortKind;
   if(siege){
-    // Behind the first gap the whole garrison waits. The besiegers keep firing until the defence is worn down, or their patience ends.
-    const gap=B.breaches[0],men=s=>B.regs.reduce((n,r)=>n+(r.side===s&&isFoot(r.type)&&!r.broken&&!r.outwork?r.n:0),0),
-      open=!!gap&&(B.storm=B.storm||B.regs.every(r=>r.side===0||r.wallPost==null)||B.t-gap.t>BT.stormWait||men(1)<(B.garFoot=B.garFoot||men(1))*BT.stormAt);
+    const gap=B.breaches[0],open=stormTime(B);
     // No breach and no guns left to make one: the besiegers march away instead of standing about until dusk.
     if(!gap&&B.routing<0&&B.t>30&&!B.regs.some(r=>r.side===0&&isGun(r.type)&&!r.broken&&r.men.some(m=>!m.role&&operational(m)))){B.noGuns=B.noGuns||B.t;if(B.t-B.noGuns>18){rout(B,0,'The attackers lost their guns before they could open a breach, and gave up the siege.');return}}O.guns=open?'fire':gap?'counter':'walls';O.foot=open?'charge':(B.t>BT.limit*.85?'advance':'ready');
     // The front line walks up beside its guns instead of leaving them alone before the walls.
@@ -1410,6 +1465,8 @@ function aiCommand(B,side){
         // Men on the walls draw fire: the front line comes on to musket range and shoots it out with them.
         const y=top!=null?Math.min(gy+18,top+BT.infRange*.86):gy+18,x=top!=null?FW/2+(r.x-FW/2)*(B.fortKind==='capital'?.95:.64):r.x;
         if(!r.siegeLine&&r.y-y>(top!=null?8:30)&&(top==null||gy-top<BT.artRange*1.15)){r.goal={x,y};r.escort=true;r.siegeLine=top!=null}}O.horse=open?'auto':'wait';return}
+  // Only guns are left over there: go and take them.
+  if(!B.regs.some(r=>r.side===foe&&r.n&&!r.broken&&!isGun(r.type)&&r.type!=='gen')){O.foot='charge';O.horse='charge';return}
   const engaged=B.t-(B.lastVolley||-99)<4&&(B.fireT||0)>8;
   const foeHorseLoose=B.regs.some(r=>r.side===foe&&r.n&&isHorse(r.type)&&r.mode==='charge');
   if(engaged&&!foeHorseLoose&&O.horse!=='flank')O.horse='flank';
@@ -1431,14 +1488,31 @@ function separateRanks(B,dt){
     const key=`${r.side}:${Math.floor(m.x/cell)}:${Math.floor(m.y/cell)}`;if(!grid.has(key))grid.set(key,[]);grid.get(key).push({m,radius});
   }
 }
-function rout(B,s,reason){if(B.routing<0){B.end={t:B.t,ran:B.regs.filter(r=>r.side===s&&r.type!=='gen'&&r.broken).length};B.routing=s;B.loser=s;for(const r of B.regs)if(r.side===s)r.routing=true;B.endReason=reason||`${sideName(s)} withdrew from the field.`;if(B.fx)B.fx.rout(s)}}
+// ---- who still stands ----
+// Every unit decides for itself, by its own losses and by what happens close to it. A battery whose crews are whole stays at its guns until the enemy is upon it.
+const unhurt=r=>isGun(r.type)&&!r.broken&&r.men.filter(m=>!m.role&&operational(m)).length>=r.men.filter(m=>!m.role).length*.75;
+function staysOn(B,r){if(!r.n||r.broken||r.type==='gen')return false;if(!isGun(r.type))return r.n>=r.n0*.45&&r.mor>=35;
+  if(silent(r))return false;if(B.regs.some(e=>e.side!==r.side&&e.n&&!e.broken&&e.type!=='gen'&&Math.hypot(e.x-r.x,e.y-r.y)<firingRange(r)))r.busyT=B.t;r.busyT=r.busyT??B.t;return B.t-r.busyT<12}
+// Comrades who run past shake the others; a battery that was not hit looks on and keeps firing.
+function spreadFear(B,r){if(B.fortKind)return; // behind and before walls everyone has his own task
+  for(const o of B.regs){if(o===r||!o.n||o.broken||o.type==='gen'||unhurt(o))continue;const D=Math.hypot(o.x-r.x,o.y-r.y);if(o.side===r.side){if(D<75)o.mor-=6*(o.gren?.5:1)}else if(D<130)o.mor=Math.min(100,o.mor+4)}}
+// The army as a whole is beaten when its strength is nearly gone and nobody is left who wants to fight.
+function beaten(B,s){for(const r of B.regs)if(r.side===s&&r.n&&!r.broken&&r.type!=='gen'&&!isGun(r.type)&&!staysOn(B,r)){r.broken=r.spent=true;leaveWallPost(r);r.target=null;r.dug=false;if(B.fx?.panic)B.fx.panic(r)}
+  if(B.fortKind&&s===1&&sideStr(B,1)<(B.start[1]||1)*.2)return true;
+  // A fortress is given up when nobody is left to man the walls: its guns alone do not hold it.
+  const keep=B.fortKind&&s===1;return !B.regs.some(r=>r.side===s&&!(keep&&isGun(r.type))&&staysOn(B,r))}
+function rout(B,s,reason){if(B.routing<0){B.end={t:B.t,ran:B.regs.filter(r=>r.side===s&&r.type!=='gen'&&r.broken&&!r.spent).length};B.routing=s;B.loser=s;for(const r of B.regs)if(r.side===s)r.routing=true;B.endReason=reason||`${sideName(s)} withdrew from the field.`;if(B.fx)B.fx.rout(s)}}
 function stepBattle(B,dt){
   B.t+=dt;B.pairs=new Set();armedVolleys(B);
   for(const r of B.regs)for(const m of r.men){m.px=m.x;m.py=m.y}
   watchWalls(B,dt);feedWalls(B,dt);
   if(B.seg)for(const r of B.regs)if(r.sheltered&&(B.breaches.length||r.goal||r.moving||r.wallPost!=null||r.broken||B.routing===1||sallies(B,r)))leaveShelter(r,B.breaches.length&&B.routing<0);
   if(B.t-(B.lastVolley||-99)<4)B.fireT=(B.fireT||0)+dt;
-  if((B.cmdT=(B.cmdT||0)-dt)<=0){B.cmdT=2;for(const sd of[0,1])if(B.player!==sd)aiCommand(B,sd)}
+  if((B.cmdT=(B.cmdT||0)-dt)<=0){B.cmdT=2;for(const sd of[0,1])if(B.player!==sd)aiCommand(B,sd)
+    // An army sent to attack walls keeps its guns busy by itself: first the wall, then the men behind the gap.
+    const O=B.orders[0];if(B.player===0&&B.seg&&O.foot==='attack'&&B.breaches.length&&(O.guns==='walls'||O.guns==='counter'&&B.gunsAuto)){B.gunsAuto=true;O.guns=stormTime(B)?'fire':'counter'}}
+  // Men in a trench let the enemy come and go out to meet him only after half a minute of fire. A trench is stormed step by step, not in one march.
+  if(B.trench){if(B.player!==1&&B.orders[1].foot==='stand'&&(B.fireT||0)>28)B.orders[1].foot='advance';if(B.player!==0&&B.orders[0].foot==='advance')B.orders[0].foot='attack'}
   if(B.t>4&&B.player!==1&&!B.fortKind&&B.orders[1].foot==='hold'&&!B.aiMet&&B.regs.some(r=>r.side===1&&r.n&&(isHorse(r.type)||isGun(r.type))&&!r.gar)){B.aiMet=true;B.orders[1].foot='advance';if(B.fx)B.fx.banner('The defenders advance to meet the attack')}
   for(const r of B.regs){if(r.focusMan&&!personnelTarget(r)){r.focusMan=null;r.forced=null;r.target=null;r.retarget=0}r.moving=false;r.melee=false;r.fired=false;r.atWall=false;r.bayonet=r.bayonet&&r.n>0&&ordOf(B,r)!=='hold'&&r.target&&Math.hypot(r.target.x-r.x,r.target.y-r.y)<70}
   for(const r of B.regs){if(!r.n)continue;const back=r.side===0?1:-1;
@@ -1447,13 +1521,13 @@ function stepBattle(B,dt){
     const G=inAura(B,r);
     drums(B,r,dt);
     r.mor=Math.min(100,r.mor+dt*((r.flagman&&r.flagman.alive?.5:0)+(r.drummer&&r.drummer.alive?.8:0)+(G?G.rec:0)+(r.broken?.8:0)+(r.dug?.3:0)));
-    if(r.type==='gen'){if(B.player===r.side&&B.orders[r.side].foot==='stand'&&!B.regs.some(o=>o.side===r.side&&isFoot(o.type)&&(o.goal||o.ord&&o.ord!=='stand')))continue;
+    if(r.type==='gen'){generalFires(B,r,dt);if(B.player===r.side&&B.orders[r.side].foot==='stand'&&!B.regs.some(o=>o.side===r.side&&isFoot(o.type)&&(o.goal||o.ord&&o.ord!=='stand')))continue;
       let sx=0,sy=0,k=0;for(const o of B.regs)if(o.side===r.side&&o.n&&!o.broken&&o.type!=='gen'&&!isHorse(o.type)){sx+=o.x;sy+=o.y;k++}
       if(k)moveToward(B,r,sx/k,sy/k+48*back,20,dt,4);continue}
     if(!r.warned&&r.mor<30){r.warned=true;battleInsight(B,`wavering-${r.id}`,`${formationName(r)} fell below 30 morale: fighting efficiency reduced by 40%.`,2)}
-    if(!r.broken&&r.mor<8){r.broken=true;if(B.fx&&B.fx.panic)B.fx.panic(r);leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} breaks and runs!`,4)}
+    if(!r.broken&&r.mor<8){r.broken=true;if(B.fx&&B.fx.panic)B.fx.panic(r);spreadFear(B,r);leaveWallPost(r);r.target=null;r.dug=false;battleInsight(B,`break-${r.id}`,`${formationName(r)} breaks and runs!`,4)}
     if(r.fixUntil&&r.broken)r.fixUntil=0;
-    if(r.broken){if(r.mor>45){r.broken=false;gatherMen(r);if(B.fx)B.fx.banner(`${r.label} regains its courage!`)}else{if(r.y>10&&r.y<FH-10)r.y+=back*14*dt;r.moving=true;continue}}
+    if(r.broken){if(r.mor>45&&!r.spent){r.broken=false;gatherMen(r);if(B.fx)B.fx.banner(`${r.label} regains its courage!`)}else{if(r.y>10&&r.y<FH-10)r.y+=back*14*dt;r.moving=true;continue}}
     if(!r.target||!r.target.n||(r.retarget-=dt)<=0||(r.forced&&r.target!==r.forced)){r.target=pickTarget(B,r);r.retarget=1.5}
     const tg=r.target;if(!tg)continue;
     const d=Math.hypot(tg.x-r.x,tg.y-r.y);
@@ -1463,7 +1537,7 @@ function stepBattle(B,dt){
     // Told to charge they go at once and fix bayonets on the run; only against horsemen they halt for it.
     if(r.fixRun&&B.t>=r.fixRun){r.fixRun=0;r.bayonetsFixed=true}
     const horseNear=isFoot(r.type)&&!r.bayonetsFixed&&B.regs.some(e=>e.side!==r.side&&e.n&&isHorse(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<130);
-    if(prompt(B,r)&&ordOf(B,r)==='charge'&&!horseNear){if(!r.fixRun&&canFixBayonets(B,r))r.fixRun=B.t+3}
+    if(prompt(B,r)&&charging(B,r)&&!horseNear){if(!r.fixRun&&canFixBayonets(B,r))r.fixRun=B.t+3}
     else if(isFoot(r.type)&&!r.bayonetsFixed&&(ordOf(B,r)==='charge'||horseNear)&&fixBayonets(B,r,false))continue;
 
     if(marchToWall(B,r,dt))continue;
@@ -1524,7 +1598,7 @@ function stepBattle(B,dt){
   B.shells=B.shells.filter(s=>!s.done);if(B.town)burnHouses(B,dt);
   if(B.routing<0&&B.t-B.lastChk>.5){B.lastChk=B.t;
     const fa=sideStr(B,0)/(B.start[0]||1),fd=sideStr(B,1)/(B.start[1]||1);
-    if(fa<BT.breakAt)rout(B,0,'Attackers routed: their unbroken combat strength fell below a fifth of its starting value.');else if(fd<BT.breakAt)rout(B,1,'Defenders routed: their unbroken combat strength fell below a fifth of its starting value.');else if(B.t>BT.limit){const loser=fa>fd?1:0;rout(B,loser,`Time limit: ${sideName(1-loser).toLowerCase()} held the field with ${Math.round((loser?fa:fd)*100)}% of their original steady strength versus ${Math.round((loser?fd:fa)*100)}%${fa===fd?' (ties favour the defenders)':''}.`) }}
+    if(fa<(B.fortKind?.2:BT.breakAt)&&beaten(B,0))rout(B,0,'Attackers routed: their unbroken combat strength fell below a fifth of its starting value.');else if(fd<(B.fortKind?.2:BT.breakAt)&&beaten(B,1))rout(B,1,'Defenders routed: their unbroken combat strength fell below a fifth of its starting value.');else if(B.t>BT.limit){const loser=fa>fd?1:0;rout(B,loser,`Time limit: ${sideName(1-loser).toLowerCase()} held the field with ${Math.round((loser?fa:fd)*100)}% of their original steady strength versus ${Math.round((loser?fd:fa)*100)}%${fa===fd?' (ties favour the defenders)':''}.`) }}
   if(B.routing>=0){B.routT+=dt;
     for(const r of B.regs)if(r.side===B.routing&&r.type!=='gen')for(const m of r.men)if(m.alive&&Math.random()<.05*dt)kill(B,m);
     if(B.routT>6.5)B.done=true}
@@ -1732,7 +1806,7 @@ async function battle(af,attA,df,defA,gar,p){
   const attU=attA.u,defArmyU=defA?defA.u:null;
   if(watchBattle(af,df)){const t=T(p),wk=gar?wallsOf(t):'';
     const gi=a=>a&&a.gen?{name:a.gen.name,lvl:lvlOf(a.gen)}:null;
-    return await liveBattle({winter:isWinter(),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
+    return await liveBattle({trench:trenchIn(t)&&!wk,winter:isWinter(),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
   }
   // Rivals against each other: settled at once from strength, ground, walls and generals.
   if(af!==0&&df!==0){
@@ -1740,7 +1814,7 @@ async function battle(af,attA,df,defA,gar,p){
     const dL=defA?applyLoss(defA.u,o.defLoss):applyLoss({...gar},1),risk=x=>!!x?.gen&&Math.random()<.08;
     return{aw:o.aw,aL,dL,genDied:[risk(attA),risk(defA)],explanation:[]};
   }
-  const tl=T(p),B=makeBattle({health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
+  const tl=T(p),B=makeBattle({trench:trenchIn(tl),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
     gen:[attA.gen?{name:attA.gen.name,lvl:lvlOf(attA.gen)}:null,defA?.gen?{name:defA.gen.name,lvl:lvlOf(defA.gen)}:null]});
   if(UI.headless)runToEnd(B);else await runToEndAsync(B)
   return{aw:B.loser===1,aL:battleLosses(B,attU,0),dL:defArmyU?battleLosses(B,defArmyU,1):garLoss(B,gar),genDied:B.genDied,explanation:battleExplanation(B)};
@@ -1901,10 +1975,19 @@ function cityGift(f,c){const F=S.fac[f];c.gifted=c.gifted||Array(NN).fill(0);if(
 function cityProtect(f,c){if(c.rel[f]<protectNeed(f)||c.patron!=null||T(c.p).o!=null||c.war[f])return false;return cityPatron(c,f)}
 function cityWar(f,c){if(c.war[f]||T(c.p).o!=null||c.patron!=null)return false;c.war[f]=true;(c.warTurn||(c.warTurn={}))[f]=S.turn;c.rel[f]=0;if(c.trade)c.trade[f]=false;S.cities.forEach(o=>{if(o!==c)o.rel[f]=Math.max(0,o.rel[f]-15)});S.fac.forEach(F=>{if(F.id!==f&&F.alive)addRel(f,F.id,-2,'cities')});
   cityGrudge(c,f,30);log(`${cap1(fname(f))} declares war on the free city of ${c.name}.`,true);leagueAnswers(c,f);return true}
+// Five famous generals for each crown, and after them a new man every few seasons, for rivals as well.
+const MORE_GENS={'Prussia': ['Winterfeldt', 'Hülsen', 'Wedell', 'Fouqué', 'Belling', 'Tauentzien'], 'Britain': ['Amherst', 'Clive', 'Howe', 'Hawley', 'Sackville', 'Conway'], 'France': ['Richelieu', 'Estrées', 'Contades', 'Montcalm', 'Noailles', 'Löwendal'], 'Austria': ['Hadik', 'Nádasdy', 'Batthyány', 'Neipperg', 'Traun', 'Beck'], 'Russia': ['Buturlin', 'Chernyshov', 'Lacy', 'Panin', 'Golitsyn', 'Suvorov'], 'Sweden': ['Fersen', 'Rosen', 'Stackelberg', 'Löwen', 'Cronstedt', 'Sprengtporten'], 'Spain': ['Castelar', 'La Mina', 'Cevallos', 'Sarria', 'Aranda', 'Ricla'], 'Poland': ['Sapieha', 'Ogiński', 'Mokronowski', 'Bielinski', 'Rzewuski', 'Massalski']},GEN_WAIT=6;
+function nextGeneral(f){const used=S.genUsed[f],N=NF(f),free=N.gens.find(n=>!used.includes(n));if(free)return free;if(genWait(f)>0)return null;
+  const L=MORE_GENS[N.name]||N.gens,i=used.length-N.gens.length,name=L[i%L.length],again=Math.floor(i/L.length);return again?`${name} ${['II','III','IV','V','VI'][Math.min(4,again-1)]}`:name}
+// Seasons until the next one is ready. Saves from before this rule have no date, so their next general is ready at once.
+function genWait(f){return S.genUsed[f].length<NF(f).gens.length?0:Math.max(0,(S.genAt?.[f]??-99)+GEN_WAIT-S.turn)}
+function generalHtml(a){
+  if(a.gen)return '';const t=T(a.p),w=genWait(0),gold=S.fac[0].gold,why=t.o!==0?'Only on your own land':w?`Next general in ${seasonsText(w)}`:gold<GEN_COST?`Need ${GEN_COST-gold} more gold`:'';
+  return `<button class="btn sm ${why?'off':''}" data-act="appoint" ${why?`data-why="Add general: ${why[0].toLowerCase()+why.slice(1)}."`:''}>Add general · ${why||GEN_COST+' gold'}</button>`}
 function appointGeneral(f,a){
   const F=S.fac[f];if(a.gen||F.gold<GEN_COST||T(a.p).o!==f)return null;
-  const name=NF(f).gens.find(n=>!S.genUsed[f].includes(n));if(!name)return null;
-  F.gold-=GEN_COST;S.genUsed[f].push(name);a.gen={name,xp:0};generalRecord(a);log(`${cap1(fname(f))} appoints General ${name}.`,f!==0&&atWar(f,0));return name;
+  const name=nextGeneral(f);if(!name)return null;
+  F.gold-=GEN_COST;S.genUsed[f].push(name);(S.genAt||(S.genAt={}))[f]=S.turn;a.gen={name,xp:0};generalRecord(a);log(`${cap1(fname(f))} appoints General ${name}.`,f!==0&&atWar(f,0));return name;
 }
 
 /* ============ economy: money and people ============ */
@@ -2427,7 +2510,12 @@ function fateOf(f){const F=S.fac[f];if(!F.alive){const w=F.fell;return w?`Fell i
 // Crowns write about what happens, each in its own voice. A letter never blocks the season: unanswered, it lapses after three.
 const WORD_LIFE=3,WORD_MAX=3;
 function buzz(k,f,d={}){if(!k||!S||!real(f)||f===0)return;const Q=S.buzz||(S.buzz=[]);if(Q.some(b=>b.k===k&&b.f===f))return;Q.push({k,f,...d});if(Q.length>16)Q.shift()}
-const pickLine=(m,L)=>L[((m.v||0)%L.length+L.length)%L.length];
+const pickLine=(m,L)=>{const i=((m.v||0)%L.length+L.length)%L.length;pickLine.last=i;pickLine.of=L.length;return L[i]};
+// A line that any crown used lately waits until the others had their turn. The last sixty are remembered with the campaign.
+function freshLine(m){
+  const said=S.said||(S.said=[]),key=()=>`${m.k}${['hello','idle'].includes(m.k)?S.fac[m.from].strat[0]:''}${pickLine.of}:${pickLine.last}`;pickLine.of=0;WORDS[m.k].say(m);const n=pickLine.of;if(!n)return m;
+  let best=[],rank=1e9;for(let v=0;v<n;v++){m.v=v;WORDS[m.k].say(m);const q=said.lastIndexOf(key());if(q<rank){rank=q;best=[v]}else if(q===rank)best.push(v)}
+  m.v=best[(Math.random()*best.length)|0];WORDS[m.k].say(m);said.push(key());if(said.length>60)said.shift();return m}
 const mood=f=>{const s=R(0,f).score;return s>=20?'warm':s<=-20?'cold':'cool'};
 // A firm answer from the stronger side makes a crown think twice for six seasons. From the weaker side it only annoys.
 const WARY=6;
@@ -2439,7 +2527,7 @@ const fee=(f,n,gain,text)=>{const P=S.fac[0];if(P.gold<n)return null;P.gold-=n;r
 const cheer=n=>{const P=S.fac[0];P.popl=clamp(P.popl+n,0,100)};
 const LINES={
   hello:{militarist:['We share a border. I inspect my side of it every morning. I suggest you do the same.','I have heard you own an army. I look forward to seeing it, from whichever side.'],economist:['Our merchants could both grow fat. Shall we begin well?','War is expensive and wine is not. Let us talk before we shoot.'],turtle:['I ask for nothing but quiet on my border. My walls are high, and so are my hopes.','Stay on your side, and I will send you plums every autumn.'],diplomat:['I hope for a long friendship, or at least a long correspondence.','Every good peace begins with a letter. Here is mine.']},
-  idle:{militarist:['My guards marched past for three hours today. I thought of you.','Peace makes my officers fat. How do you keep yours busy?'],economist:['The price of wool is up, the price of powder is down. A good year.','My treasurer smiled today. I have ordered a painting of it.'],turtle:['We have finished another bastion. It is beautiful, and it points at nobody in particular.','It has rained for a month and nobody has attacked me. A perfect season.'],diplomat:['My envoys say your court has the better cook. I demand an investigation.','Four treaties this year and not one of them broken yet. I am almost bored.']},
+  idle:{militarist:['My guards marched past for three hours today. I thought of you.','Peace makes my officers fat. How do you keep yours busy?','I have had my boots polished for a war that does not come. Any news?','My drummers have learned a new march. It is loud. You may hear it from there.','A horse stepped on my foot this morning. I have promoted the horse.'],economist:['The price of wool is up, the price of powder is down. A good year.','My treasurer smiled today. I have ordered a painting of it.','A merchant offered me a tulip for the price of a house. I bought the house.','We have a new coin. My nose looks too big on it, but it buys bread.','The harvest is in and the barns are full. I sleep like a miller.'],turtle:['We have finished another bastion. It is beautiful, and it points at nobody in particular.','It has rained for a month and nobody has attacked me. A perfect season.','I counted my cannons again. All of them are still here.','My gardener wants roses on the ramparts. I said yes, if they have thorns.','A stranger asked for the way to my fortress. I gave him the way to yours.'],diplomat:['My envoys say your court has the better cook. I demand an investigation.','Four treaties this year and not one of them broken yet. I am almost bored.','I have learned to say no in nine languages. I still say perhaps.','My ambassador has lost his wig at your court. He asks for it back, quietly.','Somebody wrote a play about us. You are the tall one.']},
 };
 // say: the letter. re: the answers [label, what it does, effect]. ok: whether it still makes sense. An effect returns what you hear back, or null when it cannot be done.
 const WORDS={
@@ -2447,19 +2535,19 @@ const WORDS={
     re:[['Write back warmly','+6 opinion',f=>kind(f,6,`${NF(f).ruler.n} keeps your letter.`)],['Show your teeth','They think twice, if you are stronger',standFirm]]},
   idle:{say:m=>pickLine(m,LINES.idle[S.fac[m.from].strat]||LINES.idle.diplomat),ok:m=>!atWar(0,m.from),
     re:[['Answer with a joke','+4 opinion',f=>kind(f,4,'Your joke is repeated at dinner.')],['Ask for news','Hear what they know',f=>gossip(f)]]},
-  invite:{say:m=>pickLine(m,['We hold a ball in your honour. Bring your dancing shoes and leave the cannons outside.','The stags are fat this year. Come and hunt with us.','A new opera opens. The tenor is terrible, so we need your company.']),ok:m=>!atWar(0,m.from),
+  invite:{say:m=>pickLine(m,['We hold a ball in your honour. Bring your dancing shoes and leave the cannons outside.','The stags are fat this year. Come and hunt with us.','A new opera opens. The tenor is terrible, so we need your company.','My daughter plays the harpsichord tonight. Come, and be brave.','The lake has frozen, and the whole court skates. I fall every time. Come and watch.','We open the old wine this week. It would be rude to do it without you.','There will be fireworks over the river. Only fireworks, I promise.','My cook has made a castle out of sugar. Help me to take it.','We race horses on Sunday. I need somebody to lose to who will be polite about it.']),ok:m=>!atWar(0,m.from),
     re:[['Go · 10 gold','+9 opinion, and you hear the gossip',f=>{const t=fee(f,10,9,'A fine evening.');return t&&t+' '+gossip(f)}],['Send regrets','−1 opinion',f=>kind(f,-1,'They are a little hurt.')]]},
-  beaten:{say:m=>mood(m.from)==='cold'?pickLine(m,[`You were lucky at ${m.where}. Luck runs out.`,`I have burned the map of ${m.where}. I have others.`]):pickLine(m,[`You won at ${m.where}. I do not enjoy writing that.`,`Your men fought well at ${m.where}. Mine are still walking home.`]),ok:m=>atWar(0,m.from),
+  beaten:{say:m=>mood(m.from)==='cold'?pickLine(m,[`You were lucky at ${m.where}. Luck runs out.`,`I have burned the map of ${m.where}. I have others.`,`Enjoy ${m.where}. I am already on the road again.`]):pickLine(m,[`You won at ${m.where}. I do not enjoy writing that.`,`Your men fought well at ${m.where}. Mine are still walking home.`,`At ${m.where} I lost a battle and my best hat. Keep the hat.`]),ok:m=>atWar(0,m.from),
     re:[['Honour their dead','+6 opinion',f=>kind(f,6,`${NF(f).ruler.n} did not expect that from you.`)],['Boast','−8 opinion, their enemies enjoy it',mock]]},
-  won:{say:m=>pickLine(m,[`Your soldiers ran well at ${m.where}. Very fast. We could not keep up.`,`${m.where} was a fine morning for us. Shall we do it again?`]),ok:m=>atWar(0,m.from),
+  won:{say:m=>pickLine(m,[`Your soldiers ran well at ${m.where}. Very fast. We could not keep up.`,`${m.where} was a fine morning for us. Shall we do it again?`,`We found your camp kettle at ${m.where}. The soup was still warm.`,`They already sing about ${m.where} here. You are in the second verse.`]),ok:m=>atWar(0,m.from),
     re:[['Salute the victor','+5 opinion',f=>kind(f,5,'A gracious answer. They read it aloud.')],['Swear revenge','+2 popularity at home, −3 opinion',f=>{cheer(2);addRel(0,f,-3,'insult');return'Your people cheer in the streets.'}]]},
-  cheer:{say:m=>pickLine(m,[`News of ${m.where} reached us. ${fname(m.x)} had it coming.`,`We opened a good bottle for ${m.where}. Do give ${fname(m.x)} our worst.`]),ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(0,m.x),
+  cheer:{say:m=>pickLine(m,[`News of ${m.where} reached us. ${fname(m.x)} had it coming.`,`We opened a good bottle for ${m.where}. Do give ${fname(m.x)} our worst.`,`The bells rang here for ${m.where}. Nobody told them to. Nobody stopped them.`]),ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(0,m.x),
     re:[['Drink with them','+5 opinion',f=>kind(f,5,'To your health!')],['Ask them to join the war','They may say no',(f,m)=>{if(atWar(f,m.x))return kind(f,3,`${fname(f)} is already fighting ${fname(m.x)}. They promise to hit harder.`);if(stance(f,0,'war:'+m.x)>-12&&declareWar(f,m.x,{joined:true})){R(0,f).pulled=m.x;return`${fname(f)} joins your war against ${fname(m.x)}!`}addRel(0,f,-2,'refused');return`${fname(f)} would rather watch.`}]]},
   took:{say:m=>pickLine(m,[`${placeName(m.p)} belonged to my grandfather. I want it back.`,`My cook comes from ${placeName(m.p)}. Dinner has been sad since you took it.`]),ok:m=>atWar(0,m.from)&&tradableLand(0,m.from).includes(m.p),
     re:[['Give it back for peace','You lose the land, the war ends',(f,m)=>{if(stance(f,0,'peace')+35<=0){addRel(0,f,4,'amends');return`${fname(f)} wants more than ${placeName(m.p)}. The war goes on.`}moveLand(m.p,f);makePeace(0,f);addRel(0,f,15,'amends');return`${fname(f)} takes ${placeName(m.p)} and signs the peace.`}],['It is mine now','They think twice, if you are stronger',standFirm]]},
   declared:{say:m=>leader()===0?'Europe cannot have one master. I have no quarrel with you, only with your size.':({militarist:'My army is ready, and yours is in the way. Nothing personal.',economist:'I have done the sums. You are worth more conquered than as a customer.',turtle:'I have waited behind my walls long enough. It is your turn to be nervous.',diplomat:'I tried letters. I tried patience. Now I am trying grenadiers.'})[S.fac[m.from].strat],ok:m=>atWar(0,m.from),
     re:[['We meet in the field','+3 popularity at home',()=>{cheer(3);return'Your people stand behind you.'}],['Buy a cease-fire · 40 gold','They may take it',(f,m)=>{const P=S.fac[0];if(P.gold<40)return null;if(lordOf(f)!=null||lordOf(0)!=null||stance(f,0,'truce')+22<=0)return`${NF(f).ruler.n} sends the gold back. It must be war.`;P.gold-=40;S.fac[f].gold+=40;makeTruce(0,f);return`${fname(f)} takes the gold. The guns stay silent for ${TRUCE_LEN} seasons.`}]]},
-  betrayed:{say:m=>pickLine(m,['Your seal is worth less than its wax.','I kept your treaty in a silver box. I now keep the box.']),ok:m=>atWar(0,m.from),
+  betrayed:{say:m=>pickLine(m,['Your seal is worth less than its wax.','I kept your treaty in a silver box. I now keep the box.','My children asked what a promise is. I showed them your letter, and then the fire.']),ok:m=>atWar(0,m.from),
     re:[['Explain yourself to Europe · 30 gold','+4 opinion at every other court',f=>{const P=S.fac[0];if(P.gold<30)return null;P.gold-=30;S.fac.forEach(F=>{if(F.id&&F.id!==f&&F.alive)addRel(0,F.id,4,'amends')});return'Some courts nod. Some pretend to.'}],['Say nothing','Nothing changes',()=>'Silence is an answer too.']]},
   mourn:{say:m=>m.by===0?(mood(m.from)==='warm'?pickLine(m,[`So ${fname(m.x)} is gone. I drink to you, and I have changed the locks.`,`${NF(m.x).ruler.n} danced at my wedding. Tell me I am not next.`]):pickLine(m,[`You have ended ${fname(m.x)}. We are all counting our soldiers tonight.`,`Europe had one more crown last season. I can guess who will miss the next.`])):pickLine(m,[`Today ${fname(m.x)}, tomorrow one of us. ${fname(m.by)} must be watched.`,`${NF(m.x).ruler.n} is dead, and ${fname(m.by)} is already measuring the curtains.`]),ok:m=>!atWar(0,m.from)&&(m.by===0||S.fac[m.by].alive&&m.by!==m.from),
     re:m=>m.by===0?[['You are safe with me','+10 opinion. You promise 8 seasons of peace',vow],['Let it be a lesson','They think twice, if you are stronger',standFirm]]
@@ -2474,7 +2562,7 @@ const WORDS={
     re:[['Protect them','They become your protectorate. The attacker is furious',(f,m)=>{const x=m.x;if(!makeVassal(f,0))return null;addRel(0,f,20,'helped');if(!sameRealm(x,0))addRel(0,x,-25,'refused');return`${fname(f)} kneels, and is saved. ${fname(x)} must stop, and will not forgive you.`}],['Turn them away','−10 opinion',f=>{addRel(0,f,-10,'refused');return'The door closes.'}]]},
   march:{say:m=>`I am fighting ${fname(m.x)} from one side. There is a second side, and it is yours. I pay ${m.n} gold.`,ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(m.from,m.x)&&R(0,m.x).st==='neutral'&&!R(0,m.x).trade&&!married(0,m.x)&&lordOf(0)==null&&S.fac[m.from].gold>=m.n,
     re:m=>[[`March · +${m.n} gold`,`War with ${esc(fname(m.x))}. +15 opinion`,(f,m)=>{if(!declareWar(0,m.x))return null;S.fac[f].gold-=m.n;S.fac[0].gold+=m.n;return kind(f,15,`The gold is here. You are at war with ${fname(m.x)}.`)}],['Not this time','−3 opinion',f=>kind(f,-3,'They will manage alone.')]]},
-  taunt:{say:m=>pickLine(m,['I can hear your drums from here. They sound thin.','My youngest officer asked who you are. I had to look it up.','Your flag would make a fine tablecloth.']),ok:()=>true,
+  taunt:{say:m=>pickLine(m,['I can hear your drums from here. They sound thin.','My youngest officer asked who you are. I had to look it up.','Your flag would make a fine tablecloth.','I asked my generals about your army. They asked me which one of the two soldiers I meant.','My parrot has learned your name. It laughs when it says it.','Your walls look very fine. I have drawn a small cross where they will open.']),ok:()=>true,
     re:[['Laugh it off','+4 opinion',f=>kind(f,4,'They did not expect you to have humour.')],['Warn them','They think twice, if you are stronger',standFirm]]},
   crowned:{say:m=>mood(m.from)==='warm'?'Europe is yours, and I am glad it is you. Do sleep well.':'So you have won. Enjoy it. Crowns are heavy, and we are patient.',ok:m=>!atWar(0,m.from),
     re:[['Be generous · 20 gold','+12 opinion',f=>fee(f,20,12,'They did not expect a gift.')],['Remind them who won','They think twice, if you are stronger',standFirm]]},
@@ -2513,7 +2601,7 @@ function crownsSpeak(){
   for(const q of Q){if(room<=0||sent&&LOUD[q.k]<5)break;const {k,f,...d}=q,r=R(0,f);
     if(!S.fac[f]?.alive||had.has(f)||LOUD[k]<7&&S.turn-(r.wrote??-99)<3)continue;
     const m={type:'word',from:f,k,t:S.turn,v:(Math.random()*60)|0,...d};if(!validEnvoy(m))continue;
-    S.inbox.push(m);had.add(f);r.wrote=S.turn;S.spoke[k]=S.turn;if(k==='hello')r.greeted=true;room--;sent++;
+    S.inbox.push(freshLine(m));had.add(f);r.wrote=S.turn;S.spoke[k]=S.turn;if(k==='hello')r.greeted=true;room--;sent++;
     log(`<b>${NF(f).ruler.n}</b> writes: “${WORDS[k].say(m)}”`,true)}
 }
 function wordHtml(m){return `<div class="msg word">${courtHtml(m.from,48,'')}<blockquote>“${WORDS[m.k].say(m)}”</blockquote><div class="answers">${wordReplies(m).map((r,c)=>`<button class="btn" data-act="word" data-from="${m.from}" data-k="${m.k}" data-c="${c}"><b>${r[0]}</b><small>${r[1]}</small></button>`).join('')}</div></div>`}
@@ -2549,11 +2637,14 @@ function cityThreat(c){
 }
 // Goodwill a crown deserves. Presents lift it for a while; trade, common enemies and good conduct keep it.
 function cityTarget(c,f){
-  const th=c.threat;return clamp((c.aff[f]||0)+(c.trade[f]?c.mind==='trader'?35:25:0)+(th!=null&&th!==f&&atWar(f,th)?15:0)-(leader()===f?10:0)-c.grudge[f],0,60);
+  const th=c.threat;return clamp((c.aff[f]||0)+(bishopIn(c,f)?20:0)+(c.wed===f?20:0)+(c.trade[f]?c.mind==='trader'?35:25:0)+(th!=null&&th!==f&&atWar(f,th)?15:0)-(leader()===f?10:0)-c.grudge[f],0,60);
 }
 function cityMood(c){
   if(!cityFree(c))return `Occupied by ${fname(T(c.p).o)}.`;const wars=S.fac.filter(F=>F.alive&&c.war[F.id]&&c.patron==null).map(F=>fname(F.id)),mates=leagueOf(c).filter(o=>o!==c).map(o=>o.name),s=[];
   if(c.patron!=null)s.push(`Protected by ${c.patron===0?'you':fname(c.patron)}.`);
+  if(c.patron!=null&&c.unrest){const n=Math.max(1,c.unrest.at-S.turn);s.push(`It is restless and may ${c.unrest.to==null?'stand alone':c.unrest.to===0?'join you':`join ${fname(c.unrest.to)}`} in ${n} season${n===1?'':'s'}.`)}
+  if(c.wed!=null&&S.fac[c.wed]?.alive)s.push(`Joined by marriage to ${c.wed===0?'you':fname(c.wed)}.`);
+  for(const F of S.fac)if(F.alive&&bishopIn(c,F.id))s.push(`${F.id===0?'Your bishop':`A bishop of ${fname(F.id)}`} preaches here.`);
   if(wars.length)s.push(`At war with ${wars.join(', ')}.`);else if(c.threat!=null&&S.fac[c.threat].alive)s.push(c.threat===0?'It fears you.':`It fears ${fname(c.threat)}.`);
   if(c.league&&mates.length)s.push(`In the City League with ${mates.join(', ')}: attack one and you fight them all.`);
   if(c.pledge?.f===0&&S.turn<c.pledge.until)s.push(`It paid you to keep fighting ${fname(c.pledge.x)} for ${c.pledge.until-S.turn} more season${c.pledge.until-S.turn===1?'':'s'}.`);
@@ -2587,6 +2678,8 @@ function cityReport(c,x){let n=0;for(const a of S.armies)if(a.f===x){(S.intel||(
 const CITY_ASKS={
   trade:{n:'Open a trade road',d:()=>'2 to 6 gold each season while the road is safe.',need:()=>20},
   protect:{n:'Take it under protection',d:()=>'It pays you 3 gold a season. Attacking it means war with you.',need:f=>protectNeed(f)},
+  bishop:{n:'Send a bishop',d:()=>'Goodwill grows by itself for 12 seasons, and the city leans to you.',need:()=>5,gold:35},
+  wed:{n:'Royal marriage',d:()=>'A lasting bond with its first family. Needs no crown prince.',need:()=>30,gold:60},
   guards:{n:'Hire its guards',d:()=>'2 battalions of infantry march to your capital now. No people needed.',need:()=>30,gold:40},
   news:{n:'Ask for news',x:true,d:x=>`Its merchants report every army of ${fname(x)}.`,need:()=>25,gold:10},
   embargo:{n:'Ask it to stop trading',x:true,d:x=>`It closes its road to ${fname(x)} for 8 seasons. Costs 15 goodwill.`,need:()=>45},
@@ -2603,8 +2696,10 @@ function cityAnswer(f,c,key,x){
   if(key==='trade'&&c.ban[f]>S.turn)return no('It has closed its gates to your traders for now.');
   if(key==='trade'&&!landRoute(capitalOf(f),c.p))return no('There is no land road.');
   if(key==='guards'&&c.g.inf<4)return no('It needs every guard itself.');
+  if(key==='bishop'&&bishopIn(c,f))return no(`Your bishop stays ${c.bishop[f]-S.turn} more seasons.`);
+  if(key==='wed'&&c.wed!=null&&S.fac[c.wed]?.alive)return no(c.wed===f?'Your families are already joined.':`Its first family is joined to ${fname(c.wed)}.`);
   if(key==='gold'&&c.gold<20)return no('Its treasury is almost empty.');
-  if(['guards','news','embargo','gold'].includes(key)&&c.asked?.[f]===S.turn)return no('One favour each season.');
+  if(['guards','news','embargo','gold','bishop','wed'].includes(key)&&c.asked?.[f]===S.turn)return no('One favour each season.');
   if(A.gold&&S.fac[f].gold<A.gold)return no(`Costs ${A.gold} gold.`);
   return{ok:true,why:A.gold?`${A.gold} gold`:'It agrees.'};
 }
@@ -2613,12 +2708,34 @@ function cityFavour(f,c,key,x){
   if(key==='trade')return cityTrade(f,c);if(key==='protect')return cityProtect(f,c);
   if(key==='guards'&&!sendTroops(f,{inf:2}))return false;
   if(A.gold){F.gold-=A.gold;c.gold+=A.gold}(c.asked||(c.asked={}))[f]=S.turn;
+  if(key==='bishop'){(c.bishop||(c.bishop={}))[f]=S.turn+12;c.rel[f]=Math.min(100,c.rel[f]+6);log(`${cap1(fname(f))} sends a bishop to ${c.name}.`,f===0||c.patron===0)}
+  if(key==='wed'){c.wed=f;c.rel[f]=Math.min(100,c.rel[f]+15);log(`A royal marriage joins ${fname(f)} and the first family of ${c.name}.`,f===0||c.patron===0)}
   if(key==='guards'){c.g.inf-=2;log(`${c.name} lends ${fname(f)} two battalions of its guard.`,false)}
   if(key==='news'){c.rel[f]-=3;const n=cityReport(c,x);if(f===0)log(`Merchants of ${c.name} report on ${n} arm${n===1?'y':'ies'} of ${fname(x)}. Tap them on the map to read the report.`)}
   if(key==='embargo'){c.rel[f]-=15;c.trade[x]=false;c.ban[x]=S.turn+8;addRel(x,f,-10);log(`${c.name} closes its trade road to ${fname(x)} at the request of ${fname(f)}.`,x===0)}
   if(key==='gold'){const n=Math.min(40,Math.floor(c.gold/2));c.rel[f]-=25;c.gold-=n;F.gold+=n;log(`${c.name} lends its friend ${fname(f)} ${n} gold.`)}
   return true;
 }
+
+/* A protected city can change sides: when its protector is weak, or when another crown has won it over with presents, a marriage or a bishop. */
+const bishopIn=(c,f)=>(c.bishop?.[f]||0)>S.turn;
+// Weak: clearly behind the other realms in arms, or with an enemy at the gates of its capital.
+function weakCrown(f){const o=S.fac.filter(F=>F.alive&&F.id!==f&&!sameRealm(F.id,f)).map(F=>realmPower(F.id));if(!o.length)return false;return realmPower(f)<.55*o.reduce((a,b)=>a+b,0)/o.length||threat(f)}
+// How strongly a city leans to crown f and away from its protector.
+function cityPull(c,f){const p=c.patron,M_=mindOf(c);return c.rel[f]-c.rel[p]+(c.wed===f?18:0)-(c.wed===p?18:0)+(bishopIn(c,f)?10:0)-(bishopIn(c,p)?10:0)+(weakCrown(p)?14:0)+(M_.sway?12:0)-(c.mind==='loyal'?14:c.mind==='proud'?6:0)}
+const LEAVE_AT=6,RESTLESS=3;
+function citySuitor(c){const p=c.patron;return S.fac.filter(F=>F.alive&&F.id!==p&&!sameRealm(F.id,p)&&!weakCrown(F.id)&&(c.rel[F.id]>=25)&&(c.grudge[F.id]||0)<20).map(F=>({f:F.id,pull:cityPull(c,F.id)})).sort((a,b)=>b.pull-a.pull)[0]||null}
+function whyRestless(c,to){const p=c.patron,w=[];if(weakCrown(p))w.push(p===0?'you look weak':`${fname(p)} looks weak`);if(to!=null){if(c.wed===to)w.push('a royal marriage');if(bishopIn(c,to))w.push('a bishop in its cathedral');if(!w.length||c.rel[to]>c.rel[p])w.push('rich presents')}return w.join(', ')}
+function cityRestless(c){
+  if(weakCrown(c.patron))c.rel[c.patron]=Math.max(0,c.rel[c.patron]-3); // who cannot protect is not loved for long
+  const p=c.patron,top=citySuitor(c),go=top&&top.pull>=LEAVE_AT?top.f:null,alone=go==null&&weakCrown(p)&&c.rel[p]<32&&c.mind!=='loyal';
+  if(go==null&&!alone){if(c.unrest){c.unrest=null;log(`${c.name} calms down and stays with ${fname(p)}.`,p===0)}return}
+  // It warns first: its protector has some seasons to win it back.
+  if(!c.unrest){if(S.turn-(c.patronSince??-9)<4)return;c.unrest={to:go,at:S.turn+RESTLESS};const why=whyRestless(c,go);
+    if(p===0)cityMail('crebel',c,{x:go,why});log(`${c.name} grows restless under ${fname(p)}${go!=null?` and listens to ${fname(go)}`:''}.`,p===0||go===0);return}
+  c.unrest.to=go;if(S.turn<c.unrest.at)return;
+  c.unrest=null;log(`${c.name} rebels against ${fname(p)}${go!=null?` and joins ${fname(go)}`:' and stands alone again'}.`,true);c.rel[p]=Math.max(0,Math.min(c.rel[p],20));
+  if(go==null){c.patron=null;return}addRel(p,go,-12);if(c.war[go])c.war[go]=false;cityPatron(c,go)}
 
 /* A city's own turn, once each season. */
 function cityMail(type,c,extra){if(S.inbox.some(m=>m.from===100+S.cities.indexOf(c)))return;S.inbox.push({type,city:S.cities.indexOf(c),from:100+S.cities.indexOf(c),...extra})}
@@ -2639,9 +2756,8 @@ function cityTurn(c){
     const p=c.patron;if(!S.fac[p].alive){c.patron=null}
     else if(c.rel[p]<15){log(`${c.name} feels neglected and leaves the protection of ${fname(p)}.`,p===0);c.patron=null}
     else if(c.mind==='proud'&&!th&&S.turn-(c.patronSince??S.turn)>=10&&cityReady(c,'sway',10)){log(`${c.name} feels safe again and thanks ${fname(p)}. It stands alone once more.`,p===0);c.patron=null}
-    else if(M_.sway){const o=S.fac.filter(F=>F.alive&&F.id!==p&&!atWar(F.id,p)&&c.rel[F.id]>=40&&c.rel[F.id]>c.rel[p]+15).sort((a,b)=>c.rel[b.id]-c.rel[a.id])[0];
-      if(o&&cityReady(c,'sway',10)){log(`${c.name} leaves the protection of ${fname(p)} for a better friend.`,p===0);addRel(p,o.id,-10);if(o.id===0){c.patron=null;cityMail('cprotect',c,{x:null})}else cityPatron(c,o.id)}}
-  }
+    else cityRestless(c)}
+  if(c.patron==null)c.unrest=null;
   if(c.patron==null&&th){
     // Ask the strongest friend for protection, or close ranks with other cities
     const need=M_.ask,friends=S.fac.filter(F=>F.alive&&F.id!==th.f&&!c.war[F.id]&&!sameRealm(F.id,th.f)&&lordOf(F.id)==null&&c.rel[F.id]>=need).map(F=>[c.rel[F.id]+Math.min(40,25*realmPower(F.id)/(realmPower(th.f)||1))+(hop(capitalOf(F.id),c.p)<=4?10:0),F.id]).sort((a,b)=>b[0]-a[0]);
@@ -2670,15 +2786,19 @@ function cityTurn(c){
 function citiesTurn(){S.cities.forEach(cityTurn)}
 
 /* Letters from cities */
+const REBEL_GOLD=40;
 function cityLetter(m){const c=S.cities[m.city],n=c.name;
   if(m.type==='cprotect')return m.x!=null?`${n} fears ${fname(m.x)} and asks for your protection. It would pay you 3 gold a season. Attacking it would mean war with you.`:`${n} has left its old protector and wants yours. It would pay you 3 gold a season.`;
+  if(m.type==='crebel'){const left=Math.max(1,(c.unrest?.at??S.turn)-S.turn);return `${n} grows restless${m.why?`: ${m.why}`:''}. In ${left} season${left===1?'':'s'} it may ${m.x==null?'stand alone again':`join ${fname(m.x)}`}. ${REBEL_GOLD} gold now would win back much of its heart. Presents, a marriage or a bishop help too.`}
   if(m.type==='ctrade')return `${n} offers to open a trade road with you. It pays 2 to 6 gold each season while the road is safe.`;
   if(m.type==='cpeace')return `${n} asks you to end the war${m.gold?` and offers ${m.gold} gold`:''}.${leagueOf(c).filter(o=>o.war[0]).length>1?' Peace would cover its whole league.':''}`;
   return `${n} offers you ${m.gold} gold to keep fighting ${fname(m.x)} for 6 more seasons. If you make peace before that, it will feel cheated.`}
 function validLetter(m){const c=S.cities[m.city];if(!c||!cityFree(c))return false;if(m.gold)m.gold=Math.min(m.gold,Math.floor(c.gold));
+  if(m.type==='crebel')return c.patron===0&&!!c.unrest;
   if(m.type==='cprotect')return c.patron==null&&!c.war[0]&&(m.x==null||S.fac[m.x].alive);if(m.type==='ctrade')return canCityTrade(0,c);if(m.type==='cpeace')return !!c.war[0]&&c.patron==null;
   return m.type==='cfund'&&m.gold>0&&!c.war[0]&&atWar(0,m.x)}
 function answerLetter(m,yes){const c=S.cities[m.city];
+  if(m.type==='crebel'){if(yes&&S.fac[0].gold<REBEL_GOLD)log(`You do not have ${REBEL_GOLD} gold to send to ${c.name}.`,true);else if(yes){S.fac[0].gold-=REBEL_GOLD;c.gold+=20;c.rel[0]=Math.min(100,c.rel[0]+25);if(citySuitor(c)?.pull>=LEAVE_AT)log(`${c.name} takes your gold, but it is not won back yet.`,true);else{c.unrest=null;log(`${c.name} stays with you.`,true)}}return}
   if(!yes){if(m.type!=='cpeace')c.rel[0]=Math.max(0,c.rel[0]-(m.type==='cprotect'?8:2));return}
   if(m.type==='cprotect')cityPatron(c,0);else if(m.type==='ctrade')cityTrade(0,c);else if(m.type==='cpeace')cityEndWar(c,0,m.gold||0);
   else{c.gold-=m.gold;S.fac[0].gold+=m.gold;c.rel[0]=Math.min(100,c.rel[0]+8);c.pledge={f:0,x:m.x,until:S.turn+6};log(`${c.name} pays you ${m.gold} gold to keep fighting ${fname(m.x)}.`,true)}}
@@ -2689,6 +2809,10 @@ function aiCities(f){
   const F=S.fac[f],g=F.genome;if(S.turn%2!==f%2)return;const kind=F.strat==='economist'||F.strat==='diplomat',cap=capitalOf(f);
   const near=c=>S.prov.some((t,i)=>t.o===f&&hop(i,c.p)<=3),free=S.cities.filter(cityAlone),calm=free.filter(c=>!c.war[f]);
   for(const c of S.cities)if(c.patron===f&&cityFree(c)&&c.rel[f]<28&&F.gold>40){if(!cityFavour(f,c,'trade'))improveRelations(f,c,true)}
+  // Hold on to its own restless cities, and tempt those of others: a weak protector invites it.
+  for(const c of S.cities)if(c.patron===f&&cityFree(c)&&c.unrest&&F.gold>45){cityGift(f,c);if(!cityFavour(f,c,'wed'))cityFavour(f,c,'bishop')}
+  const prize=S.cities.filter(c=>c.patron!=null&&c.patron!==f&&!sameRealm(c.patron,f)&&cityFree(c)&&cityPeaceful(f,c)&&!allied(f,c.patron)&&near(c)&&(weakCrown(c.patron)||mindOf(c).sway||kind||c.rel[f]>=c.rel[c.patron]-20)).sort((a,b)=>cityPull(b,f)-cityPull(a,f))[0];
+  if(prize&&F.gold>(kind?95:140)&&!weakCrown(f)&&Math.random()<.7){cityGift(f,prize);if(!cityFavour(f,prize,'wed'))cityFavour(f,prize,'bishop')}
   // Court the most useful city: near, already friendly, guarded by a league or worth protecting
   const want=calm.map(c=>[c.rel[f]+(near(c)?15:0)+(c.trade[f]?-10:0)+(c.league?8:0)-c.grudge[f],c]).sort((a,b)=>b[0]-a[0])[0]?.[1];
   if(want&&F.gold>(kind?70:160)&&(kind||g.trade>1.1||want.league)){if(F.gold>110)cityGift(f,want);else improveRelations(f,want,true);cityFavour(f,want,'trade');if(kind&&near(want)&&S.cities.filter(c=>c.patron===f).length<2)cityFavour(f,want,'protect')}
@@ -2725,7 +2849,7 @@ function cityTalkHtml(){
   const line=k=>{const A=CITY_ASKS[k],v=cityAnswer(0,c,k,x);return `<button class="opt ask" data-act="cask" data-k="${k}" ${v.ok?'':'disabled'}><b>${A.n}</b><span>${A.d(x,c)}</span><em class="${v.ok?'yes':''}">${v.ok&&A.gold?`Costs ${v.why}`:v.why}</em></button>`};
   return `<h2>${c.name}</h2><p><b>${mindOf(c).n}.</b> ${mindOf(c).d}</p><p>${esc(cityMood(c))}</p>${cityMeter(c)}<div class="fine">Guard: ${guardText(c)} · treasury about ${Math.round(c.gold/10)*10} gold</div>
   <div class="row">${cityButtons(c,i).replace(/<button class="btn sm brass" data-act="ctalk".*?<\/button>/,'')}</div>
-  <div class="lbl">Treaties</div>${line('trade')}${line('protect')}<div class="lbl">Favours · one each season</div>${line('guards')}${line('gold')}
+  <div class="lbl">Treaties</div>${line('trade')}${line('protect')}${line('wed')}${line('bishop')}<div class="lbl">Favours · one each season</div>${line('guards')}${line('gold')}
   <div class="lbl">About a rival</div><div class="row">${rivals.map(F=>`<button class="btn sm ${F.id===x?'brass':''}" data-act="cabout" data-f="${F.id}">${esc(F.name)}</button>`).join('')}</div>${line('news')}${line('embargo')}<button class="btn" data-act="close">Leave the city</button>`;
 }
 
@@ -2735,23 +2859,25 @@ function threat(f){
   const g=armyAt(cap),gp=(g&&g.f===f?armyStr(g):0)+strength(garrisonOf({b:'capital'}),GENERIC)*1.4;
   return S.armies.some(a=>atWar(f,a.f)&&hop(a.p,cap)<=2&&armyStr(a)>gp*.7);
 }
-function enemyMix(f){
-  let u=zeroU();const hasPlayer=atWar(f,0)||bordering(f,0);
-  S.armies.forEach(a=>{if(a.f!==f&&(atWar(f,a.f)||a.f===0))u=addU(u,a.u)});
-  if(hasPlayer){const pm=playerMix();for(const t of UT)u[t]+=pm[t]*6}
-  const n=cnt(u)||1,o={};for(const t of UT)o[t]=u[t]/n;return o;
-}
+// A crown builds the army its own temper asks for. It does not look at what anybody else has.
 function desiredMix(f){
-  const em=enemyMix(f),base=STRATS[S.fac[f].strat].mix,counter={mil:0,inf:em.cav+em.hus,cav:em.art+em.how,hus:0,art:em.inf+em.mil,how:0};
-  const walls=anyWar(f);
-  const out={};for(const t of UT)out[t]=.5*base[t]+.5*counter[t];if(walls){out.how+=.12;out.art+=.08}if(S.fac[f].gold<60)out.mil+=.15;return out;
+  const out={...STRATS[S.fac[f].strat].mix};if(anyWar(f)){out.how+=.04;out.art+=.03}if(S.fac[f].gold<60)out.mil+=.15;return out;
+}
+// Guns are a small part of any army: two to begin with, and one more for every nine troops.
+const gunsOf=u=>u.art+u.how,gunLimit=n=>2+Math.min(Math.floor(n/9),10+Math.floor(n/40));
+// Crowns from before this rule may own far too many guns. Each season some of those gunners take up muskets instead.
+function aiRetrain(f){
+  const u=unitsOf(f),over=gunsOf(u)-Math.ceil(gunLimit(cnt(u))*1.15);if(over<=0)return 0;
+  let left=Math.min(over,Math.max(1,Math.ceil(over*.18))),done=0;
+  for(const a of S.armies.filter(a=>a.f===f).sort((x,y)=>gunsOf(y.u)/cnt(y.u)-gunsOf(x.u)/cnt(x.u)))for(const t of['art','how'])while(left&&a.u[t]&&gunsOf(a.u)>1){a.u[t]--;a.u.inf++;left--;done++}
+  return done;
 }
 function aiSite(f,b){
   const cap=capitalOf(f);if(cap<0)return null;
   const rivals=S.fac.filter(F=>F.alive&&F.id!==f).map(F=>capitalOf(F.id)).filter(c=>c>=0);
   const c=S.prov.map((t,i)=>i).filter(i=>T(i).o===f&&!projectAt(i)&&canBuild(i,b));
   if(!c.length)return null;
-  if(b==='fort'||b==='palisade'){const near=c.filter(i=>i!==cap&&hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
+  if(isWall(b)){const near=c.filter(i=>i!==cap&&hop(i,cap)<=1);if(!near.length)return null;const d=i=>Math.min(...rivals.map(r=>hop(i,r)));near.sort((a,b)=>d(a)-d(b));return near[0]}
   if(b==='farm'){const rv=c.filter(i=>T(i).r);if(rv.length)return rv[0]}
   const crowd=Object.fromEntries(c.map(i=>[i,civilOf(T(i)).length*1.6]));c.sort((a,b)=>(G.size[b]-G.size[a])*.7+hop(a,cap)-hop(b,cap)+crowd[a]-crowd[b]);return c[0];
 }
@@ -2769,7 +2895,7 @@ function aiBuild(f){
   if(F.popl<45)want.push('church');
   if(!has('barracks')&&(S.turn>=3||st==='militarist'))want.push('barracks');
   const forts=(st==='turtle'?3:1)+(fearPlayer?1:0)+(g.fort>1.25?1:0)-(g.fort<.75?1:0);
-  if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3||rich)&&count('fort')+count('palisade')<forts)want.push('fort');
+  if((st==='turtle'||threat(f)||fearPlayer||g.fort>1.3||rich)&&count('fort')+count('palisade')+count('trench')<forts)want.push(F.gold>=BLD.fort.cost+15?'fort':F.gold>=BLD.palisade.cost+15?'palisade':'trench');
   if(!has('foundry')&&(S.turn>=10||(S.turn>=6&&st!=='diplomat')))want.push('foundry');
   let built=0;const maxB=F.gold>500?6:rich?4:F.gold>150?3:2;
   for(const b of want){if(built>=maxB)break;const s=aiSite(f,b);if(s!=null&&build(f,s,b))built++}
@@ -2778,7 +2904,7 @@ function aiBuild(f){
 }
 function aiTax(f){const F=S.fac[f];if(F.popl>72&&F.tax<3)F.tax++;else if(F.popl<45&&F.tax>0)F.tax--;else if(F.strat==='economist'&&F.popl>60&&F.tax<2)F.tax++}
 function aiRecruit(f){
-  const F=S.fac[f],st=STRATS[F.strat],hot=anyWar(f)||threat(f),g=F.genome;
+  const F=S.fac[f],st=STRATS[F.strat],hot=anyWar(f)||threat(f),g=F.genome;aiRetrain(f);
   if(S.merc&&hot&&F.gold>110&&income(f).gold>4)hireHussars(f,Math.floor((F.gold-60)/S.merc.price));
   if(F.gold>140){const a=S.armies.filter(a=>a.f===f&&!a.gen&&cnt(a.u)>=6&&T(a.p).o===f).sort((x,y)=>cnt(y.u)-cnt(x.u))[0];if(a)appointGeneral(f,a)}
   let reserve=F.gold-Math.floor(F.gold*Math.min(1,(hot?Math.max(st.spend,.8):st.spend*.6)*Dz().spend*g.spend));
@@ -2788,7 +2914,7 @@ function aiRecruit(f){
   for(let i=0;i<(F.gold>180?14:9);i++){
     if(F.pop<=(hot?0:1)||net<-3-Math.max(0,F.gold-150)/25)break;
     const tot=cnt(have)+1;let best=null,bd=-9;
-    for(const t of UT){if(!sitesFor(f,t).length||F.gold<unitCost(f,t)||F.popl<(UNIT[t].popularity||0)||F.gold-unitCost(f,t)<reserve)continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
+    for(const t of UT){if(!sitesFor(f,t).length||F.gold<unitCost(f,t)||F.popl<(UNIT[t].popularity||0)||F.gold-unitCost(f,t)<reserve||(t==='art'||t==='how')&&gunsOf(have)>=gunLimit(tot))continue;const d=want[t]-have[t]/tot;if(d>bd){bd=d;best=t}}
     if(!best)break;
     const cap=capitalOf(f),sites=sitesFor(f,best);
     sites.sort((a,b)=>(T(a).b==='capital'?0:1)-(T(b).b==='capital'?0:1)||hop(a,cap)-hop(b,cap));
@@ -2805,7 +2931,7 @@ function firstStep(g,goal){let c=goal;while(g.prev[c]!==g.src){c=g.prev[c];if(c<
 // What an attacking force needs, compared with its paper strength. Intact walls stop everyone without guns.
 function assaultOdds(f,a,i,defU){
   const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,foe=armyAt(i),as=(1+.06*lvlOf(a.gen))*armyForm(a)/(foe&&foe.f!==f?armyForm(foe):1);let need=1.15;
-  if(wall&&garrisonOf(t)){if(guns<(wall==='palisade'?1:2))return 0;need=t.o!==0&&armyAt(i)?.f!==0?1.1:wall==='palisade'?1.3:guns>=5?1.4:1.75}
+  if(wall&&garrisonOf(t)){if(guns<(wall==='palisade'?1:2))return 0;need=t.o!==0&&armyAt(i)?.f!==0?1.1:wall==='palisade'?1.3:guns>=5?1.4:1.75}else if(trenchIn(t)&&foe)need*=1.12;
   return strength(a.u,defU)*as/(strength(defU,a.u)*defMult(i,a.u)*need||1);
 }
 function aiTarget(f,a,near=99){
@@ -2846,7 +2972,7 @@ async function aiMilitary(f){
       if(s==null||!(await moveArmy(a,s)))break;checkOver()}}
 }
 // A worn army of a rival rests until it is fit again, unless its capital is in danger. In the snow it is more careful.
-function stayToHeal(f,a){const h=health(a);if(threat(f)){a.rests=false;return false}if(h<(isWinter()?55:45))a.rests=true;else if(h>=75)a.rests=false;return !!a.rests}
+function stayToHeal(f,a){const h=health(a);if(threat(f)){a.rests=false;return false}if(h<(isWinter()?55:45))a.rests=true;else if(h>=75)a.rests=false;if(a.rests&&!a.marched)a.camp=S.turn;return !!a.rests}
 // One step back to own land, if it stands outside it.
 function wayHome(f,a){if(T(a.p).o===f)return null;return nbrs(a.p).find(q=>T(q).o===f&&canStep(f,q)&&!needsFight(f,q)&&!armyAt(q))??null}
 function aiJoin(f,a){
@@ -2917,13 +3043,15 @@ function resetMoves(){S.armies.forEach(a=>{a.mv=movementAllowance(a);a.marched=0
 // Silence refuses a demand or an ally's call; other offers simply lapse.
 // A personal letter is no demand: it waits.
 const demands=()=>S.inbox.filter(m=>m.type!=='word');
+// One way to count letters everywhere: all of them, and how many want an answer before the season ends.
+function letterText(){const all=S.inbox.length,n=demands().length;return n?all===1?'1 letter needs an answer':n===all?`${n} letters need an answer`:`${n} of ${all} letters need${n===1?'s':''} an answer`:`${all} letter${all===1?'':'s'} to read`}
 function leaveLetters(){let m;while(m=demands()[0]){const i=S.inbox.indexOf(m);if(['tribute','join','ultimatum','defied'].includes(m.type))answer(i,false);else S.inbox.splice(i,1)}}
 async function endTurn(from=1){
   if(UI.busy)return;
   S.inbox=S.inbox.filter(validEnvoy);
   if(S.over)return;
   // Letters never block the season: a second tap leaves them unanswered.
-  if(from===1&&demands().length){const n=demands().length;if(!UI.headless&&UI.confirm!=='end'){UI.confirm='end';toast(`${n} letter${n===1?'':'s'} unanswered. Tap End season again to refuse.`);return}leaveLetters()}
+  if(from===1&&demands().length){if(!UI.headless&&UI.confirm!=='end'){UI.confirm='end';toast(`${letterText()}. Tap End season again to refuse.`);return}leaveLetters()}
   UI.busy=true;if(!UI.headless){$('endbtn').disabled=true;$('hint').textContent='Your rivals are moving…'}
   try{
     S.sel=null;if(from===1)S.report=[];S.lastBattle=null;UI.confirm=null;
@@ -3118,12 +3246,20 @@ function throat(d,voices,f0,vowels,rough){
 const SPEECH={a:[800,1250,2550,1,.03],A:[660,1020,2450,1,.03],E:[610,1800,2550,1,.03],e:[430,2050,2700,1,.03],i:[310,2250,3000,.9,.03],o:[450,820,2450,1,.03],O:[620,980,2450,1,.03],u:[340,820,2300,.9,.03],'@':[540,1380,2450,.95,.03],V:[700,1550,2450,1,.03],
   j:[290,2200,2950,.7,.03],w:[330,720,2250,.7,.03],l:[370,1250,2650,.62,.02],r:[480,1350,2150,.8,.04],R:[520,1150,2250,.5,.35],m:[270,1050,2250,.42,0],n:[280,1600,2550,.42,0],N:[280,2050,2800,.42,0],
   v:[330,1150,2350,.5,.02,3000,1,.07],Z:[320,1750,2400,.45,.02,2700,2,.42],s:[320,1700,2600,0,0,5600,2.2,.95],S:[320,1800,2500,0,0,3100,2.2,.95],f:[340,1150,2300,0,.05,4600,.8,.3],h:[650,1400,2500,.05,.9],
-  t:[320,1750,2650,0,0],k:[320,1700,2300,0,0],b:[260,900,2200,.12,0],_:[500,1400,2500,0,0]},AIR={t:[4300,1],k:[1900,1.1],b:[900,.5]};
+  d:[290,1700,2600,.14,0],g:[270,1800,2350,.14,0],p:[280,950,2250,0,0],t:[320,1750,2650,0,0],k:[320,1700,2300,0,0],b:[260,900,2200,.12,0],_:[500,1400,2500,0,0]},AIR={d:[3600,.8],g:[1700,.9],p:[850,.8],t:[4300,1],k:[1900,1.1],b:[900,.5]};
 // The answer, sound by sound with its length in hundredths of a second, and the rise and fall of the shout.
 const ANSWERS={Prussia:['j7 a11 v5 o36 l12',.24],Britain:['j6 E14 s7 _4 s7 @34 _2',.55],France:['w5 i12 _3 m6 O9 Z7 e9 n5 e9 R7 a30 l10',.66],Austria:['t4 s7 u10 b5 @6 f9 e34 l12',.45],Russia:['t4 a12 k7 t4 O25 S8 n6 @17',.32],Sweden:['j7 A22 _5 h7 V24 r12',.62],Spain:['s9 i16 _3 s8 e10 N8 o30 r10',.6],Poland:['t4 a12 k5 _2 j6 E25 s10 t7',.34]};
-const answerLength=k=>ANSWERS[k][0].split(' ').reduce((s,x)=>s+x.slice(1)/100,.22);
+// What a general calls, as written and as spoken. The orders of the day in eight languages.
+const SHOUTS=(()=>{const german={forward:['Vorwärts!','f7 o16 r6 v5 E26 r5 t4 s8',.45],charge:['Attacke!','a10 t5 A28 k6 @14',.4],fire:['Feuer!','f8 O18 i10 @20 r4',.35],hold:['Halt!','h6 a28 l8 t5',.4]};return{Prussia:german,Austria:german,
+  Britain:{forward:['Forward!','f8 O24 w6 @20 d4',.3],charge:['Charge!','t3 S8 A34 d3 Z8',.4],fire:['Fire!','f8 a20 i10 @18',.35],hold:['Hold!','h6 o30 l8 d4',.4]},
+  France:{forward:['En avant !','A16 n4 a10 v6 A30',.75],charge:['Chargez !','S9 a16 r5 Z7 e30',.75],fire:['Feu !','f9 @38',.45],hold:['Halte !','a28 l8 t5 @10',.35]},
+  Russia:{forward:['Вперёд!','v5 p4 e8 r6 j5 O30 t4',.7],charge:['В атаку!','v5 a9 t5 A26 k5 u18',.45],fire:['Огонь!','a10 g5 O32 n8',.55],hold:['Стой!','s9 t4 O26 i12',.5]},
+  Sweden:{forward:['Framåt!','f7 r6 a12 m7 o32 t4',.65],charge:['Anfall!','A22 n6 f8 a26 l8',.3],fire:['Eld!','e28 l8 d4',.4],hold:['Halt!','h6 a28 l8 t5',.4]},
+  Spain:{forward:['¡Adelante!','a10 d4 e9 l6 A26 n7 t4 e14',.55],charge:['¡A la carga!','a8 l5 a8 k5 A26 r5 g4 a14',.55],fire:['¡Fuego!','f8 w5 e26 g5 o16',.4],hold:['¡Alto!','A26 l7 t5 o18',.3]},
+  Poland:{forward:['Naprzód!','n6 a12 p4 S8 u32 t4',.65],charge:['Do ataku!','d4 o10 a8 t5 A26 k5 u16',.55],fire:['Ognia!','O24 g4 n6 j5 a22',.3],hold:['Stój!','s9 t4 u26 i10',.5]}}})();
+const answerLength=k=>(Array.isArray(k)?k:ANSWERS[k])[0].split(' ').reduce((s,x)=>s+x.slice(1)/100,.22);
 function answerVoice(d,nation,men){
-  const [line,peak]=ANSWERS[nation],pace=.95+Math.random()*.1;let at=.02;const parts=line.split(' ').map(x=>{const p={k:x[0],at,to:at+=x.slice(1)/100*pace};return p}),end=at,mouths=Math.min(3,men);
+  const [line,peak]=Array.isArray(nation)?nation:ANSWERS[nation],pace=.95+Math.random()*.1;let at=.02;const parts=line.split(' ').map(x=>{const p={k:x[0],at,to:at+=x.slice(1)/100*pace};return p}),end=at,mouths=Math.min(3,men);
   for(let q=0;q<mouths;q++){const size=(mouths===1?1:[.95,1.03,1.1][q])*(.98+Math.random()*.04),late=q?.012+Math.random()*.04:0,men1=Math.ceil((men-q)/mouths),
       throats=Array.from({length:men1},()=>({f:128+Math.random()*52,ph:Math.random(),w:Math.random()*6,j:0,on:Math.random()*.025})),F=[500,1400,2500,3500,4400],to=F.slice(),B=[95,120,170,260,330],co=F.map(()=>[0,0,0]),y1=F.map(()=>0),y2=F.map(()=>0);
     let i0=0,V=0,H=0,N=0,vo=0,br=0,ns=0,air=null,hiss=null,edge=null,p=null,burst=0,puff=null,low=0;
@@ -3378,8 +3514,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // The army on the field learns its answer when the battle opens: a few men for one unit, a whole company for all of them.
   tongue(v){const n=v?.o&&typeof NF==='function'?NF(v.ps?v.o.df:v.o.af).name:'';return ANSWERS[n]?n:''},
-  learn(nation){const c=this.ctx;if(!c||!ANSWERS[nation]||this.bank['few'+nation]||typeof setTimeout!=='function')return;const jobs=[3,3,3,9,9].map(n=>[(n>3?'all':'few')+nation,n]);for(const [k]of jobs)this.bank[k]=[];
-    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice([1,answerLength(nation),x=>answerVoice(x,nation,j[1])]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);this.bank[j[0]].push(b)}catch(e){return}setTimeout(next,12)};next()},
+  learn(nation){const c=this.ctx;if(!c||!ANSWERS[nation]||this.bank['few'+nation]||typeof setTimeout!=='function')return;const jobs=[...Object.entries(SHOUTS[nation]).map(([k,w])=>['gen'+k+nation,1,[w[1],w[2]]]),...[3,3,3,9,9].map(n=>[(n>3?'all':'few')+nation,n,nation])];for(const [k]of jobs)this.bank[k]=[];
+    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice([1,answerLength(j[2]),x=>answerVoice(x,j[2],j[1])]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);this.bank[j[0]].push(b)}catch(e){return}setTimeout(next,12)};next()},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
@@ -3480,9 +3616,12 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     for(let i=0;i<4;i++){this.noise(t+i*.075,.065,'lowpass',220+i*35,.11,.7);this.tone(t+i*.075,95+i*8,.06,'triangle',.07,45)}},
   neigh(){if(!this.ok('neigh',7000))return;if(this.play('whinny',{gain:.2,near:.7,pan:Math.random()*1.4-.7}))return;const t=this.ctx.currentTime;this.tone(t,420,.34,'sawtooth',.025,760);this.tone(t+.3,760,.55,'sawtooth',.022,340)},
   // Near the camera every few hits bring a scream, further off a cry or a groan. Never a chorus: one voice at a time with a breath between.
-  wounded(pan=0,near=.65){if(!this.ok('wounded',near>.75?520:900))return;const r=Math.random(),k=r<.55?'scream':r<.8?'cry':'groan';if(this.play(k,{gain:k==='scream'?.3:k==='cry'?.18:.24,near,pan,vary:.13,echo:.4}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
-  command(all){if(!this.ok('command',900))return;const nation=typeof BV==='undefined'?'':this.tongue(BV);
-    if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,must:true});return}}
+  // It has its own place above the guns: never dropped for a volley, a moment after the shots, and the music steps back for it.
+  wounded(pan=0,near=.65){if(!this.ok('wounded',near>.75?700:1000))return;const r=Math.random(),k=r<.68?'scream':r<.86?'cry':'groan';if(this.bank[k]?.length)this.duckMusic(.4);if(this.play(k,{gain:k==='scream'?1:k==='cry'?.75:.7,near:Math.max(.72,near),pan,delay:.12+Math.random()*.2,vary:.13,echo:.4,must:true}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
+  // The general calls the order; the troops answer a moment later.
+  shout(nation,cmd){if(!this.ok('shout',650))return;this.learn(nation);const set=this.bank['gen'+cmd+nation];if(!set?.length)return;this.duckMusic(.45);this.play('gen'+cmd+nation,{gain:.95,near:1,vary:.025,echo:.45,must:true});this.answerAt=this.ctx.currentTime+set[0].duration*.8},
+  command(all){if(!this.ok('command',900))return;const late=Math.max(0,Math.min(1.2,(this.answerAt||0)-this.ctx.currentTime)),nation=typeof BV==='undefined'?'':this.tongue(BV);
+    if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,delay:late,must:true});return}}
     if(this.play('order',{gain:.34,near:1,vary:.05,echo:.2}))return;const t=this.ctx.currentTime;
     this.tone(t,185,.13,'sawtooth',.035,155);this.tone(t+.19,220,.16,'sawtooth',.028,176)},
   whistle(){if(!this.ok('whistle',350))return;const t=this.ctx.currentTime;
@@ -3893,10 +4032,11 @@ function collapse(v,x,y,kind,seg){const wood=kind==='palisade',H=WALL_H[kind],cx
     for(let k=0;k<(v.low?4:9);k++){const a=Math.random()*6.283;v.smoke.push({x:w.mx+(Math.random()-.5)*w.len,y:w.my+ny*3,up:Math.random()*H*.6,r:6,g:24+Math.random()*12,a:.85,l:-.06*k,max:4+Math.random()*2.5,vx:nx*18+Math.cos(a)*26,vy:ny*12+Math.sin(a)*9,rise:3+Math.random()*9,fade:.42,thick:1})}
     for(let k=0;k<(v.low?3:7);k++)v.dust.push({x:w.mx+(Math.random()-.5)*w.len,y:w.my+ny*4,r:5,g:30,a:.8,l:-.05*k,max:1.5+Math.random(),vx:nx*40+(Math.random()-.5)*40,vy:ny*26,tone:wood?'112,84,54':'196,186,162'})}}
 // Struck timber smoulders and burns for a while, then goes out.
-function kindle(v,x,y,z,seg){v.fires=v.fires||[];const near=v.fires.find(f=>f.seg===seg&&Math.hypot(f.x-x,f.y-y)<14);if(near){near.max=Math.min(near.l+11,near.max+4);return}
-  v.fires.push({x,y,z:Math.min(z,20),seg,l:0,max:7+Math.random()*5,a:Math.random()*9});if(v.fires.length>(v.low?5:10))v.fires.shift()}
-function drawWallFire(c,v,f){const q=P(f.x,f.y),s=q[2],T=v.B.t,k=Math.min(1,f.l/1.2)*clamp((f.max-f.l)/2.5,0,1),down=v.B.seg[f.seg]<=0,z=down?2:f.z;if(k<=.02||!FLAME_STAMP)return;
-  for(let i=0;i<4;i++){const h=(6.5+(i*37%5))*k*(.75+.25*Math.sin(T*(9+i*1.9)+f.a+i))*s*1.35,x=q[0]+(i-1.5)*4.2*s+Math.sin(T*3+i+f.a)*.5*s,y=q[1]-(z-(i%2)*4)*s;c.globalAlpha=.9;c.drawImage(FLAME_STAMP,x-h*.38,y-h,h*.76,h)}c.globalAlpha=1}
+function kindle(v,x,y,z,seg,k=1){v.fires=v.fires||[];const near=v.fires.find(f=>f.seg===seg&&Math.hypot(f.x-x,f.y-y)<14);if(near){near.max=Math.min(near.l+11,near.max+4);return}
+  v.fires.push({x,y,z:Math.min(z,20),seg,l:0,max:7+Math.random()*5,a:Math.random()*9,k});if(v.fires.length>(v.low?5:12))v.fires.shift()}
+function drawWallFire(c,v,f){const q=P(f.x,f.y),s=q[2],T=v.B.t,k=Math.min(1,f.l/1.2)*clamp((f.max-f.l)/2.5,0,1),down=v.B.seg[f.seg]<=0,z=down?2:f.z,size=f.k||1;if(k<=.02||!FLAME_STAMP)return;
+  {const g=c.createRadialGradient(q[0],q[1]-z*s-4*s*size,0,q[0],q[1]-z*s-4*s*size,15*s*size);g.addColorStop(0,`rgba(255,150,50,${.3*k*(.8+.2*Math.sin(T*13+f.a))})`);g.addColorStop(1,'rgba(255,120,30,0)');c.fillStyle=g;c.fillRect(q[0]-15*s*size,q[1]-z*s-19*s*size,30*s*size,30*s*size)}
+  for(let i=0;i<4;i++){const h=(6.5+(i*37%5))*k*size*(.75+.25*Math.sin(T*(9+i*1.9)+f.a+i))*s*1.35,x=q[0]+(i-1.5)*4.2*s*size+Math.sin(T*3+i+f.a)*.5*s,y=q[1]-(z-(i%2)*4)*s;c.globalAlpha=.9;c.drawImage(FLAME_STAMP,x-h*.38,y-h,h*.76,h)}c.globalAlpha=1}
 // ---- Gun teams: horses, limbers and an ammunition wagon for every battery. They are scenery: the rules know only the guns.
 // Offsets are given in figure size (a man is 19 high); the ground is seen more from above than the figures are.
 const teamAt=(o,f,along,side)=>({x:o.x+(f[0]*along-f[1]*side)/1.2,y:o.y+(f[1]*along+f[0]*side)*.47});
@@ -3996,8 +4136,8 @@ function fxOf(v){
       for(let k=0;k<(v.low?2:4);k++)v.dust.push({x:x+(Math.random()-.5)*8,y:y+ny*3,z,r:3,g:big?22:14,a:wood?.34:.55,l:-.03*k,max:.8+Math.random()*.6,vx:nx*22+(Math.random()-.5)*22,vy:ny*14,tone:wood?'112,84,54':'196,186,162'});
       if(big)blast(v,x,y,.75,z);else v.flash.push({x,y,l:.07,r:2.4,z:z-9});
       paintWallBreach(v.g,x+nx*6,y+ny*6,down,wood);v.terrainDirty=true;
-      if(wood){v.smoke.push({x,y,up:z,r:4,g:13,a:.5,l:0,max:3.2,vx:2,vy:-4,dark:true});if(big||Math.random()<.45)kindle(v,x,y,z,seg)}
-      else v.smoke.push({x,y,up:z,r:4,g:12,a:.42,l:0,max:2.4,vx:nx*4,vy:-2});
+      if(wood){v.smoke.push({x,y,up:z,r:4,g:13,a:.5,l:0,max:3.2,vx:2,vy:-4,dark:true});if(big||Math.random()<.7)kindle(v,x,y,z,seg)}
+      else{v.smoke.push({x,y,up:z,r:4,g:12,a:.42,l:0,max:2.4,vx:nx*4,vy:-2,dark:big});if(Math.random()<(big?.6:.3))kindle(v,x+nx*(6+Math.random()*5)+(Math.random()-.5)*9,y+ny*(6+Math.random()*5),0,seg,.62)}
       SND.boom(SND.at(x,y)[0])},
     houseHit(h,x,y){addShake(v,1);impactFragments(v,x,h.y+h.h*.5,h.tile?'wood':'stone',v.low?8:20);v.dust.push({x,y:h.y+h.h,r:4,g:24,a:.7,l:0,max:1.3});v.smoke.push({x,y:h.y+h.h*.4,r:5,g:16,a:.6,l:0,max:5});SND.boom(SND.at(x,y)[0])},
     houseFall(h,x,y){addShake(v,3.4);impactFragments(v,x,y,h.tile?'wood':'stone',v.low?20:46);for(let k=0;k<(v.low?7:14);k++){const a=k*2.399;v.dust.push({x:x+(Math.random()-.5)*h.w,y:y+4,r:5,g:30,a:.75,l:0,max:1.6+Math.random()*1.2,vx:Math.cos(a)*(20+Math.random()*26),vy:Math.sin(a)*14})}
@@ -4029,10 +4169,11 @@ function body(v,m,source){
   const d={x:m.x+Math.cos(a)*travel,y:m.y+Math.sin(a)*travel*.65,kind:isHorse(t)||t==='gen'?'horse':'foot',scale:m.reg.displayScale||1,idx,hus:t==='hus',flip:Math.cos(a)<0,rot:(Math.random()-.5)*.18,flag:m.role==='flag'?N:null,col:t==='mil'?'#6d5238':N.coat,blood:blast?1.35:1,age:0,m3:typeof M3D!=='undefined'?M3D.remember(m,m.reg,N,torn):null};
   // From the wall a man drops over the parapet, or back into the yard, or he stays lying on the walkway.
   const up=isGun(t)?0:rampart(v.B,m.reg,m),n=m.post?[m.post.nx,m.post.ny]:[0,1],how=Math.random(),rests=up>4&&source?.kind!=='wall'&&how<.17,out=how<.84||source?.kind==='wall',
-    front=m.post&&m.rank===0&&!blast,slump=rests&&front&&!torn&&n[1]>.3,mode=!up||rests||blast?null:!out?'back':front&&source?.kind!=='wall'&&Math.random()<.16?'cling':'dive',when=mode&&FALL_TIMES[mode];
+    front=m.post&&m.rank===0&&!blast,slump=rests&&front&&!torn&&n[1]>.3,mode=!up||rests||isHorse(t)?null:source?.kind==='wall'?'sink':blast?'blown':!out?'back':front&&source?.kind!=='wall'&&Math.random()<.16?'cling':'dive',when=mode&&FALL_TIMES[mode];
   if(up>4&&!rests){const depth=m.post?Math.hypot(m.x-m.post.x,m.y-m.post.y):0,go=out?depth+13+Math.random()*9:-(15-depth*.5)-Math.random()*8;d.x=m.x+n[0]*go+(Math.random()-.5)*5;d.y=m.y+n[1]*go+Math.random()*3}
   if(rests){d.x=m.x;d.y=m.y;d.up=up;if(slump){const depth=Math.hypot(m.x-m.post.x,m.y-m.post.y);d.slump=true;d.x+=n[0]*(depth-3);d.y+=n[1]*(depth-3)}d.seg=m.post?.i;v.dead.push(d)}else
   // Reserve a resting position now, but reveal the body only after the fall.
+  if(mode==='blown'){const far=18+Math.random()*26;d.x+=n[0]*(out?far:-far*.3)+(Math.random()-.5)*16;d.y+=n[1]*(out?far:-far*.3)+(Math.random()-.5)*8}
   placeFallen(v,d);const dead=v.dead.pop();
   const steel=source?.kind==='melee';
   bloodBurst(v,m.x,m.y,blast?30:steel?18:up?9:13,Math.cos(a),Math.sin(a),(blast?9:steel?8:6)+up,blast?16:steel?9:7);
@@ -4102,16 +4243,22 @@ function drawAllBlood(c,list){if(!list.length)return;const sets=new Map();
   c.restore()}
 function drawMist(c,v){const st=goreStamps();if(!st)return;for(const m of v.mist||[]){const q=P(m.x,m.y),k=m.l/m.max,r=(m.r+m.g*Math.sqrt(k))*q[2];c.globalAlpha=m.a*Math.pow(1-k,1.2);c.drawImage(st.mist,q[0]-r,q[1]-m.z*q[2]-r,r*2,r*2)}c.globalAlpha=1}
 // Down from the wall, in seconds: struck and reeling, over the edge (or clinging to it), the drop, and lying still.
-const FALL_TIMES={dive:[.34,.3,.72,.42],back:[.3,.22,.7,.4],cling:[.32,1.45,.5,.5]};
+const FALL_TIMES={blown:[0,0,1.15,.7],sink:[.08,.14,.95,.5],dive:[.34,.3,.72,.55],back:[.3,.22,.7,.4],cling:[.32,1.45,.5,.5]};
+// Thrown off the wall by a ball or a shell: up in a high arc, turning over, then hard on the ground, one bounce and a slide.
+function blownOff(f){
+  const air=FALL_TIMES.blown[2],s=f.toss||(f.toss={up:20+Math.random()*24,spin:(Math.random()<.5?-1:1)*(4.5+Math.random()*4)}),l=f.l,k=.86;
+  if(l<air){const u=l/air,h=f.up+4*s.up*u*(1-u)-f.up*u*u;return{x:f.x+(f.dead.x-f.x)*k*u,y:f.y+(f.dead.y-f.y)*k*u,lift:Math.max(0,h),frame:5+Math.floor(l*13)%6,v:0,p:0,land:u,spin:s.spin*u,over:f.out||u<.5}}
+  const u=clamp((l-air)/(f.max-air),0,1),q=k+(1-k)*(1-(1-u)**2);return{x:f.x+(f.dead.x-f.x)*q,y:f.y+(f.dead.y-f.y)*q,lift:Math.sin(Math.min(1,u*1.9)*Math.PI)*7,p:.7+.3*u,down:true}}
 function wallFall(f){
+  if(f.mode==='blown')return blownOff(f);
   const [a,b,d]=FALL_TIMES[f.mode],l=f.l,cling=f.mode==='cling',to=(x,y,lift,frame,v,more)=>({x,y,lift,frame,v,p:clamp(l/f.max,0,1),...more}),dx=f.dead.x-f.x,dy=f.dead.y-f.y,
     // where he goes over the edge: just outside the wall, or just inside it
-    go=f.mode==='back'?-7:(f.depth||0)+(cling?2.5:4),ex=f.x+f.n[0]*go,ey=f.y+f.n[1]*go,sill=f.mode==='back'?0:8.5;
+    go=f.mode==='back'?-7:(f.depth||0)+(cling?2.5:4),ex=f.x+f.n[0]*go,ey=f.y+f.n[1]*go,sill=f.mode==='back'||f.mode==='sink'?0:8.5;
   if(l<a){const u=l/a;return cling?to(f.x+(ex-f.x)*u*u,f.y+(ey-f.y)*u*u,f.up+sill*Math.sin(u*Math.PI*.8)-13*u*u*u,Math.min(4,1+Math.floor(u*4)),0,{over:u>.55}):to(f.x+(ex-f.x)*u*.22,f.y+(ey-f.y)*u*.22,f.up+u*1.5,Math.floor(u*2.99),f.mode==='back'?1:0)}
   if(l<a+b){const u=(l-a)/b;return cling?to(ex,ey,f.up-15-Math.abs(Math.sin(u*9))*.9-u*1.5,Math.floor(u*22)%8,2,{over:true,about:true}):to(f.x+(ex-f.x)*(.22+.78*u),f.y+(ey-f.y)*(.22+.78*u),f.up+1.5+sill*Math.sin(u*Math.PI*.6),3+Math.floor(u*1.99),f.mode==='back'?1:0,{over:f.mode!=='back'})}
   if(l<a+b+d){const u=(l-a-b)/d,h=cling?f.up-16.5:f.up+1.5+sill*Math.sin(Math.PI*.6);return to(ex+(f.dead.x-ex)*u,ey+(f.dead.y-ey)*u,h*(1-u*u),cling?8+Math.floor(u*3.99):5+Math.floor(u*6.99),cling?2:f.mode==='back'?1:0,{over:f.mode!=='back',about:cling,land:u})}
   // The ground: he bounces once and lies still.
-  const u=clamp((l-a-b-d)/(f.max-a-b-d),0,1);return{x:f.dead.x,y:f.dead.y,lift:Math.sin(Math.min(1,u*2.2)*Math.PI)*(cling?.6:2.6),p:cling?.35+.65*u:.72+.28*u,down:true}}
+  const u=clamp((l-a-b-d)/(f.max-a-b-d),0,1);const roll=(1-Math.min(1,u*1.6))**2*(cling?0:4);return{x:f.dead.x-Math.sign(dx)*roll,y:f.dead.y-Math.sign(dy)*roll*.6,lift:Math.sin(Math.min(1,u*2.2)*Math.PI)*(cling?.6:4)+(u>.5&&!cling?Math.sin(Math.min(1,(u-.5)*3)*Math.PI)*.9:0),p:cling?.35+.65*u:.72+.28*u,down:true}}
 function fallPose(f){if(f.mode)return wallFall(f);const p=clamp(f.l/f.max,0,1),slide=1-Math.pow(1-p,2);
   if(f.up){if(f.rests)return{x:f.x,y:f.y,lift:f.up,p};
     // He reels at the edge, tips over, and drops faster and faster.
@@ -4120,7 +4267,7 @@ function drawFall(c,f,px,py,s){
   const pose=fallPose(f),p=pose.p;
   if(f.dead.slump&&p>.42){c.save();if(p<.6)c.translate(0,(.6-p)*-9*s);drawDead(c,f.dead,px,py,s);c.restore();return}
   if(pose.frame!=null){if(pose.land>.15&&typeof M3D!=='undefined'){const g=P(f.dead.x,f.dead.y);c.fillStyle=`rgba(18,15,10,${.3*pose.land})`;c.beginPath();c.ellipse(g[0],g[1],7*g[2]*(1.5-.6*pose.land),2.6*g[2]*(1.5-.6*pose.land),0,0,7);c.fill()}
-    if(typeof M3D!=='undefined'&&M3D.drawPlunge(c,f,px,py,s*(f.r.displayScale||1),pose.frame,pose.v,pose.lift,pose.about))return}
+    if(typeof M3D!=='undefined'&&M3D.drawPlunge(c,f,px,py,s*(f.r.displayScale||1),pose.frame,pose.v,pose.lift,pose.about,pose.spin))return}
   if(typeof M3D!=='undefined'&&M3D.drawFall(c,f,px,py,s*(f.r.displayScale||1),p,pose.lift,pose.spin))return;
   const blend=clamp((p-.65)/.35,0,1),sc=figureScale(f.r,f.m)*s*(f.r.displayScale||1);
   c.save();c.translate(px,py);c.fillStyle='rgba(20,17,13,.2)';c.beginPath();c.ellipse(0,0,(3+p*5)*s,1.4*s,0,0,7);c.fill();c.restore();
@@ -4495,6 +4642,9 @@ const RIDE={
   trot:u=>({hooves:quad4(u,[0,.5,.5,0],.36,.24,.5),dy:.045*Math.cos(u*TAU*2),stream:.35,wave:u*TAU,neck:.12,seat:.05*Math.max(0,Math.cos(u*TAU*2)),lean:.1}),
   // Four beats: hind, hind, fore, fore, then all four hooves gathered in the air.
   gallop:u=>({hooves:quad4(u,[.5,.38,1,.88],.74,.46,.27,.62,-.6),dy:.09*Math.sin(u*TAU-.6)+.05,pitch:.13*Math.sin(u*TAU+.9),stream:1,wave:u*TAU,neck:.72+.2*Math.sin(u*TAU+.9),seat:.07*Math.sin(u*TAU-1.2)+.05,lean:.34}),
+  // Standing still to shoot, or to call an order.
+  shoot:u=>({hooves:[[.15,0,.52],[-.15,0,.46],[.15,0,-.56],[-.15,.0,-.66]],stream:0,wave:0,neck:.12,seat:0,lean:.06}),
+  shout:u=>({hooves:[[.15,.0,.52],[-.15,.3*Math.max(0,Math.sin(u*TAU)),.6],[.15,0,-.56],[-.15,.0,-.66]],stream:.1,wave:u*TAU,neck:.16,seat:0,lean:.1}),
   fight:u=>({hooves:[[.15,.42*Math.max(0,Math.sin(u*TAU)),.62],[-.15,.5*Math.max(0,Math.sin(u*TAU+.5)),.66],[.15,0,-.5],[-.15,0,-.62]],pitch:.34*Math.max(0,Math.sin(u*TAU+.2)),dy:.09*Math.max(0,Math.sin(u*TAU+.2)),stream:.3,wave:u*TAU*2,neck:.1,seat:.0,lean:.12}),
 };
 function rider(g,h,pose,u,yaw,N,v){
@@ -4507,9 +4657,14 @@ function rider(g,h,pose,u,yaw,N,v){
   else if(pose==='charge'){p.hr=at(-.2,.62+.04*s,.86);sword=[.02,.18,1];p.twist=.22}
   else if(pose==='flee'){p.hr=B([-.1,1.84,.3]);p.headYaw=v?1.3:0;if(!v)p.hat=false}
   else if(pose==='fight'){const k=.5-.5*Math.cos(u*TAU);p.hr=mix(at(-.34,1.02,-.05),at(-.12,.32,.7),k);sword=norm(mix([-.2,1,-.6],[.35,-.25,1],k));p.twist=lerp(-.35,.3,k);p.lean=.05+.35*k}
+  else if(pose==='shoot'){const f=Math.floor(u*4+.01),y=[.5,.78,.9,.46][f];
+    if(g.role==='general'||g.hussar){p.hr=at(-.16,y,f===3?.3:.74);p.pistol=f===3?[.1,.8,.5]:[.02,f===2?.35:.04,1];p.twist=.15}
+    else{p.hr=at(-.12,y-.06,.22);p.hl=at(.04,y-.02,.6);p.gun=f===3?[at(.16,.1,.16),at(-.04,1.0,.42)]:[at(-.17,y-.06,.0),at(.06,y+(f===2?.14:.02),1.02)];p.twist=-.25;p.headYaw=.2}}
+  else if(pose==='shout'){p.hr=at(-.3,1.18+.05*s,.3);sword=[-.05,.9,.55];p.twist=.25;p.headPitch=-.22}
   if(g.role==='general'&&pose==='idle'){p.hr=at(-.2,.72+.03*s,.72);sword=null;p.baton=1}
   person(g,p);
-  if(sword)sabre(p.hr,sword,g.hussar?.95:.98);if(p.baton)limb(p.hr,add(p.hr,[.03,.14,.42]),.026,.026,GOLD,6);
+  if(p.pistol){const d=norm(p.pistol);limb(sub(p.hr,mul(d,.04)),add(p.hr,mul(d,.12)),.032,.028,DARKWOOD,6);limb(add(p.hr,mul(d,.1)),add(p.hr,mul(d,.42)),.022,.02,STEEL,6)}
+  if(sword)sabre(p.hr,sword,(g.hussar?.95:1.02)*(pose==='fight'||pose==='charge'?1.16:1));if(p.baton)limb(p.hr,add(p.hr,[.03,.14,.42]),.026,.026,GOLD,6);
   if(g.role==='flag'){const b=add(p.hr,[0,-.5,.05]);rod(b,add(p.hr,[0,1.55,-.12]),.022,DARKWOOD);flagMesh(add(p.hr,[0,1.5,-.12]),u,yaw,N,true)}
   if(g.hussar)withXf((q,w)=>q,()=>{const q=B([.4,.98,-.32]);limb(q,add(q,[0,-.22,-.04]),.09,.11,rgb(N.col),6,.35)});
 }
@@ -4637,6 +4792,7 @@ function scene(kind,N){
     case'fort':{const P=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5+Math.PI,r=k%2?3:4.6;P.push([Math.cos(a)*r,Math.sin(a)*r*.92])}const H=1.5;for(let k=0;k<10;k++){const a=P[k],b=P[(k+1)%10],n=5;for(let i=0;i<n;i++){const m=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p=m(i/n),r=m((i+1)/n),s=.9;face([p[0]*1.05,0,p[1]*1.05],[r[0]*1.05,0,r[1]*1.05],[r[0],H,r[1]],[p[0],H,p[1]],tint('#b0a48b',.14));face([p[0],H,p[1]],[r[0],H,r[1]],[r[0]*s,H,r[1]*s],[p[0]*s,H,p[1]*s],tint('#c9bea6',.08));face([p[0]*s,H,p[1]*s],[r[0]*s,H,r[1]*s],[r[0]*.6,.55,r[1]*.6],[p[0]*.6,.55,p[1]*.6],tint('#7f8a52',.14));face([p[0]*.6,.55,p[1]*.6],[r[0]*.6,.55,r[1]*.6],[0,.57,0],[0,.57,0],tint('#a08f68',.06))}
         if(!(k%2)){const d=norm([a[0],0,a[1]]),c=[a[0]*.74,H,a[1]*.74];limb(add(c,[0,.1,0]),add(c,add(mul(d,.95),[0,.24,0])),.13,.09,rgb('#54483a',.6),7)}}
       withXf((p,w)=>w?add(mul(p,.52),[-.35,.55,-.5]):p,()=>building('barracks',0,false));banner(1.7,.3,.5,4.6,1.15);break}
+    case'trench':{const Z=[[-4.4,.9],[-2.6,-.7],[-.7,.9],[1,-.7],[2.8,.9],[4.5,-.7]];for(let i=0;i<5;i++){const a=Z[i],b=Z[i+1],n=6;for(let k=0;k<n;k++){const t=(k+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;limb([x-.2,.1,z+.75],[x+.25,.16,z+.75],.42+rnd()*.12,.4,tint(k%2?'#8a6c43':'#a1814f',.2),6);limb([x-.2,.05,z-.5],[x+.25,.08,z-.5],.3,.3,tint('#7d6a45',.2),6);if(k%2)limb([x,.2,z+1.2],[x+.1,.75,z+1.9],.07,.02,tint('#6b4d2c'),5)}face([a[0],.06,a[1]-.3],[b[0],.06,b[1]-.3],[b[0],.06,b[1]+.5],[a[0],.06,a[1]+.5],tint('#2f2415'))}banner(3.3,-1.6,0,3.4,1);break}
     case'palisade':for(let k=0;k<40;k++){const a=k/40*TAU+Math.PI/2+.12;if(k<2||k>38)continue;const x=Math.cos(a)*3.6,z=Math.sin(a)*2.9,h=1.35+rnd()*.2;limb([x,0,z],[x,h,z],.23,.2,tint('#7a5b3a',.25),6);limb([x,h,z],[x,h+.35,z],.2,.02,tint('#a1804f'),6)}put3('cottage',0,-.6,-.6,.78,.1);banner(1.9,-.6,0,3.8,1);break;
   }
 }
@@ -4669,7 +4825,7 @@ function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={plunge:12,slump:1,aimdown:6,peek:4,duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
+const FRAMES={shoot:4,shout:6,plunge:12,slump:1,aimdown:6,peek:4,duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
 if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,tote:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
@@ -4832,7 +4988,8 @@ function draw(c,m,r,N,side,T,px,py,s){
     for(const [x,z,i,w,d]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const cs=sheet(CREW[i],w.pose,d,N,w.v||0);if(cs)blit(c,cs,w.f||0,px+x*s,y+z*s*SE*1.5,k*.97)}
     if(!done)me();return true}
   if(horseman){const charge=r.mode==='charge'&&moving,fast=sp/Math.max(1/30,1/30)>15||charge;v=h>.5?1:0;
-    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
+    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else if(t==='gen'&&m.role==='general'&&performance.now()-(r.shoutAt??-1e9)<1500&&since>1){pose='shout';f=Math.floor(T*6);v=0}
+    else if(m.role!=='flag'&&m.role!=='aide'&&since<(t==='gen'?1.1:2.2)){pose='shoot';f=since<.12?2:since<.5?1:since<.7?0:3;v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
     const sh=sheet(key,pose,dir,N,v,colourOf(r,key));if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k*.98);return true}
   // foot
   let low=0;const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.3,own=.86+h*.14,idle=(n,slow=2.6)=>{const q=T/slow+h*31,i=Math.floor(q),w=Math.sin(i*12.9+h*78)*43758.5;return q-i<.55?Math.floor((w-Math.floor(w))*n):0};
@@ -4863,7 +5020,7 @@ function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothin
   const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
   c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
 // A man on his way down from the wall: he turns in the air, so there is no shadow under his feet.
-function drawPlunge(c,f,px,py,s,n,v,lift,about){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(mounted(key)||isGun(r.type)&&!m.role)return false;const sh=sheet(key,'plunge',((m.dir3||0)+(about?4:0))%8,N,v,0,true);if(!sh||sh.n!==FRAMES.plunge)return false;blit(c,sh,n,px,py-lift*s,UNITS*s/PPM);return true}
+function drawPlunge(c,f,px,py,s,n,v,lift,about,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(mounted(key)||isGun(r.type)&&!m.role)return false;const sh=sheet(key,'plunge',((m.dir3||0)+(about?4:0))%8,N,v,0,true);if(!sh||sh.n!==FRAMES.plunge)return false;if(spin){c.save();c.translate(px,py-lift*s-7*s);c.rotate(spin);blit(c,sh,n,0,7*s,UNITS*s/PPM);c.restore();return true}blit(c,sh,n,px,py-lift*s,UNITS*s/PPM);return true}
 function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;if(d.slump){const[key,dir,v,,N]=d.m3,sh=sheet(key,'slump',dir,N,v%2,0,true);if(sh&&sh.n===1){blit(c,sh,0,px,py,UNITS*s/PPM);return true}}const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==FRAMES.fall)return false;blit(c,sh,FRAMES.fall-1,px,py+3*s,UNITS*s/PPM);return true}
 // torn: 1 a leg, 2 a leg and an arm.
 const remember=(m,r,N,torn=0)=>{const key=clothing(modelOf(m,r),N);return[key,m.dir3||0,(seed(m)>.5?1:0)+(mounted(key)?0:torn*2),mounted(key)?colourOf(r,key):0,N]};
@@ -4878,7 +5035,7 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
         if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);for(const k of CREW)later.push([k,'march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}const back=(face+4)%8;first.push(['crewr','hold',face,N,0,0],['crewl','hold',face,N,2,0],['crewc','linstock',face,N,0,0]);for(const k of CREW)urgentLater.push([k,'push',face,N,0,0]);
           urgentLater.push(['crewr','sponge',back,N,0,0],['crewr','rammer',back,N,0,0],['crewr','ears',face,N,0,0],['crewl','ears',face,N,0,0],['crewc','prime',face,N,0,0],['crewc','touch',face,N,0,0]);for(const d of[face,back])urgentLater.push(['crewr','tote',d,N,0,0],['crewl','tote',d,N,1,0],['crewl','march',d,N,0,0]);for(const d of[(face+1)%8,(face+7)%8,(face+2)%8,(face+6)%8])later.push(['crewl','insert',d,N,0,0],['crewl','hold',d,N,1,0]);continue}
         if(CREW.includes(key))continue;
-        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
+        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'shoot',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}if(key==='general'){a(urgentLater,'shout',[face]);a(later,'shoot',[face])}a(later,'fall',[face],[0,1]);continue}
         const line=FOOT3.has(key);
         if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg){for(const p of['duck','aimdown','peek','plunge'])a(urgentLater,p,[face]);a(later,'plunge',[face],[1]);a(later,'slump',[face],[0,1])}if(!col){a(urgentLater,'fall',[face],[0,1]);if(guns)a(later,'fall',[face],[2,3,4,5])}a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}
@@ -5448,15 +5605,23 @@ function paving(c,w,a,b,ia,ib,H,v){const at=(t,u)=>{const x0=a[0]+(b[0]-a[0])*t,
   if(BTF[0]>2.8){const n=Math.max(2,Math.round(w.len/5)),rows=[.24,.5,.76,1];for(const tone of[0,1,2]){c.fillStyle=['rgba(60,50,34,.17)','rgba(255,248,226,.16)','rgba(40,34,24,.34)'][tone];c.beginPath();for(let j=0;j<3;j++)for(let i=0;i<n;i++){const h=wallHash(w.k*3+j,i+5),o=j%2?.5/n:0,t0=Math.max(0,i/n-o),t1=Math.min(1,(i+1)/n-o);if(tone===2){box(t0,t0+.035,rows[j],rows[j+1]);if(j)box(t0,t1,rows[j]-.018,rows[j]+.018)}else if(tone?h>.72:h<.3)box(t0,t1,rows[j],rows[j+1])}c.fill()}}
   const sun=.5+w.nx*.35+w.ny*.35;if(sun<.5){c.fillStyle='rgba(20,17,10,.34)';c.beginPath();box(0,1,.2,.2+(.5-sun)*1.05);c.fill()}
   c.fillStyle='rgba(20,17,10,.22)';c.beginPath();box(0,1,.2,.29);c.fill();c.fillStyle='rgba(255,248,226,.5)';c.beginPath();box(0,1,.955,1);c.fill()}
+// A stretch of wall gives way: the top breaks off in blocks that tumble outward, a moment later the foot of it sinks into the rubble. Timber topples trunk by trunk.
+function crumble(c,it,kind,light,t,wood,stone){
+  const {wall:w,a,b,H}=it;if(Math.abs(b[0]-a[0])<2)return;const n=wood?Math.max(2,Math.round(w.len/3.6)):Math.max(2,Math.round(w.len/8)),l=lightStep(light),at=q=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q],out=(w.front?1:-1);
+  for(let i=0;i<n;i++){const h1=wallHash(w.k*5+i,3),h2=wallHash(w.k*5+i,9),p=at(i/n),q=at((i+1)/n),s=p[2],mid=(p[0]+q[0])/2,base=(p[1]+q[1])/2,T=t-h1*.28;
+    if(wood){const u=clamp(T/1.05,0,1);if(u>=1)continue;const im=logPanel(l,(i+w.k)%3,0),th=(h2<.5?-1:1)*(.25+h2*.9)*u*u*1.5,z=H*Math.max(.12,1-u*u*.85);c.save();c.translate(mid,base+u*u*5*s*out);c.rotate(th);if(im)c.drawImage(im,-(q[0]-p[0])*.5,-z*s,q[0]-p[0]+.4,z*s);else{c.fillStyle=shade(stone,light);c.fillRect(-(q[0]-p[0])*.5,-z*s,q[0]-p[0],z*s)}c.restore();continue}
+    const im=wallPanel(kind,'p',w.len,l,w.k%3,0),cut=.45+h2*.2,lowU=clamp((T-.35)/.95,0,1),topU=clamp(T/.8,0,1);
+    if(lowU<1){const z=H*cut*(1-lowU*lowU),u=[p[0],p[1]+lowU*3*s,s],x=[q[0],q[1]+lowU*3*s,q[2]];if(im)setPiece(c,im,u,x,0,z,1-z/H,z/H);else{c.fillStyle=shade(stone,light);quad(c,u[0],u[1],x[0],x[1],x[0],x[1]-z*s,u[0],u[1]-z*s);c.fill()}c.fillStyle=shade([120,106,82],light);quad(c,u[0],u[1]-z*s,x[0],x[1]-z*s,x[0]-1*s,x[1]-(z+1.6+h1*2)*s,u[0]+1*s,u[1]-(z+1+h2*2)*s);c.fill()}
+    if(topU<1){const hh=H*(1-cut),W=q[0]-p[0],drop=Math.max(0,topU-.12)/.88,cy=base-(H*cut+hh/2)*s+drop*drop*(H*cut+hh*.3)*s+drop*9*s*out,cx=mid+(h1-.5)*9*s*drop;c.save();c.translate(cx,cy);c.rotate((h2-.5)*2.4*drop*drop+(h1-.5)*.12*topU);
+      if(im)c.drawImage(im,im.width*i/n,0,im.width/n,im.height*(1-cut),-W/2,-hh*s/2,W+.3,hh*s);else{c.fillStyle=shade(stone,light);c.fillRect(-W/2,-hh*s/2,W,hh*s)}
+      c.fillStyle=shade(snowy()?CAP():[206,190,156],light);c.fillRect(-W/2,-hh*s/2-1.4*s,W,1.6*s);c.restore()}}}
 function drawWall(c,B,it,v){
   const {wall:w,a,b,ia,ib,H,broken,parapet}=it,whole=B.seg[it.seg]/B.segHp,kind=B.fortKind,wood=kind==='palisade',stone=wood?[122,86,50]:kind==='capital'?[176,164,140]:[166,158,138];
   // Sun from the upper left: faces turned left are bright, faces turned right fall into shade.
   const light=.78-w.nx*.2+(w.front?.06:-.1),f0=w.front?a:ia,f1=w.front?b:ib,o0=w.front?ia:a,o1=w.front?ib:b;
   if(broken){
     c.fillStyle='rgba(30,26,18,.35)';quad(c,a[0],a[1],b[0],b[1],ib[0],ib[1],ia[0],ia[1]);c.fill();
-    const since=B.t-(v?.fell?.[it.seg]??-9),drop=since>=0&&since<1.15?since/1.15:1;
-    if(drop<1&&Math.abs(b[0]-a[0])>2){const z=H*(1-drop*drop),im=wood?null:wallPanel(kind,'p',w.len,lightStep(light),w.k%3,0),lean=Math.sin(w.k*2.3)*drop*5*a[2],sag=drop*drop*4*a[2]*(w.k%2?1:-1),u=[a[0]+lean,a[1]+drop*5*a[2],a[2]],x=[b[0]+lean,b[1]+drop*5*b[2]+sag,b[2]];if(im)setPiece(c,im,u,x,0,z,0,Math.max(.05,z/H));else{c.fillStyle=shade(stone,light);quad(c,u[0],u[1],x[0],x[1],x[0],x[1]-z*x[2],u[0],u[1]-z*u[2]);c.fill()}
-      c.fillStyle=shade(snowy()?CAP():[206,190,156],light);quad(c,u[0],u[1]-z*u[2],x[0],x[1]-z*x[2],x[0],x[1]-(z+2)*x[2],u[0],u[1]-(z+2)*u[2]);c.fill()}
+    const since=B.t-(v?.fell?.[it.seg]??-9)-.1*(w.k%3);if(since>-.3&&since<1.5)crumble(c,it,kind,light,since,wood,stone);
     const plan=wallPlan(kind),near=d=>{const n=plan[(w.k+d+plan.length)%plan.length];return B.seg[segOf(B,n.mx,n.my)]>0};
     // The torn ends of the wall still stand on both sides of the gap, step by step down to the rubble.
     if(Math.abs(b[0]-a[0])>2)for(const [on,p,q]of[[near(-1),a,b],[near(1),b,a]]){if(!on)continue;const l=lightStep(light),steps=wood?3:4;
@@ -5613,6 +5778,16 @@ function P2(y){const u=(FH-y)/FH;return[FH*(1-(1+PK)*u/(1+PK*u)),1/(1+PK*u)]}
 // Falling snow, near and far, over the whole picture; light enough to fight by.
 function drawSnowfall(c,v){if(v.calm)return;const T=v.B.t+performance.now()*.00012,W=bcv.width,H=bcv.height,n=v.low?34:80,u=Math.min(2,devicePixelRatio||1);c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';
   for(const [from,to,r,sp,al]of[[0,n*.55,1,34,.5],[n*.55,n*.88,1.7,58,.65],[n*.88,n,2.7,92,.55]]){c.globalAlpha=al;c.beginPath();for(let i=Math.ceil(from);i<to;i++){const h=wallHash(i,3),x=((h*W+Math.sin(T*.9+i)*16*u+T*9*u)%W+W)%W,y=((wallHash(i,8)*H+T*sp*u*(.8+h*.4))%(H+20))-10,q=r*u*(.8+h*.5);c.moveTo(x+q,y);c.arc(x,y,q,0,6.3)}c.fill()}c.globalAlpha=1}
+// One piece of the breastwork: an earth bank held by wicker baskets, sandbags on top, sharpened stakes towards the enemy.
+function drawBank(c,i,w,x,y,s){
+  const W=w*s*PHX*.5,h=k=>wallHash(i*3+k,17),snow=snowy();c.save();c.translate(x,y);
+  c.fillStyle='rgba(18,14,7,.34)';c.beginPath();c.ellipse(0,1.5*s,W*1.25,3.2*s,0,0,7);c.fill();
+  c.fillStyle='#6d5433';c.beginPath();c.moveTo(-W*1.15,2.4*s);c.quadraticCurveTo(-W,-5*s,-W*.3,-6.2*s-h(1)*s);c.quadraticCurveTo(W*.7,-6.6*s,W*1.15,2.4*s);c.closePath();c.fill();
+  c.fillStyle=snow?'#e9eff4':'#8d7046';c.beginPath();c.moveTo(-W*1.05,-1*s);c.quadraticCurveTo(-W*.9,-5.4*s,-W*.3,-6.6*s-h(1)*s);c.quadraticCurveTo(W*.7,-7*s,W*1.05,-1*s);c.quadraticCurveTo(0,-4.4*s,-W*1.05,-1*s);c.fill();
+  if(i%2){const b=W*.62,t=-8.6*s;c.fillStyle='#8a6a3c';c.fillRect(-b,t,b*2,10*s);c.fillStyle='rgba(30,18,6,.3)';c.fillRect(b*.25,t,b*.75,10*s);c.strokeStyle='rgba(54,34,14,.7)';c.lineWidth=.5*s;c.beginPath();for(let k=1;k<6;k++){c.moveTo(-b,t+k*1.75*s);c.lineTo(b,t+k*1.75*s+(k%2?.4:-.4)*s)}for(let k=0;k<5;k++){const u=-b+b*2*(k+.5)/5;c.moveTo(u,t-1*s);c.lineTo(u,t+10*s)}c.stroke();c.fillStyle=snow?'#eef3f7':'#a58757';c.beginPath();c.ellipse(0,t,b,1.5*s,0,0,7);c.fill()}
+  else for(const [u,v]of[[-.5,-6.6],[.45,-6.8],[0,-8.6]]){c.fillStyle='rgba(20,14,6,.35)';c.beginPath();c.ellipse(W*u,(v+.7)*s,W*.52,1.7*s,0,0,7);c.fill();c.fillStyle=snow?'#e3e6e4':['#c3ad7c','#b59f6e'][u>0?1:0];c.beginPath();c.ellipse(W*u,v*s,W*.5,1.5*s,0,0,7);c.fill()}
+  c.lineCap='round';for(const k of[-.55,.35]){const u=W*k+(h(4)-.5)*2*s;c.strokeStyle='#4b331b';c.lineWidth=1.15*s;c.beginPath();c.moveTo(u,1*s);c.lineTo(u+(h(k*10+5)-.5)*3*s,6.6*s);c.stroke();c.strokeStyle='#d3b27c';c.lineWidth=.6*s;c.beginPath();c.moveTo(u+(h(k*10+5)-.5)*2.4*s,5.5*s);c.lineTo(u+(h(k*10+5)-.5)*3*s,6.8*s);c.stroke()}
+  c.restore()}
 function drawBattle(v){
   const c=bctx,B=v.B,k=v.s*Math.min(2,devicePixelRatio||1),o=v.o,NA=NF(o.af),ND=NF(o.df),holder=B.done&&B.loser===1?NA:ND; // a taken place changes its flags
  
@@ -5642,6 +5817,7 @@ function drawBattle(v){
   drawRiverMotion(c,v);if(cam.z>3.5)drawMeadow(c,v,L,Tp,vw,vh,Math.min(1,(cam.z-3.5)/1.5));
   const hzTop=Math.min(0,Tp),hz=c.createLinearGradient(0,hzTop,0,FH*.28);hz.addColorStop(0,'rgba(190,200,190,.42)');hz.addColorStop(1,'rgba(190,200,190,0)');c.fillStyle=hz;c.fillRect(L-5,hzTop-5,vw+10,FH*.28-hzTop+5);
   if(B.fortKind&&B.seg)for(const w of wallParts(v))list.push(w);
+  if(B.trench){const t=B.trench,n=Math.round((t.x1-t.x0)/13),W=(t.x1-t.x0)/n;for(let i=0;i<n;i++){const q=P(t.x0+(i+.5)*W,t.y);list.push([q[1],null,{bank:i,w:W},null,null,q[0],q[2]])}}
   for(const t of v.trees||[]){const q=P(t.x,t.y);list.push([q[1],null,{tree:t},null,null,q[0],q[2]])}
   for(const h of v.houses||[]){const q=P(h.x+h.w*.5,h.y+h.h);list.push([q[1],null,{house:h},null,null,q[0],q[2]])}
   for(const d of v.dead){const q=P(d.x,d.y);list.push([q[1]-1.5,null,{dead:d},null,null,q[0],q[2],q[1]-1.5+(d.slump?26:d.up?15:0)*q[2]])}
@@ -5673,13 +5849,14 @@ function drawBattle(v){
       c.fillStyle='rgba(14,16,8,.34)';c.beginPath();c.moveTo(px-w*.36,py-ht*.03);c.lineTo(px+w*.42,py-ht*.17);c.lineTo(px+w*.98,py-ht*.1);c.lineTo(px+w*.62,py+ht*.07);c.lineTo(px-w*.05,py+ht*.05);c.closePath();c.fill();
       c.drawImage(im,px-w*.5,py-ht*.96,w,ht)}continue}
     if(r&&(r.team||r.piece)){if(px<cl-20||px>cr+20||py<ct-20||py>cb+20)continue;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);c.globalAlpha=1;r.team?drawTeam(c,r.team,px,py,s,r.part):drawPiece(c,r.piece,px,py,s);continue}
+    if(r?.bank!=null){if(px<cl-10||px>cr+10||py<ct||py>cb)continue;c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawBank(c,r.bank,r.w,px,py,s);continue}
     if(r?.wallFire){c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);drawWallFire(c,v,r.wallFire);continue}
     if(r&&(r.wall||r.tower||r.gate||r.wallFlag)){c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(r.wall)drawWall(c,B,r,v);else if(r.tower)drawTower(c,B,r.tower,holder,B.t);else if(r.wallFlag)drawWallFlag(c,B,r.wallFlag,holder,B.t);else drawGate(c,B,r.gate,holder);continue}
     c.globalAlpha=!operational(m)?.35:1;drawMan(c,m,r,N,dir,B.t,px,py,figureScale(r,m)*s)}
   c.globalAlpha=1;c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);
-  for(const r of selOf(v).length===1?selOf(v):[]){const q=P(r.x,r.y),w=66,h=19,x=q[0]-w/2,y=q[1]-35;
-    c.fillStyle='rgba(17,22,18,.9)';c.fillRect(x,y,w,h);c.fillStyle='#f2e5c8';c.font='6px sans-serif';c.textAlign='center';c.fillText(unitStatus(B,r),q[0],y+7);
-    c.fillStyle='#513f34';c.fillRect(x+3,y+11,w-6,4);c.fillStyle=r.mor<30?'#e68b64':'#b8ce8d';c.fillRect(x+3,y+11,(w-6)*clamp(r.mor/100,0,1),4)}
+  for(const r of selOf(v).length===1?selOf(v):[]){const q=P(r.x,r.y),z=v.view.z,text=unitStatus(B,r);c.font=`600 ${12/z}px ui-sans-serif,sans-serif`;const w=Math.max(84/z,c.measureText(text).width+14/z),h=27/z,x=q[0]-w/2,y=q[1]-16-h;
+    c.fillStyle='rgba(17,22,18,.9)';c.fillRect(x,y,w,h);c.fillStyle='#f2e5c8';c.textAlign='center';c.textBaseline='middle';c.fillText(text,q[0],y+9.5/z);
+    c.fillStyle='#513f34';c.fillRect(x+5/z,y+19/z,w-10/z,4/z);c.fillStyle=r.mor<30?'#e68b64':'#b8ce8d';c.fillRect(x+5/z,y+19/z,(w-10/z)*clamp(r.mor/100,0,1),4/z)}
   for(const b of B.balls){const q=P(b.x,b.y);let lift=0;if(b.fly>0&&b.L){const pr=1-b.fly/b.L;lift=Math.sin(Math.PI*pr)*Math.min(40,b.L*.18)*q[2]}
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(q[0],q[1],1.6*q[2],.8*q[2],0,0,7);c.fill();
     if(b.fly>0){const tail=P(b.x-b.dx*7,b.y-b.dy*7);c.strokeStyle='rgba(231,216,180,.48)';c.lineWidth=.7*q[2];c.beginPath();c.moveTo(tail[0],tail[1]-lift);c.lineTo(q[0],q[1]-lift);c.stroke()}
@@ -5729,7 +5906,7 @@ function drawBattle(v){
   $('battle').classList.toggle('is-paused',!!v.paused&&!B.done);
 }
 function drawCommandOverlay(v,c){
-  const B=v.B,sel=selOf(v),z=v.view.z,markers=new Set();c.save();c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(v.acks?.length)drawAcks(v,c);
+  const B=v.B,sel=selOf(v),z=v.view.z,markers=new Set();c.save();c.setTransform(BTF[0],0,0,BTF[0],BTF[1],BTF[2]);if(v.acks?.length)drawAcks(v,c);if(v.shout)drawShout(v,c);
   if(v.wallAimMode&&B.seg){for(let i=0;i<B.seg.length;i++){if(B.seg[i]<=0)continue;const p=segPoint(B,i),q=P(p.x,p.y);c.fillStyle='#171a15';c.strokeStyle='#ffe49d';c.lineWidth=1.5/z;c.beginPath();c.arc(q[0],q[1],9/z,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#ffe49d';c.font=`bold ${10/z}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),q[0],q[1])}}
   for(let i=0;i<sel.length;i++){
     const r=sel[i],q=P(r.x,r.y),points=r.men.filter(m=>m.alive).map(m=>P(m.x,m.y));if(!points.length)continue;
@@ -5741,7 +5918,8 @@ function drawCommandOverlay(v,c){
     c.setLineDash([5/z,4/z]);c.lineWidth=2/z;c.strokeStyle=col;c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(d[0],d[1]);c.stroke();c.setLineDash([]);
     const marker=wallAim?`breach:${r.wallTarget}`:r.wallPost!=null?`wall:${r.wallPost}`:r.goal||dest.house?`move:${dest.x}:${dest.y}`:`target:${target?.id}:${person?.role||''}`;if(markers.has(marker))continue;markers.add(marker);
     c.beginPath();c.ellipse(d[0],d[1],12/z,6/z,0,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(d[0],d[1]);c.lineTo(d[0],d[1]-23/z);c.stroke();
-    c.fillStyle='#171a15';c.fillRect(d[0]-35/z,d[1]-35/z,70/z,13/z);c.fillStyle=col;c.textAlign='center';c.fillText(wallAim?(B.seg[r.wallTarget]>0?'BREACH HERE':'BREACHED'):r.wallPost!=null?'WALL POST':r.goal?'MOVE':dest.house?'FIRE HERE':person?PERSONNEL[person.role].toUpperCase():r.forced?'ATTACK':'TARGET',d[0],d[1]-25/z);
+    const tag=wallAim?(B.seg[r.wallTarget]>0?'BREACH HERE':'BREACHED'):r.wallPost!=null?'WALL POST':r.goal?'MOVE':dest.house?'FIRE HERE':person?PERSONNEL[person.role].toUpperCase():r.forced?'ATTACK':'TARGET';
+    c.font=`bold ${12/z}px ui-sans-serif,sans-serif`;const tw=c.measureText(tag).width+14/z;c.fillStyle='#171a15';c.fillRect(d[0]-tw/2,d[1]-41/z,tw,19/z);c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(tag,d[0],d[1]-31/z);
   }
   c.restore();
 }
@@ -5828,7 +6006,7 @@ function refreshBattleStatus(v){
 }
 // Whom an order reaches: the selected troops, or the whole army when nobody is selected.
 const troopsOf=v=>{const s=selOf(v);return s.length?s:v.B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken)};
-const ORDER_HELP={ready:'Stay in line and fire when loaded',advance:'Go toward the enemy and fire',charge:'Run in and fight hand to hand',flank:'Go around the enemy’s side',wait:'Stay here',stand:'Stay here and fire',shoot:'Fire carbines from a distance',fire:'Fire at enemy troops',counter:'Fire at enemy guns',walls:'Fire at the walls to open a gap',houses:'Fire over the walls at the houses'};
+const ORDER_HELP={attack:'Close in, fire, and charge when the time is right',ready:'Stay in line and fire when loaded',advance:'Go toward the enemy and fire',charge:'Run in and fight hand to hand',flank:'Go around the enemy’s side',wait:'Stay here',stand:'Stay here and fire',shoot:'Fire carbines, and draw swords up close',fire:'Fire at enemy troops',counter:'Fire at enemy guns',walls:'Fire at the walls to open a gap',houses:'Fire over the walls at the houses'};
 // The third row: special orders for the selection or the whole army. It slides sideways.
 const HIT={general:'Hit general'};
 function toolRow(v,troops,dis){
@@ -5836,7 +6014,7 @@ function toolRow(v,troops,dis){
   return `<div class="btools" id="btools" role="group" aria-label="Special orders"><button class="btn ${v.moveMode?'brass':''}" data-act="bmove" ${dis}>Move to</button>${foot.length?`<button id="bline" class="btn" data-act="bline" ${dis}>Advance in line</button>`:''}<button class="btn" data-act="bpersonnel" data-v="general" data-again="clear" ${dis}>${HIT.general}</button>${v.ps===1&&v.B.seg&&foot.length?`<button id="bwall" class="btn" data-act="bwall" ${dis}>To the walls</button>`:''}${v.ps===0&&v.B.seg&&troops.some(r=>isGun(r.type))?`<button id="bwallpoint" class="btn ${v.wallAimMode?'brass':''}" data-act="bwallpoint" ${dis}>Aim at wall</button>`:''}</div>`;
 }
 // Who (tap to select, tap again to release) and what (applies to the selection, or to the whole army).
-const BAR_ORDERS={foot:[['advance','Advance'],['charge','Charge!'],['ready','Hold & fire'],['flank','Flank']],horse:[['charge','Charge!'],['flank','Flank'],['shoot','Shoot'],['wait','Hold']],guns:[['fire','Bombard'],['counter','Hit guns'],['walls','Hit walls'],['houses','Hit houses'],['stand','Hold & fire']]};
+const BAR_ORDERS={foot:[['attack','Attack!'],['charge','Charge!'],['ready','Hold & fire'],['flank','Flank']],horse:[['charge','Charge!'],['flank','Flank'],['shoot','Shoot'],['wait','Hold']],guns:[['fire','Bombard'],['counter','Hit guns'],['walls','Hit walls'],['houses','Hit houses'],['stand','Hold & fire']]};
 const ALL_ORDERS=[['attack','Attack!'],['hold','Hold & fire'],['charge','All charge!'],['retreat','Retreat']];
 // Walls and houses are targets only for the besieger, and only while there are any.
 const gunOrderFits=(v,o)=>o==='walls'?v.ps===0&&!!v.B.seg:o==='houses'?v.ps===0&&!!v.B.town:true;
@@ -5873,19 +6051,31 @@ function lineAdvance(v){
   if(!stop)spreadLine(B,foot);for(const r of foot){orderFormation(r,stop?'auto':'line');heed(B,r)}obeyed(v,foot,'advance');
   orderBanner(v,stop?'Forward in column: faster, but no fire on the way':'Forward in line: slower, with every musket ready');SND.command(true);
 }
-const PLANS={attack:{foot:'advance',horse:'auto',guns:'fire'},hold:{foot:'ready',horse:'wait',guns:'stand'},charge:{foot:'charge',horse:'charge',guns:'fire'}};
+const PLANS={attack:{foot:'attack',horse:'auto',guns:'fire'},hold:{foot:'ready',horse:'wait',guns:'stand'},charge:{foot:'charge',horse:'charge',guns:'fire'}};
 // The army order everybody is following now, so that its button stays lit.
-const planOn=(v,kind,troops)=>{const plan=PLANS[kind];return !!plan&&troops.length>0&&troops.every(r=>{const o=ordOf(v.B,r),w=plan[grp(r.type)];return !r.goal&&(o===w||w==='fire'&&o==='walls')})};
+const planOn=(v,kind,troops)=>{const plan=PLANS[kind];return !!plan&&troops.length>0&&troops.every(r=>{const o=ordOf(v.B,r),w=plan[grp(r.type)];return !r.goal&&(o===w||w!=='walls'&&o==='walls')})};
 // Every order is answered at once: the units it reaches light up with a sign of what they will do, also while the battle is paused.
 const ACK_TIME=1500;
 function obeyed(v,units,kind){const t=performance.now(),L=units.filter(r=>r.n&&!r.broken);if(v.sel?.length&&!v.group)for(const r of L)r.relief=v.B.t; // chosen by hand: it goes now, also from the second line
-  if(L.length)v.acks=[...(v.acks||[]).filter(a=>!L.includes(a.r)&&t-a.t<ACK_TIME),...L.map(r=>({r,kind,t}))]}
+  if(L.length)v.acks=[...(v.acks||[]).filter(a=>!L.includes(a.r)&&t-a.t<ACK_TIME),...L.map(r=>({r,kind,t}))];
+  if(L.length)generalShouts(v,kind)}
+// The general calls every order out loud, in the language of his crown: heard, and written over his head.
+const SHOUT_TIME=1700,SHOUT_OF=k=>k==='charge'?'charge':['attack','advance','flank','auto','move'].includes(k)?'forward':['fire','counter','walls','houses','shoot'].includes(k)?'fire':'hold';
+function generalShouts(v,kind){
+  const g=v.B.regs.find(r=>r.type==='gen'&&r.side===v.ps),m=g?.men.find(m=>m.role==='general'&&m.alive),t=performance.now();if(!m||t-(v.shout?.t??-1e9)<700)return;
+  const cmd=SHOUT_OF(kind),crown=NF(v.ps?v.o.df:v.o.af).name,say=SHOUTS[crown]?.[cmd];if(!say)return;g.shoutT=v.B.t;g.shoutAt=t;v.shout={m,t,text:say[0]};SND.shout(crown,cmd)}
+function drawShout(v,c){
+  const q=v.shout,u=q?(performance.now()-q.t)/SHOUT_TIME:1;if(u>=1||!q.m.alive){v.shout=null;return}
+  const z=v.view.z,p=P(q.m.x,q.m.y),a=u<.08?u/.08:u>.75?(1-u)/.25:1,size=17/z;c.save();c.globalAlpha=a;c.font=`italic 700 ${size}px Georgia,serif`;const w=c.measureText(q.text).width+size*.9,h=size*1.55,x=clamp(p[0],v.view.L+w/2+4/z,v.view.L+(v.viewW||FW)/z-w/2-4/z),y=p[1]-34-h;
+  c.fillStyle='rgba(247,239,216,.95)';c.strokeStyle='#4a3520';c.lineWidth=1.4/z;c.beginPath();c.roundRect?c.roundRect(x-w/2,y,w,h,size*.35):c.rect(x-w/2,y,w,h);c.fill();c.stroke();
+  c.beginPath();c.moveTo(p[0]-size*.3,y+h-.5/z);c.lineTo(p[0],y+h+size*.5);c.lineTo(p[0]+size*.3,y+h-.5/z);c.fill();
+  c.fillStyle='#3a2414';c.textAlign='center';c.textBaseline='middle';c.fillText(q.text,x,y+h*.54);c.restore()}
 const orderBanner=(v,t)=>v.B.fx.banner(v.paused?`${t} · on Resume`:t);
-const ACK_GO=new Set(['advance','charge','flank','auto','move','shoot']);
+const ACK_GO=new Set(['attack','advance','charge','flank','auto','move','shoot']);
 function drawAcks(v,c){
   const now=performance.now(),z=v.view.z;v.acks=(v.acks||[]).filter(a=>now-a.t<ACK_TIME&&a.r.n);
   for(const {r,kind,t} of v.acks){const u=(now-t)/ACK_TIME,a=u<.12?u/.12:1-(u-.12)/.88,live=r.men.filter(m=>m.alive);if(!live.length)continue;
-    const go=ACK_GO.has(kind),hot=kind==='charge'||kind==='auto',col=hot?'255,150,96':go?'255,226,140':['fire','counter','walls','houses'].includes(kind)?'255,176,112':'170,220,255',grow=v.calm?3:2+7*Math.min(1,u*3);
+    const go=ACK_GO.has(kind),hot=kind==='charge'||kind==='auto'||kind==='attack',col=hot?'255,150,96':go?'255,226,140':['fire','counter','walls','houses'].includes(kind)?'255,176,112':'170,220,255',grow=v.calm?3:2+7*Math.min(1,u*3);
     const x0=Math.min(...live.map(m=>m.x))-grow-3,x1=Math.max(...live.map(m=>m.x))+grow+3,y0=Math.min(...live.map(m=>m.y))-grow-2,y1=Math.max(...live.map(m=>m.y))+grow+3,q=[P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)];
     c.lineJoin=c.lineCap='round';c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=`rgba(${col},${.26*a})`;c.fill();c.lineWidth=2.4/z;c.strokeStyle=`rgba(${col},${.95*a})`;c.stroke();
     // Which way: to the place, to the enemy, or a firm bar in front of a unit that stands.
@@ -5898,14 +6088,14 @@ function armyOrder(v,kind){
   const B=v.B,sel=selOf(v),units=sel.length?sel:B.regs.filter(r=>r.side===v.ps&&r.n&&r.type!=='gen'&&!r.broken);
   const plan={...PLANS[kind]};if(!PLANS[kind])return;
   // Before closed walls the guns must first open a way in.
-  const shut=v.ps===0&&!!B.seg&&!B.breaches.length&&kind!=='hold';if(shut)plan.guns='walls';
+  const shut=v.ps===0&&!!B.seg&&!B.breaches.length;if(shut)plan.guns='walls';
   if(!sel.length)B.orders[v.ps]={...plan};
   if(plan.foot==='ready')spreadLine(B,units);
   for(const r of units){const o=plan[grp(r.type)];leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.ord=sel.length?o:null;r.goal=null;r.forced=null;r.focusMan=null;r.flanked=false;r.flankPoint=null;r.dug=false;r.digT=0;
     if(o==='ready'){orderFormation(r,'line');r.target=null;r.retarget=0}else if(isFoot(r.type)&&r.formOrder)orderFormation(r,'auto');if(o==='charge'&&isFoot(r.type))changeFormation(r,'line');heed(B,r)}
   for(const g of['foot','horse','guns'])obeyed(v,units.filter(r=>grp(r.type)===g),plan[g]);
-  if(plan.foot==='advance')v.trainedOrder=true;
-  orderBanner(v,shut?units.some(r=>isGun(r.type))?'Guns on the walls! The army storms in at the first gap':'To the walls! They go in at the first gap':{attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command(true);if(kind==='charge'){readyVolley(B,v.ps,false);SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
+  if(plan.foot==='attack')v.trainedOrder=true;
+  orderBanner(v,shut&&kind!=='hold'?units.some(r=>isGun(r.type))?'Guns on the walls! The foot waits for the gap, then storms in':'To the walls! They go in at the first gap':{attack:'The army goes forward!',hold:'Stand firm and fire at will',charge:'Charge! Charge!'}[kind]);SND.command(true);if(kind==='charge'){readyVolley(B,v.ps,false);SND.bugle();SND.cheer(.5)}else if(kind==='attack')SND.cheer(.3);
 }
 function renderBattleUI(v){
   const focused=document.activeElement,focusData=focused?.closest?.('#bctl,#bquick,#bbar')?{...focused.dataset}:null;
@@ -5916,7 +6106,7 @@ function renderBattleUI(v){
   const ob=(g,val,active)=>`<button class="btn sm border-option ${active===val?'brass':''}" data-act="bo" data-g="${g}" data-v="${val}" aria-pressed="${active===val}" ${dis}><b>${ORDN[val]}</b><small>${ORDER_HELP[val]}</small></button>`;
   const orders=(g,selected)=>{const active=troops.filter(r=>grp(r.type)===g),opts=ORDS[g].filter(o=>gunOrderFits(v,o));
     return `<div class="order-section"><div class="lbl">${{foot:'Infantry orders',horse:'Cavalry orders',guns:'Artillery orders'}[g]}${selected?'':' · whole army'}</div><div class="order-grid">${opts.map(o=>ob(selected?'sel-'+g:g,o,active.length&&active.every(r=>ordOf(B,r)===o&&!personnelTarget(r))?o:'')).join('')}</div></div>`};
-  const training=v.o.guided?`<div class="bsel">${!v.trainedOrder?'Tap Foot, then Advance.':!v.trainedResume?'Press Resume to let orders take effect.':!v.trainedFlank?'Tap Horse, then Flank.':'Training complete. Pause any time to give orders.'}</div>`:'';
+  const training=v.o.guided?`<div class="bsel">${!v.trainedOrder?'Tap Foot, then Attack!':!v.trainedResume?'Press Resume to let orders take effect.':!v.trainedFlank?'Tap Horse, then Flank.':'Training complete. Pause any time to give orders.'}</div>`:'';
   $('battle').classList.toggle('sheet-open',!!v.more);
   $('bbar').innerHTML=commandBar(v,sel,groups,dis);if($('btools'))$('btools').scrollLeft=slid;
   $('bquick').innerHTML=`<button id="bpause" class="btn brass" data-act="bpause" aria-pressed="${!!v.paused}" ${dis}>${v.paused?'Resume':'Pause'}</button><button class="btn" data-act="bspeed" aria-label="Battle speed">×${v.speed}</button><button id="bvolley" class="btn" data-act="bvolley" ${dis}>Volley!</button><button id="brally" class="btn" data-act="brally">Rally</button><button class="btn" data-act="bmore" aria-expanded="${!!v.more}">${v.more?'Close':'More'}</button>`;
@@ -6003,7 +6193,7 @@ function tapField(e){
     if(best.broken){v.B.fx.banner(`${best.label} is running and hears no orders`);return}
     const had=!v.group&&sel.includes(best);if(!v.addMode)v.more=false;pickUnits(v,v.addMode?(sel.includes(best)?sel.filter(r=>r!==best):[...sel,best]):had&&sel.length===1?[]:[best])}
   else if(sel.length){
-    if(best){for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.forced=best;r.focusMan=null;r.goal=null;if(isFoot(r.type)&&!['charge','ready'].includes(ordOf(v.B,r)))r.ord='advance';if(isHorse(r.type)&&!['shoot','flank'].includes(ordOf(v.B,r)))r.ord='charge';heed(v.B,r)}
+    if(best){for(const r of sel){leaveWallPost(r);r.wallTarget=r.houseTarget=r.gap=null;r.manualFace=false;r.forced=best;r.focusMan=null;r.goal=null;if(isFoot(r.type)&&!['charge','ready'].includes(ordOf(v.B,r)))r.ord='attack';if(isHorse(r.type)&&!['shoot','flank'].includes(ordOf(v.B,r)))r.ord='charge';heed(v.B,r)}
       for(const r of sel)obeyed(v,[r],isGun(r.type)?'fire':ordOf(v.B,r));orderBanner(v,`${sel.length>1?sel.length+' units':sel[0].label} ordered against ${best.label}`)}
     else if(!v.moveMode&&(h=>h&&sel.some(r=>isGun(r.type)))(tappedHouse(v,vx,vy))){const h=tappedHouse(v,vx,vy),guns=sel.filter(r=>orderHouse(v.B,r,h));obeyed(v,guns,'houses');orderBanner(v,`${guns.length>1?guns.length+' batteries fire':guns[0]?.label+' fire'} on the ${HOUSE_NAME[h.kind]||'house'}`);SND.command();renderBattleUI(v);return}
     else if(v.moveMode){const g=UP(vx,vy),cx=sel.reduce((a,r)=>a+r.x,0)/sel.length,cy=sel.reduce((a,r)=>a+r.y,0)/sel.length;
@@ -6020,7 +6210,7 @@ document.addEventListener('click',e=>{const v=BV;if(!v||v.closed||!selOf(v).leng
 function liveBattle(o){
   startBattleArt();
   return new Promise(resolve=>{
-    o.perk=[perkOf(o.af),perkOf(o.df)];const B=makeBattle(o),ps=o.af===0?0:o.df===0?1:-1;B.player=ps;if(ps>=0)B.orders[ps]={foot:'ready',horse:'wait',guns:'stand'};
+    o.perk=[perkOf(o.af),perkOf(o.df)];const B=makeBattle(o),ps=o.af===0?0:o.df===0?1:-1;B.player=ps;if(ps>=0)B.orders[ps]={foot:'ready',horse:'wait',guns:ps===0&&B.seg?'walls':'stand'};
     const reviewFire=location.hash==='#practice-fire'||location.hash==='#practice-close';
     if(reviewFire&&ps>=0)B.orders[ps]={foot:'advance',horse:'charge',guns:'fire'};
     $('battle').classList.remove('expanded','orders-open');
@@ -6032,7 +6222,7 @@ function liveBattle(o){
     clearPointers();v.calm=reducedMotion();
     const tl=T(o.p),wk=o.fortKind;
     $('btitle').textContent=o.place?`${wk?'Siege':'Battle'} of ${o.place}`:`Battle of ${placeName(o.p)}`;
-    $('bsub').textContent=cap1(`${fname(o.af)} attacks ${o.def&&cnt(o.def)?fname(o.df):o.df===CITYF?'the garrison':'the '+fname(o.df)+' garrison'} · ${TER[o.terrain||tl.t].n.toLowerCase()}${o.river?' across a river':''}${wk==='fort'?' · stone star fort':wk==='palisade'?' · wooden fort':wk==='capital'?(o.city?' · walled city':' · city walls'):''}`);
+    $('bsub').textContent=cap1(`${fname(o.af)} attacks ${o.def&&cnt(o.def)?fname(o.df):o.df===CITYF?'the garrison':'the '+fname(o.df)+' garrison'} · ${TER[o.terrain||tl.t].n.toLowerCase()}${o.river?' across a river':''}${wk==='fort'?' · stone star fort':wk==='palisade'?' · wooden fort':o.trench?' · trenches':wk==='capital'?(o.city?' · walled city':' · city walls'):''}`);
     $('bzfort').hidden=!wk;$('bzfort').textContent=wk==='capital'?'View city':'View fort';$('bzfort').classList.toggle('brass',location.hash==='#review-fort');
     renderBattleUI(v);$('bpause')?.focus?.();sizeBattle(v);drawGround(v);B.fx=fxOf(v);SND.init();SND.syncBattle(v);SND.music(true,true);
     let reviewWarmup=reviewFire?(location.hash==='#practice-close'?150:690):0;
@@ -6165,6 +6355,7 @@ function paintBuilding(ctx,ts,b,cx,cy,owner){
     case'capital':walled(true);break;
     case'city':walled(false);break;
     case'fort':ctx.fillStyle='rgba(23,23,19,.28)';star(ctx,cx+s*.1,cy+s*.15,5,s*1.35,s*.82);ctx.fill();ctx.fillStyle='#665d4c';star(ctx,cx,cy,5,s*1.35,s*.82);ctx.fill();ctx.stroke();ctx.fillStyle='#bfb29a';star(ctx,cx,cy,5,s*1.13,s*.69);ctx.fill();ctx.stroke();ctx.fillStyle='#777558';star(ctx,cx,cy,5,s*.78,s*.46);ctx.fill();house(cx,cy,s*.54,'#66564a');break;
+    case'trench':for(const [c,w]of[['#4a3823',.5],['#a88a5a',.2]]){ctx.strokeStyle=c;ctx.lineWidth=s*w;ctx.beginPath();ctx.moveTo(cx-s*1.2,cy+s*.3);ctx.lineTo(cx-s*.5,cy-s*.15);ctx.lineTo(cx+s*.1,cy+s*.3);ctx.lineTo(cx+s*.7,cy-s*.15);ctx.lineTo(cx+s*1.3,cy+s*.3);ctx.stroke()}ctx.lineWidth=Math.max(1,ts/45);break;
     case'palisade':ctx.fillStyle='rgba(24,24,17,.25)';ctx.beginPath();ctx.arc(cx+s*.1,cy+s*.13,s*1.1,0,7);ctx.fill();ctx.fillStyle='#777d50';ctx.beginPath();ctx.arc(cx,cy,s*.91,0,7);ctx.fill();ctx.strokeStyle='#674a2e';ctx.lineWidth=Math.max(2,ts/15);ctx.beginPath();ctx.arc(cx,cy,s*.97,.15,Math.PI*1.92);ctx.stroke();ctx.lineWidth=Math.max(1,ts/45);house(cx,cy,s*.67,'#6b5b45');break;
     case'farm':ctx.fillStyle='#d9b24c';ctx.fillRect(cx-s*1.15,cy+s*.1,s*2.3,s*.8);ctx.strokeRect(cx-s*1.15,cy+s*.1,s*2.3,s*.8);ctx.lineWidth=Math.max(.7,ts/50);for(let k=1;k<5;k++){ctx.beginPath();ctx.moveTo(cx-s*1.15+k*s*.46,cy+s*.1);ctx.lineTo(cx-s*1.15+k*s*.46,cy+s*.9);ctx.stroke()}ctx.lineWidth=Math.max(1.1,ts/30);house(cx-s*.35,cy-s*.35,s*1.15,'#a8402f');break;
     case'sawmill':house(cx-s*.35,cy-s*.25,s*1.2,'#5b6b3c');for(const[dx,dy]of[[.35,.72],[.95,.72],[.65,.25]]){ctx.fillStyle='#c99a5b';ctx.beginPath();ctx.arc(cx+dx*s,cy+dy*s,s*.3,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#8a5f33';ctx.beginPath();ctx.arc(cx+dx*s,cy+dy*s,s*.1,0,7);ctx.fill()}break;
@@ -6245,7 +6436,7 @@ function draw(){
   const armyOn=new Set(S.armies.map(a=>a.p));
   for(let p=0;p<G.n;p++){const t=T(p);if(!t.b)continue;const x=G.c[p][0]*ts,y=(G.c[p][1]-(armyOn.has(p)?.3:.08))*ts,big=t.b==='capital'||t.b==='city',xs=t.x||[];
     if(!near&&p!==sel){ // from afar only what decides the war
-      if(big)drawBuilding(t.b,x,y,t.o,t.b==='capital'?1.75:1.4);else if(t.b==='town'||t.b==='village')drawBuilding(t.b,x,y,t.o,t.b==='town'?1.05:.85);else if(wallsOf(t))drawBuilding(fortIn(t)?'fort':t.b,x,y,t.o,.95);continue}
+      if(big)drawBuilding(t.b,x,y,t.o,t.b==='capital'?1.75:1.4);else if(t.b==='town'||t.b==='village')drawBuilding(t.b,x,y,t.o,t.b==='town'?1.05:.85);else if(wallsOf(t))drawBuilding(wallsOf(t),x,y,t.o,.95);continue}
     const n=p===sel?xs.length:0;for(let k=0;k<Math.min(2,n);k++)drawBuilding(xs[k].b,x+(k?-.36:.36)*ts,y-ts*.12,t.o,.74);
     drawBuilding(t.b,x,y+(n?ts*.07:0),t.o,big?1.4:n?1.08:1.1);if(n>2)drawBuilding(xs[2].b,x+.38*ts,y+ts*.24,t.o,.66)}
   for(const q of S.construction||[]){const t=T(q.p);if(!t||t.o!==0||!near&&q.p!==sel)continue;const x=G.c[q.p][0]*ts,y=(G.c[q.p][1]-.2)*ts,done=Math.min(1,(S.turn-q.started)/Math.max(1,q.ready-q.started));if(!t.b)drawScaffold(x,y,done);else{ctx.save();ctx.translate(x-ts*.36,y);ctx.scale(.55,.55);drawScaffold(0,0,done);ctx.restore()}}
@@ -6281,6 +6472,7 @@ function drawArmy(a,near){
   ctx.fillStyle=N.col;ctx.fill();ctx.strokeStyle=ready?'#ffe9a8':'rgba(27,24,18,.7)';ctx.lineWidth=ready?2.2:1.2;ctx.stroke();
   ctx.fillStyle=N.txt;ctx.font=`bold ${Math.round(h*.68)}px ui-sans-serif,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,by+h*.54);
   healthBar(a,x-w/2-1,by+h+2,w+2,Math.max(4,h*.24));
+  if(inCamp(a)){const k=Math.max(7,ts*.19);for(const [dx,dy,q]of[[-.78,.1,.8],[.8,.16,.8],[0,-.35,1]]){const X=x+dx*w*.9,Y=by+h*(.3+dy),r=k*q;ctx.fillStyle='rgba(20,16,10,.3)';ctx.beginPath();ctx.ellipse(X,Y+1,r*1.25,r*.3,0,0,7);ctx.fill();ctx.strokeStyle='#5b4a30';ctx.lineWidth=1;ctx.fillStyle='#efe6cd';ctx.beginPath();ctx.moveTo(X-r,Y);ctx.lineTo(X-r*.15,Y-r*1.35);ctx.lineTo(X+r,Y);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#c9b88f';ctx.beginPath();ctx.moveTo(X-r*.15,Y-r*1.35);ctx.lineTo(X+r,Y);ctx.lineTo(X+r*.2,Y);ctx.closePath();ctx.fill();ctx.fillStyle='#4a3a26';ctx.beginPath();ctx.moveTo(X-r*.42,Y);ctx.lineTo(X-r*.2,Y-r*.75);ctx.lineTo(X+r*.02,Y);ctx.closePath();ctx.fill()}}
   if(a.gen){star(ctx,x-w/2,by,5,h*.3,h*.13);ctx.fillStyle='#f3d58a';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke()}
   ctx.restore();
 }
@@ -6391,8 +6583,8 @@ function render(){
   $('desk').classList.toggle('card-tile',UI.tab==='tile');$('panel').innerHTML=contextualHelp()+{tile:tilePanel,realm:realmPanel,diplo:diploPanel,council:councilPanel,lands:landsPanel}[UI.tab]();
   $('recovery').hidden=!P.recovery;$('recovery').innerHTML=P.recovery?`<strong>The crown can still recover.</strong> ${recoveryText(0)} <button class="btn sm" data-act="recoverymap">Show lost capital</button>`:'';
   const a=S.sel!=null&&armyAt(S.sel);
-  $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0&&UI.tab!=='lands'?'Tap a bright land to march. Red means battle.':S.inbox.length?`${S.inbox.length} letter${S.inbox.length===1?'':'s'} waiting.`:S.sel!=null||UI.tab==='lands'?'':'Tap a land or an army.';
-  showFortButton();$('mail').hidden=!S.inbox.length;$('mail').textContent=`✉ ${S.inbox.length}`;$('mail').title='Read your letters';
+  $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0&&UI.tab!=='lands'?'Tap a bright land to march. Red means battle.':S.inbox.length?letterText()+'.':S.sel!=null||UI.tab==='lands'?'':'Tap a land or an army.';
+  showFortButton();$('mail').hidden=!S.inbox.length;$('mail').textContent=demands().length?`✉ ${demands().length} of ${S.inbox.length}`:`✉ ${S.inbox.length}`;$('mail').title=letterText();$('mail').setAttribute('aria-label',letterText());
   $('endbtn').disabled=UI.busy;$('endbtn').textContent=S.over?'See how it ended':'End season';
   draw();
 }
@@ -6415,11 +6607,12 @@ function territoryWarHtml(p){
   return `<div class="row two territory-war"><button class="btn red" data-act="cwar" data-c="${i}">${confirm?'Confirm war on ':'Declare war on '}${esc(c.name)}</button></div>${confirm&&leagueOf(c).length>1?'<div class="fine neg">The whole City League will fight you.</div>':''}`;
 }
 // The fort is not in the building lists: tap a land of yours and the map itself offers it.
-const fortSite=p=>p!=null&&T(p).o===0&&!S.over&&!UI.busy&&canBuild(p,'fort')&&!projectAt(p)&&!(armyAt(p)&&armyAt(p).f!==0);
+const fortSite=p=>p!=null&&T(p).o===0&&!S.over&&!UI.busy&&!projectAt(p)&&!(armyAt(p)&&armyAt(p).f!==0)?Object.keys(WALL_RANK).filter(b=>canBuild(p,b)):[];
 function showFortButton(){
-  const n=$('mapfort'),p=S.sel;n.hidden=!fortSite(p);if(n.hidden)return;
-  const cost=buildCost(0,p,'fort'),miss=cost-S.fac[0].gold,small=UI.tab==='lands',html=`${small?'':thumb('fort')}<span><b>${T(p).b==='palisade'?'Stone fort':'Build fort'}</b><small>${miss>0?`Need ${miss} more`:`${cost} gold`}</small></span>`;
-  n.classList?.toggle('slim',small);n.classList?.toggle('off',miss>0);if(miss>0)n.dataset.why=`Fort: you need ${miss} more gold.`;else delete n.dataset.why;n.title=wallsOf(T(p))==='capital'?'2 more guns on the walls':BLD.fort.d;if(n.dataset.k!==html){n.dataset.k=html;n.innerHTML=html}
+  const n=$('mapfort'),p=S.sel,L=fortSite(p);n.hidden=!L.length;if(!L.length)return;const small=UI.tab==='lands',open=L.length===1||UI.defs===p;
+  const one=b=>{const cost=buildCost(0,p,b),miss=cost-S.fac[0].gold;return `<button class="defbtn ${miss>0?'off':''}" data-act="build" data-b="${b}" data-p="${p}" title="${wallsOf(T(p))==='capital'?'2 more guns on the walls':BLD[b].d}" ${miss>0?`data-why="${BLD[b].n}: you need ${miss} more gold."`:''}>${small?'':thumb(b)}<span><b>${BLD[b].n}</b><small>${miss>0?`Need ${miss} more`:`${cost} gold`}</small></span></button>`};
+  const html=(L.length>1?`<button class="defbtn head" data-act="defs" aria-expanded="${open}">${small||open?'':thumb(L.at(-1))}<span><b>${open?'×':'Defences'}</b>${open?'':`<small>from ${buildCost(0,p,L[0])} gold</small>`}</span></button>`:'')+(open?L.map(one).join(''):'');
+  n.classList?.toggle('slim',small);n.classList?.toggle('open',open&&L.length>1);if(n.dataset.k!==html){n.dataset.k=html;n.innerHTML=html}
 }
 // The territory card: name and owner, key facts, then one block of actions at a time.
 function provinceFacts(p){
@@ -6434,13 +6627,13 @@ function nearestArmy(p){return S.armies.filter(a=>a.f===0).sort((a,b)=>hop(a.p,p
 function readyArmies(){return S.armies.filter(a=>a.f===0&&a.mv>0)}
 function nextArmyHtml(p){const L=readyArmies(),i=L.findIndex(a=>a.p===p),n=L[(i+1)%L.length];return L.length>(i>=0?1:0)?`<button class="btn sm" data-act="site" data-p="${n.p}">${i>=0?'Next army':'Go to army'} ›</button>`:''}
 function armyCardHtml(a,p){
-  const t=T(p),P=S.fac[0],nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n)),lv=lvlOf(a.gen),pick=UI.part?.id===a.id&&a.mv>0?UI.part:null,sent=pick?UT.reduce((n,k)=>n+Math.min(a.u[k],pick.u[k]),0):0;armyRecord(a);
-  return `<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>Strength ${Math.round(armyStr(a))} · ${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:'has marched'}</span></div>
-    ${healthHtml(a)}${skillHtml(a)}
+  const t=T(p),P=S.fac[0],lv=lvlOf(a.gen),pick=UI.part?.id===a.id&&a.mv>0?UI.part:null,sent=pick?UT.reduce((n,k)=>n+Math.min(a.u[k],pick.u[k]),0):0;armyRecord(a);
+  return `<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>Strength ${Math.round(armyStr(a))} · ${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:inCamp(a)?'in camp':'has marched'}</span></div>
+    ${healthHtml(a)}${canCamp(a)||inCamp(a)?`<button class="btn sm campbtn ${inCamp(a)?'':'brass'}" data-act="camp">${inCamp(a)?'Break camp':`Make camp · +${campGain(a)} health · no march this season`}</button>`:''}${skillHtml(a)}
     ${pick?`<div class="picks">${UT.filter(k=>a.u[k]).map(k=>`<div class="pick"><button data-act="pick" data-u="${k}" data-n="x" aria-pressed="${pick.u[k]>0}">${unitPic(k)}<small>${UNIT[k].s}</small></button><button class="btn sm" data-act="pick" data-u="${k}" data-n="-1" aria-label="One less ${UNIT[k].s}" ${pick.u[k]>0?'':'disabled'}>−</button><b>${pick.u[k]} of ${a.u[k]}</b><button class="btn sm" data-act="pick" data-u="${k}" data-n="1" aria-label="One more ${UNIT[k].s}" ${pick.u[k]<a.u[k]?'':'disabled'}>+</button></div>`).join('')}${a.gen?`<button class="btn sm ${pick.gen?'brass':''}" data-act="pick" data-u="gen" aria-pressed="${pick.gen}">${pick.gen?'General goes along':'General stays here'}</button>`:''}</div>
     <div class="fine">${sent?`${sent} of ${cnt(a.u)} units will march. Tap a bright land.`:'Choose at least one unit.'}</div>`:`<div class="troops">${UT.filter(k=>a.u[k]).map(k=>`<span class="troop">${unitPic(k==='inf'&&a.gren?'gren':k)}<b>${a.u[k]}</b><small>${k==='inf'&&a.gren?'Grenadiers':UNIT[k].s}</small></span>`).join('')}</div>`}
     ${a.gen?`<div class="fine">General ${a.gen.name}, level ${lv} · +${4*lv}% in battle</div>`:''}
-    <div class="row">${cnt(a.u)>1&&a.mv>0?`<button class="btn sm" data-act="choose" aria-pressed="${!!pick}">${pick?'Send everyone':'Choose units'}</button>`:''}${!a.gen&&t.o===0&&nm?`<button class="btn sm" data-act="appoint" ${P.gold>=GEN_COST?'':'disabled'}>Add general · ${GEN_COST} gold</button>`:''}${nextArmyHtml(p)}</div>
+    <div class="row">${cnt(a.u)>1&&a.mv>0?`<button class="btn sm" data-act="choose" aria-pressed="${!!pick}">${pick?'Send everyone':'Choose units'}</button>`:''}${generalHtml(a)}${nextArmyHtml(p)}</div>
     <details><summary>Record</summary><p>${serviceText(armyRecord(a))}</p>${a.record.places.map(x=>`<p>${esc(x)}</p>`).join('')}${t.o===0?`<div class="row"><button class="btn sm red" data-act="disband">${UI.confirm==='disband'?'Tap again to dismiss':'Dismiss'} ${pick&&sent<cnt(a.u)?'the chosen units':'army'}</button></div>`:''}</details></div>`;
 }
 const seasonsText=n=>`${n} season${n===1?'':'s'}`;
@@ -6506,13 +6699,15 @@ const landOpen=p=>canGrow(p)&&!projectAt(p);
 function landPick(d){if(d.p==null||S.sel===+d.p)return;S.sel=+d.p;UI.part=null;centreMap()}
 function myLands(){const cap=capitalOf(0),rank=p=>T(p).b==='capital'?0:T(p).b&&!BLD[T(p).b]?1:2;
   return S.prov.map((t,i)=>i).filter(i=>T(i).o===0).sort((a,b)=>rank(a)-rank(b)||(cap<0?0:hop(a,cap)-hop(b,cap))||a-b)}
+const roadOpen=p=>!T(p).road&&T(p).t!=='water';
 function landsPanel(){
-  const mine=myLands(),free=mine.filter(landOpen).length;
+  const all=myLands(),free=all.filter(landOpen).length,bare=all.filter(roadOpen).length,show=UI.landShow==='room'&&free?'room':UI.landShow==='road'&&bare?'road':'all',mine=all.filter(p=>show==='all'||p===S.sel||(show==='room'?landOpen(p):roadOpen(p)));
   const row=(p,i)=>{const t=T(p),open=S.sel===p,a=armyAt(p),room=LAND_ROOM-civilOf(t).length,q=projectAt(p),tr=(S.recruitment||[]).filter(q=>q.f===0&&q.p===p).length,kind={capital:'Capital',village:'Village',town:'Town',city:'City'}[t.b]||TER[t.t].n,
-      state=a&&a.f!==0?['Enemy here','bad']:q?['Building','busy']:landOpen(p)?[`Room for ${room}`,'room']:['Full',''],next=mine[(i+1)%mine.length];
-    return `<div class="landrow ${open?'open':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:'',tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><em class="${state[1]}">${state[0]}</em></button>
+      state=a&&a.f!==0?['Enemy here','bad']:q?['Building','busy']:landOpen(p)?[`Room for ${room}`,'room']:['Full',''],road=t.road?['Road ✓','']:q?.b==='road'?['Road: building','busy']:['No road yet','room'],next=mine[(i+1)%mine.length];
+    return `<div class="landrow ${open?'open':''}"><button class="landhead" data-act="landopen" data-p="${p}" aria-expanded="${open}"><span><b>${esc(placeName(p))}</b><small>${[kind,a?.f===0?`army of ${cnt(a.u)}`:'',tr?`training ${tr}`:''].filter(Boolean).join(' · ')}</small></span><span class="marks"><em class="${state[1]}">${state[0]}</em><em class="rd ${road[1]}">${road[0]}</em></span></button>
     ${open?`<div class="landbody">${buildHtml(p,true)}${trainHtml(p,a,true)}<div class="row two"><button class="btn sm" data-act="landmap">${a?.f===0?'Army and details':'Details'}</button>${mine.length>1?`<button class="btn sm brass" data-act="landnext" data-p="${next}">Next: ${esc(placeName(next))} ›</button>`:''}</div></div>`:''}</div>`};
-  return `<div class="fine landsum">${mine.length} land${mine.length===1?'':'s'}${free?` · ${free} with room to build`:' · all full'}</div>`+mine.map(row).join('');
+  const tab=(k,n)=>`<button role="tab" data-act="landshow" data-v="${k}" aria-selected="${show===k}">${n}</button>`;
+  return (free||bare?`<div class="seg" role="tablist">${tab('all',`All ${all.length}`)}${free?tab('room',`Room ${free}`):''}${bare?tab('road',`No road ${bare}`):''}</div>`:`<div class="fine landsum">${all.length} lands · all full, all with a road</div>`)+mine.map(row).join('');
 }
 // The open row stays in sight, its name first.
 function showLand(){const box=$('panel'),r=box.querySelector?.('.landrow.open');if(!r?.getBoundingClientRect)return;
@@ -6596,11 +6791,11 @@ function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!
  S.fac[f].gold-=amount;S.fac[0].gold+=amount;S.inbox.splice(i,1);makePeace(0,f);log(`${fname(f)} pays you ${amount} gold in reparations for peace.`,true);checkOver();save();return true;
 }
 function msgHtml(m,i){if(m.type==='word')return wordHtml(m);const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
- return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':({ultimatum:'Give in',defied:'Go to war',insult:'Answer in kind',askland:'Give it back',askcut:'Agree',askaid:`Send ${m.amount} gold`,marriage:'Accept'})[m.type]||'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">${({ultimatum:"Refuse",defied:"Back down",insult:"Ignore"})[m.type]||"Reject"}</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
+ return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':m.type==='crebel'?`Send ${REBEL_GOLD} gold`:({ultimatum:'Give in',defied:'Go to war',insult:'Answer in kind',askland:'Give it back',askcut:'Agree',askaid:`Send ${m.amount} gold`,marriage:'Accept'})[m.type]||'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">${({ultimatum:"Refuse",defied:"Back down",insult:"Ignore",crebel:"Not now"})[m.type]||"Reject"}</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
 }
 function councilNotes(){
   const n=[],pm=playerMix(),top=UT.reduce((b,t)=>pm[t]>pm[b]?t:b,'inf');
-  n.push(`Your armies lean ${Math.round(pm[top]*100)}% ${UNIT[top].n.toLowerCase()}. Rival generals now favour ${UNIT[BEATEN[top][0]].n.toLowerCase()} to counter it.`);
+  n.push(`Your armies lean ${Math.round(pm[top]*100)}% ${UNIT[top].n.toLowerCase()}.`);
   const fw=avgFirstWar();
   n.push(fw==null?'You have not yet opened a war. Rivals judge you by your treaties for now.':`You usually open hostilities around season ${Math.round(fw)}. ${fw<12?'Neighbours now raise forts and larger garrisons early.':'Rivals expect a slow start from you.'}`);
   const tr=trust();n.push(`Treaty trust: ${Math.round(tr*100)}%. ${tr>.8?'Courts accept your pacts readily.':tr>.5?'Courts hesitate before signing with you.':'Courts expect betrayal and may strike you first.'}`);
@@ -6804,15 +6999,19 @@ function settingsHtml(){return`<h2>Settings</h2>
 <label class="sound-level" for="effectsvol"><span>Battle sounds</span><input id="effectsvol" type="range" min="0" max="100" step="5" value="${PREFS.effectsVol}" data-volume="effectsVol"><output id="effectsvolout">${PREFS.effectsVol}%</output></label>
 <div class="lbl">Tips while playing</div><button class="btn sm" data-act="togglehelp">${PREFS.contextHelp===true?'Turn tips off':'Turn tips on'}</button>
 <div class="lbl">Rival memory</div><div class="row"><button class="btn sm red" data-act="resetmem">${UI.confirm==='mem'?'Tap again to erase everything rivals have learned':'Erase rival memory'}</button></div>
+<div class="lbl">Start fresh</div><div class="row"><button class="btn sm red" data-act="fresh">Erase everything and start fresh…</button></div>
 <button class="btn brass" data-act="close">Done</button>`}
+// Everything the game keeps on this device, gone: only after a clear question, and never by itself.
+function freshHtml(){return `<h2>Start fresh?</h2><p>This erases your campaign, your settings, your practice armies and all that your rivals have learned about you on this device.</p><p><b>It cannot be undone.</b></p><button class="btn brass" data-act="settings">No, keep everything</button><button class="btn red" data-act="freshyes">Yes, erase everything</button>`}
+function startFresh(){for(const k of Object.keys(localStorage))if(k.startsWith('musket-crown'))localStorage.removeItem(k);WIPED=true;location.hash='';location.reload()}
 function chooser(){
   const pk=UI.pick,live=S&&!S.over&&S.started!==false;
   openModal(`<h2>New campaign</h2>${live?'<p>Starting over abandons the current campaign; rivals still learn from it.</p>':''}
   <div class="lbl">Your crown</div><div class="nations">${NATIONS.map((N,i)=>`<button class="opt" data-act="pnat" data-v="${i}" aria-pressed="${pk.nat===i}"><span class="sw" style="background:${N.col};border-color:${N.col2};width:16px;height:16px"></span><span style="display:flex;flex-direction:column"><b>${N.name}</b><span>${PERKS[N.name].d}</span></span></button>`).join('')}</div>
+  <div class="lbl">Difficulty</div>${Object.entries(DIFF).map(([k,D])=>`<button class="opt" data-act="pdiff" data-v="${k}" aria-pressed="${pk.diff===k}"><b>${D.n}</b><span>${D.d}</span></button>`).join('')}
   <div class="lbl">Map size</div><div class="nations three">${Object.entries(WORLDS).map(([k,W])=>`<button class="opt" data-act="psize" data-v="${k}" aria-pressed="${(pk.size||'medium')===k}"><b>${W.n}</b><span>${W.crowns} crowns</span></button>`).join('')}</div>
   <div class="lbl">How to win</div>${Object.entries(GOALS).map(([k,D])=>`<button class="opt" data-act="pgoal" data-v="${k}" aria-pressed="${(pk.goal||'land')===k}"><b>${D.n}</b><span>${D.d}</span></button>`).join('')}
   <div class="lbl">Opening doctrine</div>${Object.entries(OPENINGS).map(([k,D])=>`<button class="opt" data-act="popening" data-v="${k}" aria-pressed="${(pk.opening||'balanced')===k}"><b>${D.n}</b><span>${D.d.replace(D.gold+' gold',(D.gold+DIFF[pk.diff].pBonus)+' gold')}</span></button>`).join('')}
-  <div class="lbl">Difficulty</div>${Object.entries(DIFF).map(([k,D])=>`<button class="opt" data-act="pdiff" data-v="${k}" aria-pressed="${pk.diff===k}"><b>${D.n}</b><span>${D.d}</span></button>`).join('')}
   <button class="btn" data-act="close">Cancel</button><button class="btn brass" data-act="start" style="position:sticky;bottom:0;z-index:2;box-shadow:0 10px 0 8px var(--walnut),0 22px 0 8px var(--walnut)">March as ${NATIONS[pk.nat].name}</button>`);
 }
 let toastT=0;
@@ -6831,7 +7030,7 @@ function practiceSetup(){
   const ready=side=>`<div class="row">${Object.entries(ARMIES).map(([k,[n,u]])=>`<button class="btn sm ${UT.every(t=>c[side][t]===u[t])?'brass':''}" data-act="parmy" data-s="${side}" data-v="${k}">${n}</button>`).join('')}</div>`;
   const inCity=c.fort==='city',cities=`<label class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="white-space:nowrap">Walled city</b><select data-pcity aria-label="Choose a walled city" style="font:inherit;padding:10px;min-height:44px;flex:1;min-width:0;max-width:300px;background:#2f261b;color:#f0e6cf;border:1px solid var(--brass,#cfa95b);border-radius:5px">${inCity?'':'<option value="-" selected>Choose a city…</option>'}<option value="" ${inCity&&!c.city?'selected':''}>Any city of the defender</option>${NATIONS.map((N,i)=>`<optgroup label="${N.name}">${CITIES[i].map(n=>`<option ${inCity&&c.city===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   openModal(`<h2>Practice battle</h2><p>Set up any battle to try out tactics. It leaves your campaign untouched.</p>
-  <div class="lbl">Where you fight</div>${cities}<div class="row">${pick('fort','','Open field')}${pick('fort','city','Walled city')}${pick('fort','capital','City walls only')}${pick('fort','palisade','Wooden fort')}${pick('fort','fort','Stone star fort')}</div>
+  <div class="lbl">Where you fight</div>${cities}<div class="row">${pick('fort','','Open field')}${pick('fort','trench','Trenches')}${pick('fort','city','Walled city')}${pick('fort','capital','City walls only')}${pick('fort','palisade','Wooden fort')}${pick('fort','fort','Stone star fort')}</div>
   <div class="row">${pick('role','attack',c.fort?'You attack it':'You attack')}${pick('role','defend',c.fort?'You defend it':'You defend')}</div>${c.fort?`<p class="note">Walls favour the defender. To take them, bring plenty of guns and howitzers (Artillery) or a much larger army (Grand army).</p>`:''}
   <div class="lbl">Your army</div><div class="row">${NATIONS.map((N,i)=>crown('nat',i,i===me)).join('')}</div>${ready('you')}
   ${UT.map(k=>row('you',k)).join('')}<div class="row"><span class="lbl">General level</span>${lvl('genYou')}</div>
@@ -6856,10 +7055,10 @@ function practice(cfg){
   const foeNat=c.foeNat>=0&&c.foeNat!==me?c.foeNat:!defends&&owner>=0&&owner!==me?owner:others[(Math.random()*others.length)|0],df=1;
   PRACTICE_NATS={0:me,1:foeNat};
   const names=CITIES[defends?me:foeNat],place=c.fort==='city'?(owner>=0?c.city:names[(Math.random()*names.length)|0]):'',city=place?CITIES.flat().indexOf(place)+3:0;
-  const p=landP.find(i=>T(i).t===c.terrain)??landP[(Math.random()*landP.length)|0],fk=c.fort==='city'?'capital':c.fort;
+  const p=landP.find(i=>T(i).t===c.terrain)??landP[(Math.random()*landP.length)|0],trench=c.fort==='trench',fk=c.fort==='city'?'capital':trench?'':c.fort;
   const gar=fk?{...z,mil:fk==='capital'?(cnt(c.role==='defend'?c.you:c.foe)?1:3):0,art:fk==='fort'?2:1}:null;
   const defend=c.role==='defend',gens=[c.genYou?{name:NF(0).gens[0],lvl:c.genYou}:null,c.genFoe?{name:NF(df).gens[0],lvl:c.genFoe}:null];
-  const own=c.tired?45:100;liveBattle({winter:!!c.snow,health:defend?[100,own]:[own,100],gren:defend?[false,!!c.gren]:[!!c.gren,false],guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
+  const own=c.tired?45:100;liveBattle({trench,winter:!!c.snow,health:defend?[100,own]:[own,100],gren:defend?[false,!!c.gren]:[!!c.gren,false],guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
     gen:defend?gens.reverse():gens}).then(()=>{PRACTICE_NATS=null;toast('Practice over. The campaign is as you left it.');if(fromHome)showHome()});
 }
 
@@ -6879,7 +7078,7 @@ document.addEventListener('click',async e=>{
     if(act==='bz'){if(d.v==='auto'){v.manual=null;v.fortCam=false;$('bzauto').classList.add('brass');$('bzfort').classList.remove('brass')}else if(d.v==='fort')camFort(v);else{camZoom(v,d.v==='in'?1.35:1/1.35);$('bzfort').classList.remove('brass')}return}
     if(act==='bo'){
       v.wallAimMode=false;
-      if(d.v==='advance')v.trainedOrder=true;if(d.v==='flank')v.trainedFlank=true;
+      if(d.v==='advance'||d.v==='attack')v.trainedOrder=true;if(d.v==='flank')v.trainedFlank=true;
       const selected=d.g.startsWith('sel-'),group=selected?d.g.slice(4):d.g;
       const units=(selected?selOf(v):v.B.regs.filter(r=>r.side===v.ps&&r.n)).filter(r=>grp(r.type)===group);
       if(!selected)v.B.orders[v.ps][group]=d.v;
@@ -6939,6 +7138,9 @@ document.addEventListener('click',async e=>{
     case'landopen':openLand(S.sel===+d.p?null:+d.p);break;
     case'landnext':openLand(+d.p);break;
     case'landmap':UI.tab='tile';UI.cardFor=null;UI.wantCard=null;render();centreMap();$('panel').scrollTop=0;break;
+    case'camp':{const a=armyAt(S.sel);if(a?.f===0){UI.part=null;makeCamp(a);save();render()}break}
+    case'defs':UI.defs=UI.defs===S.sel?null:S.sel;render();break;
+    case'landshow':UI.landShow=d.v;render();$('panel').scrollTop=0;break;
     case'choose':{const a=armyAt(S.sel);if(a?.f===0)UI.part=UI.part?.id===a.id?null:{id:a.id,u:{...a.u},gen:!!a.gen};render();break}
     case'pick':{const a=armyAt(S.sel);if(a?.f!==0||UI.part?.id!==a.id)break;if(d.u==='gen')UI.part.gen=!UI.part.gen;else UI.part.u[d.u]=d.n==='x'?(UI.part.u[d.u]?0:a.u[d.u]):clamp(UI.part.u[d.u]+ +d.n,0,a.u[d.u]);render();break}
     case'build':landPick(d);if(build(0,S.sel,d.b)){save();render()}break;
@@ -6977,6 +7179,8 @@ document.addEventListener('click',async e=>{
     case'bspeedpref':PREFS.speed=+d.v;store(PKEY,PREFS);openModal(settingsHtml());break;
     case'sound':PREFS.sound=d.v==='1';store(PKEY,PREFS);if(PREFS.sound){SND.init();SND.setLevels();SND.music(true,!!BV)}else{SND.music(false);SND.setLevels()}openModal(settingsHtml());break;
     case'sounddemo':SND.preview();break;
+    case'fresh':openModal(freshHtml());break;
+    case'freshyes':startFresh();break;
     case'resetmem':if(UI.confirm!=='mem'){UI.confirm='mem';openModal(settingsHtml());break}UI.confirm=null;M=freshMemory();store(MKEY,M);toast('Your rivals have forgotten everything.');openModal(settingsHtml());break;
     case'help':openModal(helpHtml());break;
     case'close':closeModal();if($('home').hidden)render();break;
@@ -7045,7 +7249,7 @@ async function exportAssets(){
   // 3. the campaign map at high resolution, then the building icons
   const keepTs=ts;ts=90;cv.width=mapW()*ts;cv.height=mapH()*ts;ctx.setTransform(1,0,0,1,EDGE*ts,EDGE*ts);const keepSel=S.sel;S.sel=null;draw();
   await done('map/campaign-map.png',await png(cv),'image/png');
-  const icons=['capital','city','town','village','farm','sawmill','mine','market','house','church','barracks','foundry','palisade','fort'];
+  const icons=['capital','city','town','village','farm','sawmill','mine','market','house','church','barracks','foundry','trench','palisade','fort'];
   const isheet=document.createElement('canvas');isheet.width=128*icons.length;isheet.height=128;const ig=isheet.getContext('2d');
   ts=200;cv.width=160;cv.height=160;
   for(let i=0;i<icons.length;i++){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,160,160);drawBuilding(icons[i],80,84,0);

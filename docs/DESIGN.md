@@ -728,3 +728,21 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Guns in rows** (`gunPlaces`, `GUN_ROW`): at most eight to a row, further rows stand in the gaps. The lines of foot leave a lane for them and their horses. With more than one row only the last keeps its horses, the crews in front haul by hand.
 - **Torn limbs** (`fallen`, `stump`, `remember`): what a ball takes off (`tearApart`) is missing on the falling man and on the body: a leg, or a leg and an arm.
 - **Poland** is turquoise.
+
+## 1.27.0: orders that do what they say, smarter morale, defences from the map
+
+- **Charge**: foot give one volley on the way in, then the bayonet. **Attack**: close the range, fire, and charge when the enemy wavers.
+- **Attack on a walled place**: the foot wait beside the guns until there is a gap, then storm (`stormTime`, `awaitGap`, shared with rival crowns). The player's guns move into range and change from the walls to the men behind them by themselves (`B.gunsAuto`).
+- **Hold & fire** keeps a unit that is already in line exactly as it stands (`inRanks`).
+- **Morale** is judged for each unit (`unhurt`, `staysOn`, `spreadFear`, `beaten`). A battery that nobody has touched stays and fires when the foot run, unless the enemy is on it. An army gives up at 30% of its steady strength (20% in a siege).
+- **Dragoons and hussars** draw swords at close range. The general calls his orders in his own language (`SHOUTS`) and uses his pistol. Screams keep a place above the guns.
+- **Walls**: patrols keep apart, better falls, crumbling stone, smoke and small fires where a wall is hit.
+- **Defences from the map**: trenches 18 gold, wooden fort 35, stone fort 70. Each is replaced by a stronger one for less. Trenches are left after a while, when the attacker is close and firing.
+- **Camp**: an army that gives up its move for the season recovers faster.
+- **Generals**: after the five named ones a new one comes forward every 6 seasons, for rivals too. Add general is always shown, with the reason when it can't be used.
+- **Rival armies** aim at a mix of their own and never read the player's. About one troop in nine is a gun.
+- **Protected cities** can change crown, both ways: a weak protector, presents, a royal marriage or a bishop (`cityPull`, `LEAVE_AT`). They warn 3 seasons ahead and can be won back. In test campaigns about one a campaign changes crown.
+- **Letters** do not repeat until all lines were used. The count says how many need an answer.
+- **Lands**: road state on every row and a filter for lands without a road.
+- **Start fresh** in Settings asks first, then erases every `musket-crown*` key.
+- `tools/big_version_check.js` covers these rules.

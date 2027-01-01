@@ -295,6 +295,9 @@ const RIDE={
   trot:u=>({hooves:quad4(u,[0,.5,.5,0],.36,.24,.5),dy:.045*Math.cos(u*TAU*2),stream:.35,wave:u*TAU,neck:.12,seat:.05*Math.max(0,Math.cos(u*TAU*2)),lean:.1}),
   // Four beats: hind, hind, fore, fore, then all four hooves gathered in the air.
   gallop:u=>({hooves:quad4(u,[.5,.38,1,.88],.74,.46,.27,.62,-.6),dy:.09*Math.sin(u*TAU-.6)+.05,pitch:.13*Math.sin(u*TAU+.9),stream:1,wave:u*TAU,neck:.72+.2*Math.sin(u*TAU+.9),seat:.07*Math.sin(u*TAU-1.2)+.05,lean:.34}),
+  // Standing still to shoot, or to call an order.
+  shoot:u=>({hooves:[[.15,0,.52],[-.15,0,.46],[.15,0,-.56],[-.15,.0,-.66]],stream:0,wave:0,neck:.12,seat:0,lean:.06}),
+  shout:u=>({hooves:[[.15,.0,.52],[-.15,.3*Math.max(0,Math.sin(u*TAU)),.6],[.15,0,-.56],[-.15,.0,-.66]],stream:.1,wave:u*TAU,neck:.16,seat:0,lean:.1}),
   fight:u=>({hooves:[[.15,.42*Math.max(0,Math.sin(u*TAU)),.62],[-.15,.5*Math.max(0,Math.sin(u*TAU+.5)),.66],[.15,0,-.5],[-.15,0,-.62]],pitch:.34*Math.max(0,Math.sin(u*TAU+.2)),dy:.09*Math.max(0,Math.sin(u*TAU+.2)),stream:.3,wave:u*TAU*2,neck:.1,seat:.0,lean:.12}),
 };
 function rider(g,h,pose,u,yaw,N,v){
@@ -307,9 +310,14 @@ function rider(g,h,pose,u,yaw,N,v){
   else if(pose==='charge'){p.hr=at(-.2,.62+.04*s,.86);sword=[.02,.18,1];p.twist=.22}
   else if(pose==='flee'){p.hr=B([-.1,1.84,.3]);p.headYaw=v?1.3:0;if(!v)p.hat=false}
   else if(pose==='fight'){const k=.5-.5*Math.cos(u*TAU);p.hr=mix(at(-.34,1.02,-.05),at(-.12,.32,.7),k);sword=norm(mix([-.2,1,-.6],[.35,-.25,1],k));p.twist=lerp(-.35,.3,k);p.lean=.05+.35*k}
+  else if(pose==='shoot'){const f=Math.floor(u*4+.01),y=[.5,.78,.9,.46][f];
+    if(g.role==='general'||g.hussar){p.hr=at(-.16,y,f===3?.3:.74);p.pistol=f===3?[.1,.8,.5]:[.02,f===2?.35:.04,1];p.twist=.15}
+    else{p.hr=at(-.12,y-.06,.22);p.hl=at(.04,y-.02,.6);p.gun=f===3?[at(.16,.1,.16),at(-.04,1.0,.42)]:[at(-.17,y-.06,.0),at(.06,y+(f===2?.14:.02),1.02)];p.twist=-.25;p.headYaw=.2}}
+  else if(pose==='shout'){p.hr=at(-.3,1.18+.05*s,.3);sword=[-.05,.9,.55];p.twist=.25;p.headPitch=-.22}
   if(g.role==='general'&&pose==='idle'){p.hr=at(-.2,.72+.03*s,.72);sword=null;p.baton=1}
   person(g,p);
-  if(sword)sabre(p.hr,sword,g.hussar?.95:.98);if(p.baton)limb(p.hr,add(p.hr,[.03,.14,.42]),.026,.026,GOLD,6);
+  if(p.pistol){const d=norm(p.pistol);limb(sub(p.hr,mul(d,.04)),add(p.hr,mul(d,.12)),.032,.028,DARKWOOD,6);limb(add(p.hr,mul(d,.1)),add(p.hr,mul(d,.42)),.022,.02,STEEL,6)}
+  if(sword)sabre(p.hr,sword,(g.hussar?.95:1.02)*(pose==='fight'||pose==='charge'?1.16:1));if(p.baton)limb(p.hr,add(p.hr,[.03,.14,.42]),.026,.026,GOLD,6);
   if(g.role==='flag'){const b=add(p.hr,[0,-.5,.05]);rod(b,add(p.hr,[0,1.55,-.12]),.022,DARKWOOD);flagMesh(add(p.hr,[0,1.5,-.12]),u,yaw,N,true)}
   if(g.hussar)withXf((q,w)=>q,()=>{const q=B([.4,.98,-.32]);limb(q,add(q,[0,-.22,-.04]),.09,.11,rgb(N.col),6,.35)});
 }
@@ -437,6 +445,7 @@ function scene(kind,N){
     case'fort':{const P=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5+Math.PI,r=k%2?3:4.6;P.push([Math.cos(a)*r,Math.sin(a)*r*.92])}const H=1.5;for(let k=0;k<10;k++){const a=P[k],b=P[(k+1)%10],n=5;for(let i=0;i<n;i++){const m=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p=m(i/n),r=m((i+1)/n),s=.9;face([p[0]*1.05,0,p[1]*1.05],[r[0]*1.05,0,r[1]*1.05],[r[0],H,r[1]],[p[0],H,p[1]],tint('#b0a48b',.14));face([p[0],H,p[1]],[r[0],H,r[1]],[r[0]*s,H,r[1]*s],[p[0]*s,H,p[1]*s],tint('#c9bea6',.08));face([p[0]*s,H,p[1]*s],[r[0]*s,H,r[1]*s],[r[0]*.6,.55,r[1]*.6],[p[0]*.6,.55,p[1]*.6],tint('#7f8a52',.14));face([p[0]*.6,.55,p[1]*.6],[r[0]*.6,.55,r[1]*.6],[0,.57,0],[0,.57,0],tint('#a08f68',.06))}
         if(!(k%2)){const d=norm([a[0],0,a[1]]),c=[a[0]*.74,H,a[1]*.74];limb(add(c,[0,.1,0]),add(c,add(mul(d,.95),[0,.24,0])),.13,.09,rgb('#54483a',.6),7)}}
       withXf((p,w)=>w?add(mul(p,.52),[-.35,.55,-.5]):p,()=>building('barracks',0,false));banner(1.7,.3,.5,4.6,1.15);break}
+    case'trench':{const Z=[[-4.4,.9],[-2.6,-.7],[-.7,.9],[1,-.7],[2.8,.9],[4.5,-.7]];for(let i=0;i<5;i++){const a=Z[i],b=Z[i+1],n=6;for(let k=0;k<n;k++){const t=(k+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;limb([x-.2,.1,z+.75],[x+.25,.16,z+.75],.42+rnd()*.12,.4,tint(k%2?'#8a6c43':'#a1814f',.2),6);limb([x-.2,.05,z-.5],[x+.25,.08,z-.5],.3,.3,tint('#7d6a45',.2),6);if(k%2)limb([x,.2,z+1.2],[x+.1,.75,z+1.9],.07,.02,tint('#6b4d2c'),5)}face([a[0],.06,a[1]-.3],[b[0],.06,b[1]-.3],[b[0],.06,b[1]+.5],[a[0],.06,a[1]+.5],tint('#2f2415'))}banner(3.3,-1.6,0,3.4,1);break}
     case'palisade':for(let k=0;k<40;k++){const a=k/40*TAU+Math.PI/2+.12;if(k<2||k>38)continue;const x=Math.cos(a)*3.6,z=Math.sin(a)*2.9,h=1.35+rnd()*.2;limb([x,0,z],[x,h,z],.23,.2,tint('#7a5b3a',.25),6);limb([x,h,z],[x,h+.35,z],.2,.02,tint('#a1804f'),6)}put3('cottage',0,-.6,-.6,.78,.1);banner(1.9,-.6,0,3.8,1);break;
   }
 }
@@ -469,7 +478,7 @@ function outfit(key,N){const K=KIT[N.name]||KIT['Free City'],base={k:K,hat:'tri'
   case'hus':return{...base,boots:true,hat:'busby',hussar:true,noGun:true,belts:false,coat:N.name==='Prussia'?'#8c2f2a':N.name==='Austria'?'#2f4f86':N.name==='France'?'#4a78b8':K.coat,pelisse:N.name==='Prussia'?'#3a3f4c':N.name==='Austria'?'#25406e':K.lapel,bag:K.lapel,beard:true};
   case'general':return{...base,boots:true,gold:true,noGun:true,belts:false,sash:N.name==='Prussia'?'#e88a2c':N.name==='Austria'?'#c9323a':'#4a78c8',plume:'#f7f3e8',role:'general'}}return base}
 const CELL={house:[10.8,9.4,6.9]}; // width, height, height of the anchor below the top edge, in metres
-const FRAMES={plunge:12,slump:1,aimdown:6,peek:4,duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
+const FRAMES={shoot:4,shout:6,plunge:12,slump:1,aimdown:6,peek:4,duck:8,stand:6,ready:4,sword:4,march:16,aim:6,load:16,charge:12,thrust:10,flee:12,drum:8,drumMarch:12,pole:8,poleMarch:16,swordMarch:16,command:8,swordCharge:12,rammer:8,sponge:8,hold:2,tote:12,insert:6,prime:6,touch:4,ears:2,linstock:4,push:12,fall:10,idle:6,trot:12,gallop:12,fight:12,roll:4,dead:1,wreck:8,spin:4,topple:6};
 // Phones draw smaller figures: fewer pictures for each stride keep the start of a battle short.
 if(PPM0<40)Object.assign(FRAMES,{march:12,poleMarch:12,swordMarch:12,drumMarch:8,charge:10,swordCharge:10,flee:10,trot:10,gallop:10,fight:10,push:8,tote:8,fall:8});
 // The poses were drawn with bent knees; standing men are straightened by lifting everything but the feet.
@@ -632,7 +641,8 @@ function draw(c,m,r,N,side,T,px,py,s){
     for(const [x,z,i,w,d]of crew.sort((a,b)=>a[1]-b[1])){if(!done&&z>0){me();done=true}const cs=sheet(CREW[i],w.pose,d,N,w.v||0);if(cs)blit(c,cs,w.f||0,px+x*s,y+z*s*SE*1.5,k*.97)}
     if(!done)me();return true}
   if(horseman){const charge=r.mode==='charge'&&moving,fast=sp/Math.max(1/30,1/30)>15||charge;v=h>.5?1:0;
-    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
+    if(fleeing&&moving){pose='flee';f=Math.floor(dist/2.05)}else if(r.melee){pose='fight';f=Math.floor(T*(9.5+h*3)+h*12);v=0}else if(charge&&fast){const d=r.target?Math.hypot(r.target.x-m.x,r.target.y-m.y):999;pose=d<95&&t!=='gen'?'charge':'gallop';f=Math.floor(dist/1.8);v=0}else if(moving){pose=fast?'gallop':'trot';f=Math.floor(dist/(fast?1.8:1.13));v=0}else if(t==='gen'&&m.role==='general'&&performance.now()-(r.shoutAt??-1e9)<1500&&since>1){pose='shout';f=Math.floor(T*6);v=0}
+    else if(m.role!=='flag'&&m.role!=='aide'&&since<(t==='gen'?1.1:2.2)){pose='shoot';f=since<.12?2:since<.5?1:since<.7?0:3;v=0}else{pose='idle';f=Math.floor(T*3+h*9);v=0}
     const sh=sheet(key,pose,dir,N,v,colourOf(r,key));if(!sh)return false;blit(c,sh,f,px+ox,y+oy,k*.98);return true}
   // foot
   let low=0;const run=moving&&(r.bayonet||r.mode==='charge'),reload=BT.infReload*1.3,own=.86+h*.14,idle=(n,slow=2.6)=>{const q=T/slow+h*31,i=Math.floor(q),w=Math.sin(i*12.9+h*78)*43758.5;return q-i<.55?Math.floor((w-Math.floor(w))*n):0};
@@ -663,7 +673,7 @@ function drawFall(c,f,px,py,s,p,lift,spin=0){const m=f.m,r=f.r,N=f.N,key=clothin
   const n=Math.min(FRAMES.fall-1,Math.floor(p*FRAMES.fall)),k=UNITS*s/PPM;if(!spin){blit(c,sh,n,px,py+3*s-lift*s,k);return true}
   c.save();c.translate(px,py+3*s-lift*s-7*s);c.rotate(spin*(f.turn||1));blit(c,sh,n,0,7*s,k);c.restore();return true}
 // A man on his way down from the wall: he turns in the air, so there is no shadow under his feet.
-function drawPlunge(c,f,px,py,s,n,v,lift,about){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(mounted(key)||isGun(r.type)&&!m.role)return false;const sh=sheet(key,'plunge',((m.dir3||0)+(about?4:0))%8,N,v,0,true);if(!sh||sh.n!==FRAMES.plunge)return false;blit(c,sh,n,px,py-lift*s,UNITS*s/PPM);return true}
+function drawPlunge(c,f,px,py,s,n,v,lift,about,spin=0){const m=f.m,r=f.r,N=f.N,key=clothing(modelOf(m,r),N);if(mounted(key)||isGun(r.type)&&!m.role)return false;const sh=sheet(key,'plunge',((m.dir3||0)+(about?4:0))%8,N,v,0,true);if(!sh||sh.n!==FRAMES.plunge)return false;if(spin){c.save();c.translate(px,py-lift*s-7*s);c.rotate(spin);blit(c,sh,n,0,7*s,UNITS*s/PPM);c.restore();return true}blit(c,sh,n,px,py-lift*s,UNITS*s/PPM);return true}
 function drawDead(c,d,px,py,s){py-=(d.up||0)*s;if(!d.m3)return false;if(d.slump){const[key,dir,v,,N]=d.m3,sh=sheet(key,'slump',dir,N,v%2,0,true);if(sh&&sh.n===1){blit(c,sh,0,px,py,UNITS*s/PPM);return true}}const [key,dir,v,col,N]=d.m3,sh=sheet(key,'fall',dir,N,v,col,true);if(!sh||sh.n!==FRAMES.fall)return false;blit(c,sh,FRAMES.fall-1,px,py+3*s,UNITS*s/PPM);return true}
 // torn: 1 a leg, 2 a leg and an arm.
 const remember=(m,r,N,torn=0)=>{const key=clothing(modelOf(m,r),N);return[key,m.dir3||0,(seed(m)>.5?1:0)+(mounted(key)?0:torn*2),mounted(key)?colourOf(r,key):0,N]};
@@ -678,7 +688,7 @@ function prepare(v,nats,dt){if(!start())return true;if(plan?.v!==v){const first=
         if(key==='art'||key==='how'){a(first,'roll',[face]);if(!r.gar){a(later,'roll',[away]);for(const k of CREW)later.push([k,'march',face,N,0,0]);for(const c of[0,2])for(const p of['idle','trot'])urgentLater.push(['draft',p,face,NOBODY,0,c]);urgentLater.push(['limber','roll',face,N,0,0],['caisson','roll',face,N,0,0],[key+'wreck','wreck',face,N,0,0],['loosewheel','spin',2,N,0,0],['draft','fall',face,NOBODY,0,0])}const back=(face+4)%8;first.push(['crewr','hold',face,N,0,0],['crewl','hold',face,N,2,0],['crewc','linstock',face,N,0,0]);for(const k of CREW)urgentLater.push([k,'push',face,N,0,0]);
           urgentLater.push(['crewr','sponge',back,N,0,0],['crewr','rammer',back,N,0,0],['crewr','ears',face,N,0,0],['crewl','ears',face,N,0,0],['crewc','prime',face,N,0,0],['crewc','touch',face,N,0,0]);for(const d of[face,back])urgentLater.push(['crewr','tote',d,N,0,0],['crewl','tote',d,N,1,0],['crewl','march',d,N,0,0]);for(const d of[(face+1)%8,(face+7)%8,(face+2)%8,(face+6)%8])later.push(['crewl','insert',d,N,0,0],['crewl','hold',d,N,1,0]);continue}
         if(CREW.includes(key))continue;
-        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}a(later,'fall',[face],[0,1]);continue}
+        if(mounted(key)){a(first,'idle',[face]);a(first,key==='general'||key==='aide'?'trot':'gallop',[face]);if(key!=='general'&&key!=='aide'){a(urgentLater,'charge',[face]);a(later,'shoot',[face]);a(later,'gallop',sides);a(later,'charge',sides);a(later,'fight',[face,...sides]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1])}if(key==='general'){a(urgentLater,'shout',[face]);a(later,'shoot',[face])}a(later,'fall',[face],[0,1]);continue}
         const line=FOOT3.has(key);
         if(line){for(const p of['stand','march'])a(first,p,[face]);for(const p of['aim','load','ready'])a(urgentLater,p,[face]);if(r.side&&v.B.seg){for(const p of['duck','aimdown','peek','plunge'])a(urgentLater,p,[face]);a(later,'plunge',[face],[1]);a(later,'slump',[face],[0,1])}if(!col){a(urgentLater,'fall',[face],[0,1]);if(guns)a(later,'fall',[face],[2,3,4,5])}a(later,'charge',[face,...sides]);a(later,'thrust',[face],[0,1]);a(later,'flee',[away,(away+1)%8,(away+7)%8],[0,1,2]);a(later,'march',sides)}
         else{if(key==='drum'){a(first,'drum',[face]);a(first,'drumMarch',[face]);a(urgentLater,'drumMarch',[face],[1,2,3])}const p=key==='drum'?[]:key==='officer'?['sword','swordMarch','command']:['pole','poleMarch'];for(const q of p)a(q==='command'?urgentLater:first,q,[face]);a(later,'flee',[away],[2]);a(later,'fall',[face],[0,1])}}}

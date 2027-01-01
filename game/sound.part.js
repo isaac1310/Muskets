@@ -50,12 +50,20 @@ function throat(d,voices,f0,vowels,rough){
 const SPEECH={a:[800,1250,2550,1,.03],A:[660,1020,2450,1,.03],E:[610,1800,2550,1,.03],e:[430,2050,2700,1,.03],i:[310,2250,3000,.9,.03],o:[450,820,2450,1,.03],O:[620,980,2450,1,.03],u:[340,820,2300,.9,.03],'@':[540,1380,2450,.95,.03],V:[700,1550,2450,1,.03],
   j:[290,2200,2950,.7,.03],w:[330,720,2250,.7,.03],l:[370,1250,2650,.62,.02],r:[480,1350,2150,.8,.04],R:[520,1150,2250,.5,.35],m:[270,1050,2250,.42,0],n:[280,1600,2550,.42,0],N:[280,2050,2800,.42,0],
   v:[330,1150,2350,.5,.02,3000,1,.07],Z:[320,1750,2400,.45,.02,2700,2,.42],s:[320,1700,2600,0,0,5600,2.2,.95],S:[320,1800,2500,0,0,3100,2.2,.95],f:[340,1150,2300,0,.05,4600,.8,.3],h:[650,1400,2500,.05,.9],
-  t:[320,1750,2650,0,0],k:[320,1700,2300,0,0],b:[260,900,2200,.12,0],_:[500,1400,2500,0,0]},AIR={t:[4300,1],k:[1900,1.1],b:[900,.5]};
+  d:[290,1700,2600,.14,0],g:[270,1800,2350,.14,0],p:[280,950,2250,0,0],t:[320,1750,2650,0,0],k:[320,1700,2300,0,0],b:[260,900,2200,.12,0],_:[500,1400,2500,0,0]},AIR={d:[3600,.8],g:[1700,.9],p:[850,.8],t:[4300,1],k:[1900,1.1],b:[900,.5]};
 // The answer, sound by sound with its length in hundredths of a second, and the rise and fall of the shout.
 const ANSWERS={Prussia:['j7 a11 v5 o36 l12',.24],Britain:['j6 E14 s7 _4 s7 @34 _2',.55],France:['w5 i12 _3 m6 O9 Z7 e9 n5 e9 R7 a30 l10',.66],Austria:['t4 s7 u10 b5 @6 f9 e34 l12',.45],Russia:['t4 a12 k7 t4 O25 S8 n6 @17',.32],Sweden:['j7 A22 _5 h7 V24 r12',.62],Spain:['s9 i16 _3 s8 e10 N8 o30 r10',.6],Poland:['t4 a12 k5 _2 j6 E25 s10 t7',.34]};
-const answerLength=k=>ANSWERS[k][0].split(' ').reduce((s,x)=>s+x.slice(1)/100,.22);
+// What a general calls, as written and as spoken. The orders of the day in eight languages.
+const SHOUTS=(()=>{const german={forward:['Vorwärts!','f7 o16 r6 v5 E26 r5 t4 s8',.45],charge:['Attacke!','a10 t5 A28 k6 @14',.4],fire:['Feuer!','f8 O18 i10 @20 r4',.35],hold:['Halt!','h6 a28 l8 t5',.4]};return{Prussia:german,Austria:german,
+  Britain:{forward:['Forward!','f8 O24 w6 @20 d4',.3],charge:['Charge!','t3 S8 A34 d3 Z8',.4],fire:['Fire!','f8 a20 i10 @18',.35],hold:['Hold!','h6 o30 l8 d4',.4]},
+  France:{forward:['En avant !','A16 n4 a10 v6 A30',.75],charge:['Chargez !','S9 a16 r5 Z7 e30',.75],fire:['Feu !','f9 @38',.45],hold:['Halte !','a28 l8 t5 @10',.35]},
+  Russia:{forward:['Вперёд!','v5 p4 e8 r6 j5 O30 t4',.7],charge:['В атаку!','v5 a9 t5 A26 k5 u18',.45],fire:['Огонь!','a10 g5 O32 n8',.55],hold:['Стой!','s9 t4 O26 i12',.5]},
+  Sweden:{forward:['Framåt!','f7 r6 a12 m7 o32 t4',.65],charge:['Anfall!','A22 n6 f8 a26 l8',.3],fire:['Eld!','e28 l8 d4',.4],hold:['Halt!','h6 a28 l8 t5',.4]},
+  Spain:{forward:['¡Adelante!','a10 d4 e9 l6 A26 n7 t4 e14',.55],charge:['¡A la carga!','a8 l5 a8 k5 A26 r5 g4 a14',.55],fire:['¡Fuego!','f8 w5 e26 g5 o16',.4],hold:['¡Alto!','A26 l7 t5 o18',.3]},
+  Poland:{forward:['Naprzód!','n6 a12 p4 S8 u32 t4',.65],charge:['Do ataku!','d4 o10 a8 t5 A26 k5 u16',.55],fire:['Ognia!','O24 g4 n6 j5 a22',.3],hold:['Stój!','s9 t4 u26 i10',.5]}}})();
+const answerLength=k=>(Array.isArray(k)?k:ANSWERS[k])[0].split(' ').reduce((s,x)=>s+x.slice(1)/100,.22);
 function answerVoice(d,nation,men){
-  const [line,peak]=ANSWERS[nation],pace=.95+Math.random()*.1;let at=.02;const parts=line.split(' ').map(x=>{const p={k:x[0],at,to:at+=x.slice(1)/100*pace};return p}),end=at,mouths=Math.min(3,men);
+  const [line,peak]=Array.isArray(nation)?nation:ANSWERS[nation],pace=.95+Math.random()*.1;let at=.02;const parts=line.split(' ').map(x=>{const p={k:x[0],at,to:at+=x.slice(1)/100*pace};return p}),end=at,mouths=Math.min(3,men);
   for(let q=0;q<mouths;q++){const size=(mouths===1?1:[.95,1.03,1.1][q])*(.98+Math.random()*.04),late=q?.012+Math.random()*.04:0,men1=Math.ceil((men-q)/mouths),
       throats=Array.from({length:men1},()=>({f:128+Math.random()*52,ph:Math.random(),w:Math.random()*6,j:0,on:Math.random()*.025})),F=[500,1400,2500,3500,4400],to=F.slice(),B=[95,120,170,260,330],co=F.map(()=>[0,0,0]),y1=F.map(()=>0),y2=F.map(()=>0);
     let i0=0,V=0,H=0,N=0,vo=0,br=0,ns=0,air=null,hiss=null,edge=null,p=null,burst=0,puff=null,low=0;
@@ -310,8 +318,8 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     s.connect(e);let out=e;if(c.createStereoPanner&&pan){out=c.createStereoPanner();out.pan.value=pan;e.connect(out)}out.connect(this.musicBus);out.connect(this.hallSend);s.start(t+Math.random()*.008);s.stop(t+hold+rel+.05)},
   // The army on the field learns its answer when the battle opens: a few men for one unit, a whole company for all of them.
   tongue(v){const n=v?.o&&typeof NF==='function'?NF(v.ps?v.o.df:v.o.af).name:'';return ANSWERS[n]?n:''},
-  learn(nation){const c=this.ctx;if(!c||!ANSWERS[nation]||this.bank['few'+nation]||typeof setTimeout!=='function')return;const jobs=[3,3,3,9,9].map(n=>[(n>3?'all':'few')+nation,n]);for(const [k]of jobs)this.bank[k]=[];
-    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice([1,answerLength(nation),x=>answerVoice(x,nation,j[1])]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);this.bank[j[0]].push(b)}catch(e){return}setTimeout(next,12)};next()},
+  learn(nation){const c=this.ctx;if(!c||!ANSWERS[nation]||this.bank['few'+nation]||typeof setTimeout!=='function')return;const jobs=[...Object.entries(SHOUTS[nation]).map(([k,w])=>['gen'+k+nation,1,[w[1],w[2]]]),...[3,3,3,9,9].map(n=>[(n>3?'all':'few')+nation,n,nation])];for(const [k]of jobs)this.bank[k]=[];
+    const next=()=>{const j=jobs.shift();if(!j||this.ctx!==c)return;try{const d=renderVoice([1,answerLength(j[2]),x=>answerVoice(x,j[2],j[1])]),b=c.createBuffer(1,d.length,SOUND_RATE);b.getChannelData(0).set(d);this.bank[j[0]].push(b)}catch(e){return}setTimeout(next,12)};next()},
   // Where a point on the field is heard: left to right, and nearer when the camera is on it.
   at(x,y){const v=typeof BV==='undefined'?null:BV;if(!v?.view)return[Math.max(-1,Math.min(1,(x-200)/200)),.7];
     const q=P(x,y),w=(v.viewW||400)/v.view.z,h=900/v.view.z,dx=(q[0]-v.view.L-w/2)/(w/2),dy=(q[1]-v.view.Tp-h/2)/(h/2),off=Math.max(0,Math.max(Math.abs(dx),Math.abs(dy))-.8);
@@ -412,9 +420,12 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     for(let i=0;i<4;i++){this.noise(t+i*.075,.065,'lowpass',220+i*35,.11,.7);this.tone(t+i*.075,95+i*8,.06,'triangle',.07,45)}},
   neigh(){if(!this.ok('neigh',7000))return;if(this.play('whinny',{gain:.2,near:.7,pan:Math.random()*1.4-.7}))return;const t=this.ctx.currentTime;this.tone(t,420,.34,'sawtooth',.025,760);this.tone(t+.3,760,.55,'sawtooth',.022,340)},
   // Near the camera every few hits bring a scream, further off a cry or a groan. Never a chorus: one voice at a time with a breath between.
-  wounded(pan=0,near=.65){if(!this.ok('wounded',near>.75?520:900))return;const r=Math.random(),k=r<.55?'scream':r<.8?'cry':'groan';if(this.play(k,{gain:k==='scream'?.3:k==='cry'?.18:.24,near,pan,vary:.13,echo:.4}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
-  command(all){if(!this.ok('command',900))return;const nation=typeof BV==='undefined'?'':this.tongue(BV);
-    if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,must:true});return}}
+  // It has its own place above the guns: never dropped for a volley, a moment after the shots, and the music steps back for it.
+  wounded(pan=0,near=.65){if(!this.ok('wounded',near>.75?700:1000))return;const r=Math.random(),k=r<.68?'scream':r<.86?'cry':'groan';if(this.bank[k]?.length)this.duckMusic(.4);if(this.play(k,{gain:k==='scream'?1:k==='cry'?.75:.7,near:Math.max(.72,near),pan,delay:.12+Math.random()*.2,vary:.13,echo:.4,must:true}))return;const t=this.ctx.currentTime;this.tone(t,230,.36,'triangle',.018,125)},
+  // The general calls the order; the troops answer a moment later.
+  shout(nation,cmd){if(!this.ok('shout',650))return;this.learn(nation);const set=this.bank['gen'+cmd+nation];if(!set?.length)return;this.duckMusic(.45);this.play('gen'+cmd+nation,{gain:.95,near:1,vary:.025,echo:.45,must:true});this.answerAt=this.ctx.currentTime+set[0].duration*.8},
+  command(all){if(!this.ok('command',900))return;const late=Math.max(0,Math.min(1.2,(this.answerAt||0)-this.ctx.currentTime)),nation=typeof BV==='undefined'?'':this.tongue(BV);
+    if(nation){this.learn(nation);if(this.bank[(all?'all':'few')+nation]?.length){this.play((all?'all':'few')+nation,{gain:all?.5:.4,near:1,vary:.035,echo:all?.34:.2,delay:late,must:true});return}}
     if(this.play('order',{gain:.34,near:1,vary:.05,echo:.2}))return;const t=this.ctx.currentTime;
     this.tone(t,185,.13,'sawtooth',.035,155);this.tone(t+.19,220,.16,'sawtooth',.028,176)},
   whistle(){if(!this.ok('whistle',350))return;const t=this.ctx.currentTime;

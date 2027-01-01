@@ -29,11 +29,14 @@ function cityThreat(c){
 }
 // Goodwill a crown deserves. Presents lift it for a while; trade, common enemies and good conduct keep it.
 function cityTarget(c,f){
-  const th=c.threat;return clamp((c.aff[f]||0)+(c.trade[f]?c.mind==='trader'?35:25:0)+(th!=null&&th!==f&&atWar(f,th)?15:0)-(leader()===f?10:0)-c.grudge[f],0,60);
+  const th=c.threat;return clamp((c.aff[f]||0)+(bishopIn(c,f)?20:0)+(c.wed===f?20:0)+(c.trade[f]?c.mind==='trader'?35:25:0)+(th!=null&&th!==f&&atWar(f,th)?15:0)-(leader()===f?10:0)-c.grudge[f],0,60);
 }
 function cityMood(c){
   if(!cityFree(c))return `Occupied by ${fname(T(c.p).o)}.`;const wars=S.fac.filter(F=>F.alive&&c.war[F.id]&&c.patron==null).map(F=>fname(F.id)),mates=leagueOf(c).filter(o=>o!==c).map(o=>o.name),s=[];
   if(c.patron!=null)s.push(`Protected by ${c.patron===0?'you':fname(c.patron)}.`);
+  if(c.patron!=null&&c.unrest){const n=Math.max(1,c.unrest.at-S.turn);s.push(`It is restless and may ${c.unrest.to==null?'stand alone':c.unrest.to===0?'join you':`join ${fname(c.unrest.to)}`} in ${n} season${n===1?'':'s'}.`)}
+  if(c.wed!=null&&S.fac[c.wed]?.alive)s.push(`Joined by marriage to ${c.wed===0?'you':fname(c.wed)}.`);
+  for(const F of S.fac)if(F.alive&&bishopIn(c,F.id))s.push(`${F.id===0?'Your bishop':`A bishop of ${fname(F.id)}`} preaches here.`);
   if(wars.length)s.push(`At war with ${wars.join(', ')}.`);else if(c.threat!=null&&S.fac[c.threat].alive)s.push(c.threat===0?'It fears you.':`It fears ${fname(c.threat)}.`);
   if(c.league&&mates.length)s.push(`In the City League with ${mates.join(', ')}: attack one and you fight them all.`);
   if(c.pledge?.f===0&&S.turn<c.pledge.until)s.push(`It paid you to keep fighting ${fname(c.pledge.x)} for ${c.pledge.until-S.turn} more season${c.pledge.until-S.turn===1?'':'s'}.`);
@@ -67,6 +70,8 @@ function cityReport(c,x){let n=0;for(const a of S.armies)if(a.f===x){(S.intel||(
 const CITY_ASKS={
   trade:{n:'Open a trade road',d:()=>'2 to 6 gold each season while the road is safe.',need:()=>20},
   protect:{n:'Take it under protection',d:()=>'It pays you 3 gold a season. Attacking it means war with you.',need:f=>protectNeed(f)},
+  bishop:{n:'Send a bishop',d:()=>'Goodwill grows by itself for 12 seasons, and the city leans to you.',need:()=>5,gold:35},
+  wed:{n:'Royal marriage',d:()=>'A lasting bond with its first family. Needs no crown prince.',need:()=>30,gold:60},
   guards:{n:'Hire its guards',d:()=>'2 battalions of infantry march to your capital now. No people needed.',need:()=>30,gold:40},
   news:{n:'Ask for news',x:true,d:x=>`Its merchants report every army of ${fname(x)}.`,need:()=>25,gold:10},
   embargo:{n:'Ask it to stop trading',x:true,d:x=>`It closes its road to ${fname(x)} for 8 seasons. Costs 15 goodwill.`,need:()=>45},
@@ -83,8 +88,10 @@ function cityAnswer(f,c,key,x){
   if(key==='trade'&&c.ban[f]>S.turn)return no('It has closed its gates to your traders for now.');
   if(key==='trade'&&!landRoute(capitalOf(f),c.p))return no('There is no land road.');
   if(key==='guards'&&c.g.inf<4)return no('It needs every guard itself.');
+  if(key==='bishop'&&bishopIn(c,f))return no(`Your bishop stays ${c.bishop[f]-S.turn} more seasons.`);
+  if(key==='wed'&&c.wed!=null&&S.fac[c.wed]?.alive)return no(c.wed===f?'Your families are already joined.':`Its first family is joined to ${fname(c.wed)}.`);
   if(key==='gold'&&c.gold<20)return no('Its treasury is almost empty.');
-  if(['guards','news','embargo','gold'].includes(key)&&c.asked?.[f]===S.turn)return no('One favour each season.');
+  if(['guards','news','embargo','gold','bishop','wed'].includes(key)&&c.asked?.[f]===S.turn)return no('One favour each season.');
   if(A.gold&&S.fac[f].gold<A.gold)return no(`Costs ${A.gold} gold.`);
   return{ok:true,why:A.gold?`${A.gold} gold`:'It agrees.'};
 }
@@ -93,12 +100,34 @@ function cityFavour(f,c,key,x){
   if(key==='trade')return cityTrade(f,c);if(key==='protect')return cityProtect(f,c);
   if(key==='guards'&&!sendTroops(f,{inf:2}))return false;
   if(A.gold){F.gold-=A.gold;c.gold+=A.gold}(c.asked||(c.asked={}))[f]=S.turn;
+  if(key==='bishop'){(c.bishop||(c.bishop={}))[f]=S.turn+12;c.rel[f]=Math.min(100,c.rel[f]+6);log(`${cap1(fname(f))} sends a bishop to ${c.name}.`,f===0||c.patron===0)}
+  if(key==='wed'){c.wed=f;c.rel[f]=Math.min(100,c.rel[f]+15);log(`A royal marriage joins ${fname(f)} and the first family of ${c.name}.`,f===0||c.patron===0)}
   if(key==='guards'){c.g.inf-=2;log(`${c.name} lends ${fname(f)} two battalions of its guard.`,false)}
   if(key==='news'){c.rel[f]-=3;const n=cityReport(c,x);if(f===0)log(`Merchants of ${c.name} report on ${n} arm${n===1?'y':'ies'} of ${fname(x)}. Tap them on the map to read the report.`)}
   if(key==='embargo'){c.rel[f]-=15;c.trade[x]=false;c.ban[x]=S.turn+8;addRel(x,f,-10);log(`${c.name} closes its trade road to ${fname(x)} at the request of ${fname(f)}.`,x===0)}
   if(key==='gold'){const n=Math.min(40,Math.floor(c.gold/2));c.rel[f]-=25;c.gold-=n;F.gold+=n;log(`${c.name} lends its friend ${fname(f)} ${n} gold.`)}
   return true;
 }
+
+/* A protected city can change sides: when its protector is weak, or when another crown has won it over with presents, a marriage or a bishop. */
+const bishopIn=(c,f)=>(c.bishop?.[f]||0)>S.turn;
+// Weak: clearly behind the other realms in arms, or with an enemy at the gates of its capital.
+function weakCrown(f){const o=S.fac.filter(F=>F.alive&&F.id!==f&&!sameRealm(F.id,f)).map(F=>realmPower(F.id));if(!o.length)return false;return realmPower(f)<.55*o.reduce((a,b)=>a+b,0)/o.length||threat(f)}
+// How strongly a city leans to crown f and away from its protector.
+function cityPull(c,f){const p=c.patron,M_=mindOf(c);return c.rel[f]-c.rel[p]+(c.wed===f?18:0)-(c.wed===p?18:0)+(bishopIn(c,f)?10:0)-(bishopIn(c,p)?10:0)+(weakCrown(p)?14:0)+(M_.sway?12:0)-(c.mind==='loyal'?14:c.mind==='proud'?6:0)}
+const LEAVE_AT=6,RESTLESS=3;
+function citySuitor(c){const p=c.patron;return S.fac.filter(F=>F.alive&&F.id!==p&&!sameRealm(F.id,p)&&!weakCrown(F.id)&&(c.rel[F.id]>=25)&&(c.grudge[F.id]||0)<20).map(F=>({f:F.id,pull:cityPull(c,F.id)})).sort((a,b)=>b.pull-a.pull)[0]||null}
+function whyRestless(c,to){const p=c.patron,w=[];if(weakCrown(p))w.push(p===0?'you look weak':`${fname(p)} looks weak`);if(to!=null){if(c.wed===to)w.push('a royal marriage');if(bishopIn(c,to))w.push('a bishop in its cathedral');if(!w.length||c.rel[to]>c.rel[p])w.push('rich presents')}return w.join(', ')}
+function cityRestless(c){
+  if(weakCrown(c.patron))c.rel[c.patron]=Math.max(0,c.rel[c.patron]-3); // who cannot protect is not loved for long
+  const p=c.patron,top=citySuitor(c),go=top&&top.pull>=LEAVE_AT?top.f:null,alone=go==null&&weakCrown(p)&&c.rel[p]<32&&c.mind!=='loyal';
+  if(go==null&&!alone){if(c.unrest){c.unrest=null;log(`${c.name} calms down and stays with ${fname(p)}.`,p===0)}return}
+  // It warns first: its protector has some seasons to win it back.
+  if(!c.unrest){if(S.turn-(c.patronSince??-9)<4)return;c.unrest={to:go,at:S.turn+RESTLESS};const why=whyRestless(c,go);
+    if(p===0)cityMail('crebel',c,{x:go,why});log(`${c.name} grows restless under ${fname(p)}${go!=null?` and listens to ${fname(go)}`:''}.`,p===0||go===0);return}
+  c.unrest.to=go;if(S.turn<c.unrest.at)return;
+  c.unrest=null;log(`${c.name} rebels against ${fname(p)}${go!=null?` and joins ${fname(go)}`:' and stands alone again'}.`,true);c.rel[p]=Math.max(0,Math.min(c.rel[p],20));
+  if(go==null){c.patron=null;return}addRel(p,go,-12);if(c.war[go])c.war[go]=false;cityPatron(c,go)}
 
 /* A city's own turn, once each season. */
 function cityMail(type,c,extra){if(S.inbox.some(m=>m.from===100+S.cities.indexOf(c)))return;S.inbox.push({type,city:S.cities.indexOf(c),from:100+S.cities.indexOf(c),...extra})}
@@ -119,9 +148,8 @@ function cityTurn(c){
     const p=c.patron;if(!S.fac[p].alive){c.patron=null}
     else if(c.rel[p]<15){log(`${c.name} feels neglected and leaves the protection of ${fname(p)}.`,p===0);c.patron=null}
     else if(c.mind==='proud'&&!th&&S.turn-(c.patronSince??S.turn)>=10&&cityReady(c,'sway',10)){log(`${c.name} feels safe again and thanks ${fname(p)}. It stands alone once more.`,p===0);c.patron=null}
-    else if(M_.sway){const o=S.fac.filter(F=>F.alive&&F.id!==p&&!atWar(F.id,p)&&c.rel[F.id]>=40&&c.rel[F.id]>c.rel[p]+15).sort((a,b)=>c.rel[b.id]-c.rel[a.id])[0];
-      if(o&&cityReady(c,'sway',10)){log(`${c.name} leaves the protection of ${fname(p)} for a better friend.`,p===0);addRel(p,o.id,-10);if(o.id===0){c.patron=null;cityMail('cprotect',c,{x:null})}else cityPatron(c,o.id)}}
-  }
+    else cityRestless(c)}
+  if(c.patron==null)c.unrest=null;
   if(c.patron==null&&th){
     // Ask the strongest friend for protection, or close ranks with other cities
     const need=M_.ask,friends=S.fac.filter(F=>F.alive&&F.id!==th.f&&!c.war[F.id]&&!sameRealm(F.id,th.f)&&lordOf(F.id)==null&&c.rel[F.id]>=need).map(F=>[c.rel[F.id]+Math.min(40,25*realmPower(F.id)/(realmPower(th.f)||1))+(hop(capitalOf(F.id),c.p)<=4?10:0),F.id]).sort((a,b)=>b[0]-a[0]);
@@ -150,15 +178,19 @@ function cityTurn(c){
 function citiesTurn(){S.cities.forEach(cityTurn)}
 
 /* Letters from cities */
+const REBEL_GOLD=40;
 function cityLetter(m){const c=S.cities[m.city],n=c.name;
   if(m.type==='cprotect')return m.x!=null?`${n} fears ${fname(m.x)} and asks for your protection. It would pay you 3 gold a season. Attacking it would mean war with you.`:`${n} has left its old protector and wants yours. It would pay you 3 gold a season.`;
+  if(m.type==='crebel'){const left=Math.max(1,(c.unrest?.at??S.turn)-S.turn);return `${n} grows restless${m.why?`: ${m.why}`:''}. In ${left} season${left===1?'':'s'} it may ${m.x==null?'stand alone again':`join ${fname(m.x)}`}. ${REBEL_GOLD} gold now would win back much of its heart. Presents, a marriage or a bishop help too.`}
   if(m.type==='ctrade')return `${n} offers to open a trade road with you. It pays 2 to 6 gold each season while the road is safe.`;
   if(m.type==='cpeace')return `${n} asks you to end the war${m.gold?` and offers ${m.gold} gold`:''}.${leagueOf(c).filter(o=>o.war[0]).length>1?' Peace would cover its whole league.':''}`;
   return `${n} offers you ${m.gold} gold to keep fighting ${fname(m.x)} for 6 more seasons. If you make peace before that, it will feel cheated.`}
 function validLetter(m){const c=S.cities[m.city];if(!c||!cityFree(c))return false;if(m.gold)m.gold=Math.min(m.gold,Math.floor(c.gold));
+  if(m.type==='crebel')return c.patron===0&&!!c.unrest;
   if(m.type==='cprotect')return c.patron==null&&!c.war[0]&&(m.x==null||S.fac[m.x].alive);if(m.type==='ctrade')return canCityTrade(0,c);if(m.type==='cpeace')return !!c.war[0]&&c.patron==null;
   return m.type==='cfund'&&m.gold>0&&!c.war[0]&&atWar(0,m.x)}
 function answerLetter(m,yes){const c=S.cities[m.city];
+  if(m.type==='crebel'){if(yes&&S.fac[0].gold<REBEL_GOLD)log(`You do not have ${REBEL_GOLD} gold to send to ${c.name}.`,true);else if(yes){S.fac[0].gold-=REBEL_GOLD;c.gold+=20;c.rel[0]=Math.min(100,c.rel[0]+25);if(citySuitor(c)?.pull>=LEAVE_AT)log(`${c.name} takes your gold, but it is not won back yet.`,true);else{c.unrest=null;log(`${c.name} stays with you.`,true)}}return}
   if(!yes){if(m.type!=='cpeace')c.rel[0]=Math.max(0,c.rel[0]-(m.type==='cprotect'?8:2));return}
   if(m.type==='cprotect')cityPatron(c,0);else if(m.type==='ctrade')cityTrade(0,c);else if(m.type==='cpeace')cityEndWar(c,0,m.gold||0);
   else{c.gold-=m.gold;S.fac[0].gold+=m.gold;c.rel[0]=Math.min(100,c.rel[0]+8);c.pledge={f:0,x:m.x,until:S.turn+6};log(`${c.name} pays you ${m.gold} gold to keep fighting ${fname(m.x)}.`,true)}}
@@ -169,6 +201,10 @@ function aiCities(f){
   const F=S.fac[f],g=F.genome;if(S.turn%2!==f%2)return;const kind=F.strat==='economist'||F.strat==='diplomat',cap=capitalOf(f);
   const near=c=>S.prov.some((t,i)=>t.o===f&&hop(i,c.p)<=3),free=S.cities.filter(cityAlone),calm=free.filter(c=>!c.war[f]);
   for(const c of S.cities)if(c.patron===f&&cityFree(c)&&c.rel[f]<28&&F.gold>40){if(!cityFavour(f,c,'trade'))improveRelations(f,c,true)}
+  // Hold on to its own restless cities, and tempt those of others: a weak protector invites it.
+  for(const c of S.cities)if(c.patron===f&&cityFree(c)&&c.unrest&&F.gold>45){cityGift(f,c);if(!cityFavour(f,c,'wed'))cityFavour(f,c,'bishop')}
+  const prize=S.cities.filter(c=>c.patron!=null&&c.patron!==f&&!sameRealm(c.patron,f)&&cityFree(c)&&cityPeaceful(f,c)&&!allied(f,c.patron)&&near(c)&&(weakCrown(c.patron)||mindOf(c).sway||kind||c.rel[f]>=c.rel[c.patron]-20)).sort((a,b)=>cityPull(b,f)-cityPull(a,f))[0];
+  if(prize&&F.gold>(kind?95:140)&&!weakCrown(f)&&Math.random()<.7){cityGift(f,prize);if(!cityFavour(f,prize,'wed'))cityFavour(f,prize,'bishop')}
   // Court the most useful city: near, already friendly, guarded by a league or worth protecting
   const want=calm.map(c=>[c.rel[f]+(near(c)?15:0)+(c.trade[f]?-10:0)+(c.league?8:0)-c.grudge[f],c]).sort((a,b)=>b[0]-a[0])[0]?.[1];
   if(want&&F.gold>(kind?70:160)&&(kind||g.trade>1.1||want.league)){if(F.gold>110)cityGift(f,want);else improveRelations(f,want,true);cityFavour(f,want,'trade');if(kind&&near(want)&&S.cities.filter(c=>c.patron===f).length<2)cityFavour(f,want,'protect')}
@@ -205,6 +241,6 @@ function cityTalkHtml(){
   const line=k=>{const A=CITY_ASKS[k],v=cityAnswer(0,c,k,x);return `<button class="opt ask" data-act="cask" data-k="${k}" ${v.ok?'':'disabled'}><b>${A.n}</b><span>${A.d(x,c)}</span><em class="${v.ok?'yes':''}">${v.ok&&A.gold?`Costs ${v.why}`:v.why}</em></button>`};
   return `<h2>${c.name}</h2><p><b>${mindOf(c).n}.</b> ${mindOf(c).d}</p><p>${esc(cityMood(c))}</p>${cityMeter(c)}<div class="fine">Guard: ${guardText(c)} · treasury about ${Math.round(c.gold/10)*10} gold</div>
   <div class="row">${cityButtons(c,i).replace(/<button class="btn sm brass" data-act="ctalk".*?<\/button>/,'')}</div>
-  <div class="lbl">Treaties</div>${line('trade')}${line('protect')}<div class="lbl">Favours · one each season</div>${line('guards')}${line('gold')}
+  <div class="lbl">Treaties</div>${line('trade')}${line('protect')}${line('wed')}${line('bishop')}<div class="lbl">Favours · one each season</div>${line('guards')}${line('gold')}
   <div class="lbl">About a rival</div><div class="row">${rivals.map(F=>`<button class="btn sm ${F.id===x?'brass':''}" data-act="cabout" data-f="${F.id}">${esc(F.name)}</button>`).join('')}</div>${line('news')}${line('embargo')}<button class="btn" data-act="close">Leave the city</button>`;
 }

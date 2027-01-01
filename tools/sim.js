@@ -20,7 +20,7 @@ async function play(d,maxTurns=+(process.env.TURNS||120)){
   t.UI.headless=true;t.newGame(d,(Math.random()*6)|0);const S=t.S;
   S.fac[0].strat='militarist';S.fac[0].genome={agg:1,spend:1,fort:1,expand:1,trade:1};S.fac[0].ai=false;
   while(!S.over&&S.turn<maxTurns){
-    while(S.inbox.length){const m=S.inbox[0];t.answer(0,m.type==='tribute'?false:m.type==='join'||t.willing(0,m.from,m.type))}
+    while(S.inbox.length){const m=S.inbox[0];if(m.type==='word'||m.city!=null){S.inbox.shift();continue}t.answer(0,m.type==='tribute'?false:m.type==='join'||t.willing(0,m.from,m.type))}
     await t.aiTurn(0);t.S.sel=null;await t.endTurn();
   }
   return S;
