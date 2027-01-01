@@ -17,7 +17,7 @@ m.y=r.y-150;assert.notEqual(roll(0,()=>attackVictim(B,r,e,130)),m,'No focused hi
 m.y=r.y-50;const blocker=B.regs.find(x=>x.side===0&&x.type==='inf'&&x!==r);blocker.x=r.x;blocker.y=r.y-25;
 assert.notEqual(roll(0,()=>attackVictim(B,r,e,130)),m,'Friendly masking still applies');blocker.x=0;
 assert.notEqual(roll(0,()=>attackVictim(B,r,e,28,true)),m,'No ranged melee assassination');
-kill(B,m);stepBattle(B,1/30);assert(!r.focusMan&&!r.forced);assert(!e.drummer.alive);assert(!canDrumRally(B,e));
+kill(B,m);stepBattle(B,1/30);assert(!r.focusMan&&!r.forced);assert(!e.drummer.alive);assert(!drumming(B,e));
 // Sergeant casualty causes an extra eight-point morale shock, plus the standard casualty shock.
 ({B,r,e}=fixture());const baseline=r.mor,shock=108/r.n0*.85;kill(B,r.sergeant);assert(Math.abs(r.mor-(baseline-shock-8))<1e-8);
 r.ord='stand';r.target=e;r.reload=10;r.fat=0;const oldReload=r.reload;foot(B,r,e,200,1);assert(Math.abs(oldReload-r.reload-.85)<1e-8);
@@ -27,8 +27,8 @@ assert(B.insights.some(i=>i.key.startsWith('sergeant-')));
 general.x=gr.x=r.x;general.y=gr.y=r.y-12;gr.men.forEach(m=>{m.x=gr.x;m.y=gr.y});
 B.pairs=new Set();roll(0,()=>melee(B,r,gr,1));assert(!general.alive);assert(B.genDied[1]);assert(B.regs.every(x=>Number.isFinite(x.mor)));const morale=e.mor;kill(B,general);assert.equal(e.mor,morale);
 // Focus trades hit probability for priority, rather than making all shots perfect.
-({B,r,e}=fixture());e.x=r.x;e.y=r.y-60;e.men.forEach(m=>{m.x=e.x;m.y=e.y});r.forced=e;orderPersonnel(B,r,'general');
-const count=e.n;roll(.99,()=>volley(B,r,e,60,130,.12,2));assert.equal(e.n,count);
+({B,r,e}=fixture());e.x=r.x;e.y=r.y-80;e.men.forEach(m=>{m.x=e.x;m.y=e.y});r.forced=e;orderPersonnel(B,r,'general');
+const count=e.n;roll(.99,()=>volley(B,r,e,80,130,.12,2));assert.equal(e.n,count);
 B.done=true;assert(!orderPersonnel(B,r,'general'));B.done=false;r.broken=true;assert(!orderPersonnel(B,r,'general'));r.broken=false;assert(!orderPersonnel(B,r,'invalid'));
 // All formation/turn transitions keep the new figure coordinates finite.
 ({B,r,e}=fixture());orderFormation(r,'column');for(let i=0;i<600;i++)stepBattle(B,1/30);assert(!r.forming);assert(r.men.every(m=>Number.isFinite(m.x)&&Number.isFinite(m.y)));

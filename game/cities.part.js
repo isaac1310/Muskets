@@ -59,7 +59,7 @@ function leagueAnswers(c,f){
 }
 function sendTroops(f,u){
   const cap=capitalOf(f);if(cap<0)return false;let a=armyAt(cap);if(a&&a.f!==f)return false;
-  if(!a){a={id:S.nextId++,f,p:cap,u:zeroU(),mv:0,gen:null};S.armies.push(a);armyRecord(a)}for(const k of UT)a.u[k]+=u[k]||0;return true;
+  if(!a){a={id:S.nextId++,f,p:cap,u:zeroU(),mv:0,gen:null};S.armies.push(a);armyRecord(a)}mixArmy(a,{...zeroU(),...u});for(const k of UT)a.u[k]+=u[k]||0;return true;
 }
 function cityReport(c,x){let n=0;for(const a of S.armies)if(a.f===x){(S.intel||(S.intel={}))[a.id]={f:a.f,p:a.p,turn:S.turn,u:{...a.u},strength:Math.round(armyStr(a))};n++}return n}
 

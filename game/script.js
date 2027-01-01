@@ -206,15 +206,26 @@ const healthCol=h=>h>=80?'#7fae52':h>=60?'#d9b24c':h>=35?'#e08a3c':'#d2452f';
 const isWinter=()=>season()===3;
 // What a battle costs: more for the beaten side and with every loss.
 function wearArmy(a,won,lost,had){if(!a)return;a.health=clamp(Math.round(health(a)-(won?12:20)-45*Math.min(1,lost/Math.max(1,had))),5,100);a.fought=S.turn}
-// New arrivals share their health with the army they join.
-function mixHealth(a,u,h=100){const n=cnt(a.u),m=cnt(u);a.health=n+m?Math.round((health(a)*n+h*m)/(n+m)):100}
+// New arrivals share their health and their experience with the army they join. Recruits bring no experience, but learn from the others, so they count for a third.
+function mixArmy(a,u,from){const n=cnt(a.u),m=cnt(u),w=from?m:m/3;a.health=n+m?Math.round((health(a)*n+(from?health(from):100)*m)/(n+m)):100;
+  a.xp=n+m?Math.round((skill(a)*n+(from?skill(from):0)*w)/(n+w)):0;if(from?.gren&&!a.gren&&m>=n&&a.xp>=GREN_OFF)a.gren=true;rankArmy(a)}
+// ---- the experience of an army ----
+// Every battle teaches it something, a victory more, a strong enemy most. At 50 its infantry become grenadiers, and they stay so until recruits have thinned them out below 35.
+const GREN_AT=50,GREN_OFF=35,skill=a=>a?.xp||0;
+function rankArmy(a){const was=!!a.gren;a.gren=was?skill(a)>=GREN_OFF:skill(a)>=GREN_AT;if(a.f===0&&was!==a.gren&&a.u.inf)log(a.gren?`The infantry of ${armyRecord(a).name||a.name} are now grenadiers.`:`${a.name} has many recruits. Its infantry are line infantry again.`,true)}
+function learn(a,won,own,foe){if(!a||!cnt(a.u))return;a.xp=Math.min(100,skill(a)+Math.round((won?22:12)*clamp(foe/Math.max(1,own),.5,1.3)));rankArmy(a)}
+// What grenadiers add to the strength of their army.
+const mettle=a=>a?.gren?1+.12*a.u.inf*BASE.inf/Math.max(1,UT.reduce((n,t)=>n+a.u[t]*BASE[t],0)):1;
+const armyForm=a=>vigour(a)*mettle(a);
 // What standing still gives at the end of this season: most in an own town or city, less on foreign land and in the snow.
 function restGain(a,p=a.p){const t=T(p),own=t.o===a.f||t.o!=null&&allied(a.f,t.o),g=own?['capital','city','town'].includes(t.b)||fortIn(t)?26:t.b==='village'?20:15:9;return Math.round(g*(isWinter()?.5:1))}
+// Its experience, under the health: how far to the next step.
+function skillHtml(a){const x=skill(a);return`<div class="health skill"><div><span><b>${a.gren?'Grenadiers':x>=25?'Seasoned':'New troops'}</b><small>Experience ${x}${a.gren?'':` · grenadiers at ${GREN_AT}`}</small></span><i role="meter" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x}"><u style="width:${x}%;background:#c9a24e"></u>${a.gren?'':`<s style="left:${GREN_AT}%"></s>`}</i></div></div>`}
 // The bar on an army's card: how it is, what that does in battle, and what rest gives.
 function healthHtml(a,own=true){const h=health(a),less=Math.round((1-vigour(a))*100),pic=own&&h<80?woundedPic(h):'';
   return`<div class="health">${pic?`<img src="${pic}" alt="">`:''}<div><span><b>${healthWord(h)}</b><small>Health ${h}</small></span><i role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h}"><u style="width:${h}%;background:${healthCol(h)}"></u></i>${h<100?`<small>${less>1?`Fights ${less}% weaker. `:''}${own?a.fought===S.turn?'Fought this season, so no rest yet.':a.marched?'Marched: little rest this season.':`Standing still: +${Math.min(100-h,restGain(a))} this season${isWinter()?', half because of the snow':''}.`:''}</small>`:''}</div></div>`}
 function restArmies(){for(const a of S.armies){if(a.fought===S.turn)continue;const g=a.marched?Math.round(restGain(a)*.25):restGain(a);if(health(a)<100)a.health=Math.min(100,health(a)+g)}}
-function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))*vigour(a)}
+function armyStr(a){return strength(a.u,GENERIC)*(1+.06*lvlOf(a.gen))*armyForm(a)}
 function armyPower(f){return S.armies.filter(a=>a.f===f).reduce((s,a)=>s+armyStr(a),0)}
 function facPower(f){return armyPower(f)+land(f)*.3}
 // A fort may stand beside a village, a town or the capital; its guns join whatever guard the place has.
@@ -434,15 +445,15 @@ async function battle(af,attA,df,defA,gar,p){
   const attU=attA.u,defArmyU=defA?defA.u:null;
   if(watchBattle(af,df)){const t=T(p),wk=gar?wallsOf(t):'';
     const gi=a=>a&&a.gen?{name:a.gen.name,lvl:lvlOf(a.gen)}:null;
-    return await liveBattle({winter:isWinter(),health:[health(attA),health(defA)],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
+    return await liveBattle({winter:isWinter(),health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],att:attU,def:defArmyU,gar,terrain:t.t,fortKind:wk,city:cityOf(p,wk),river:!!t.r,af,df,p,gen:[gi(attA),gi(defA)]});
   }
   // Rivals against each other: settled at once from strength, ground, walls and generals.
   if(af!==0&&df!==0){
-    const base=defA&&gar?addU(defA.u,gar):defA?{...defA.u}:{...gar},lv=a=>1+.06*lvlOf(a?.gen),o=fight(attU,base,p,lv(attA)*vigour(attA),lv(defA)*(defA?vigour(defA):1)),aL=applyLoss(attU,o.attLoss);
+    const base=defA&&gar?addU(defA.u,gar):defA?{...defA.u}:{...gar},lv=a=>1+.06*lvlOf(a?.gen),o=fight(attU,base,p,lv(attA)*armyForm(attA),lv(defA)*(defA?armyForm(defA):1)),aL=applyLoss(attU,o.attLoss);
     const dL=defA?applyLoss(defA.u,o.defLoss):applyLoss({...gar},1),risk=x=>!!x?.gen&&Math.random()<.08;
     return{aw:o.aw,aL,dL,genDied:[risk(attA),risk(defA)],explanation:[]};
   }
-  const tl=T(p),B=makeBattle({health:[health(attA),health(defA)],perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
+  const tl=T(p),B=makeBattle({health:[health(attA),health(defA)],gren:[!!attA?.gren,!!defA?.gren],perk:[perkOf(af),perkOf(df)],att:attU,def:defArmyU,gar,terrain:tl.t,fortKind:gar?wallsOf(tl):'',city:cityOf(p,gar?wallsOf(tl):''),river:!!tl.r,
     gen:[attA.gen?{name:attA.gen.name,lvl:lvlOf(attA.gen)}:null,defA?.gen?{name:defA.gen.name,lvl:lvlOf(defA.gen)}:null]});
   if(UI.headless)runToEnd(B);else await runToEndAsync(B)
   return{aw:B.loser===1,aL:battleLosses(B,attU,0),dL:defArmyU?battleLosses(B,defArmyU,1):garLoss(B,gar),genDied:B.genDied,explanation:battleExplanation(B)};
@@ -460,7 +471,7 @@ function intelligenceHtml(a,button=true){const r=spyReport(a),age=r?S.turn-r.tur
 function safeRetreats(a,from){if(!a)return[];return nbrs(a.p).filter(p=>p!==from&&T(p).o===a.f&&T(p).t!=='water'&&!armyAt(p))}
 function preBattleHtml(a,p,part){const attacking=a.f===0,enemy=attacking?armyAt(p):a,mine=attacking?a:armyAt(p),safe=attacking?[]:safeRetreats(mine,a.p);
  const force=part||a.u,siege=attacking&&hostileGar(a.f,p)&&wallsOf(T(p));
- return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${mine&&health(mine)<80?healthHtml(mine):''}${enemy&&health(enemy)<80?`<p class="note">The enemy looks ${healthWord(health(enemy)).toLowerCase()}.</p>`:''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
+ return `<h2>${attacking?'Attack':'Enemy at'} ${esc(placeName(p))}${attacking?'?':''}</h2><p>Your ${attacking?cnt(force):cnt(mine.u)} units against ${enemy?`${esc(enemy.name)} of ${fname(enemy.f)}`:'the garrison'}.</p>${enemy?intelligenceHtml(enemy,false):''}${mine&&health(mine)<80?healthHtml(mine):''}${enemy?.gren&&enemy.u.inf?'<p class="note">Their infantry are grenadiers.</p>':''}${enemy&&health(enemy)<80?`<p class="note">The enemy looks ${healthWord(health(enemy)).toLowerCase()}.</p>`:''}${siege?`<p class="note">Walls stand in the way. ${force.art+force.how?'Aim your guns at a wall section to open it.':'You have no guns to break them.'}</p>`:''}${attacking?'':`<p>${safe.length?`Retreating to ${esc(placeName(safe[0]))} saves the army and gives up this land.`:'No empty friendly land to retreat to.'}</p>`}<div class="row two"><button class="btn brass" data-act="prebattle" data-choice="fight">${attacking?'Attack':'Stand and fight'}</button><button class="btn" data-act="prebattle" data-choice="${attacking?'cancel':'retreat'}" ${!attacking&&!safe.length?'disabled':''}>${attacking?'Cancel attack':'Retreat before battle'}</button></div>`;
 }
 function preBattleChoice(a,p,part){return new Promise(resolve=>{UI.preBattle={resolve,a,p,part};openModal(preBattleHtml(a,p,part))})}
 function moveCost(a,p){return T(a.p).road&&T(p).road&&!needsFight(a.f,p)?0.5:1}
@@ -476,23 +487,24 @@ async function moveArmy(a,p,part){
   const live=needsFight(a.f,p)&&!abandoned&&(a.f===0||armyAt(p)?.f===0||T(p).o===0)&&!UI.headless;
   if(live){S.pending={a:a.id,p,part:part||null,f:a.f};save()}
   let m=a;
-  if(part&&cnt(part)>0&&cnt(part)<cnt(a.u)){armyRecord(a);for(const t of UT)a.u[t]-=part[t];m={id:S.nextId++,f:a.f,p:a.p,u:zeroU(),mv:a.mv,marched:a.marched||0,gen:part.gen?a.gen:null,health:health(a)};for(const t of UT)m.u[t]=part[t];if(part.gen)a.gen=null;armyRecord(m);m.name=`${fname(a.f)} Detachment ${m.id}`}
+  if(part&&cnt(part)>0&&cnt(part)<cnt(a.u)){armyRecord(a);for(const t of UT)a.u[t]-=part[t];m={id:S.nextId++,f:a.f,p:a.p,u:zeroU(),mv:a.mv,marched:a.marched||0,gen:part.gen?a.gen:null,health:health(a),xp:skill(a),gren:!!a.gren};for(const t of UT)m.u[t]=part[t];if(part.gen)a.gen=null;armyRecord(m);m.name=`${fname(a.f)} Detachment ${m.id}`}
   const tl=T(p),other=armyAt(p);
   const cost=abandoned?1:moveCost(m,p);m.mv-=cost;m.marched=(m.marched||0)+cost;if(abandoned)m.mv=0;
-  if(other&&other.f===m.f){armyRecord(other);mixHealth(other,m.u,health(m));if(m.fought===S.turn)other.fought=S.turn;for(const t of UT)other.u[t]+=m.u[t];other.marched=Math.max(other.marched||0,m.marched);other.mv=tl.r?0:Math.max(0,Math.min(other.mv,m.mv,movementAllowance(other)-other.marched));mergeGen(other,m);m.gen=null;if(m.f===0)campaignEffect(p,'Joined forces');if(m===a)removeArmy(a,`Joined ${other.name}`);return true}
+  if(other&&other.f===m.f){armyRecord(other);mixArmy(other,m.u,m);if(m.fought===S.turn)other.fought=S.turn;for(const t of UT)other.u[t]+=m.u[t];other.marched=Math.max(other.marched||0,m.marched);other.mv=tl.r?0:Math.max(0,Math.min(other.mv,m.mv,movementAllowance(other)-other.marched));mergeGen(other,m);m.gen=null;if(m.f===0)campaignEffect(p,'Joined forces');if(m===a)removeArmy(a,`Joined ${other.name}`);return true}
   const gar=abandoned?null:hostileGar(m.f,p);
   if(live)S.pending=null;
   if(other||gar){
     const defF=other?other.f:tl.o==null?CITYF:tl.o;
-    m.mv=0;const had=[cnt(m.u),other?cnt(other.u):0],res=await battle(m.f,m,defF,other||null,gar,p);
+    m.mv=0;const had=[cnt(m.u),other?cnt(other.u):0],own=strength(m.u,GENERIC),foe=(other?strength(other.u,GENERIC):0)+(gar?strength(gar,GENERIC):0),res=await battle(m.f,m,defF,other||null,gar,p);
     wearArmy(m,res.aw,cnt(res.aL),had[0]);if(other)wearArmy(other,!res.aw,had[1]-cnt(other.u),had[1]);
+    learn(m,res.aw,own,foe);learn(other,!res.aw,foe,own);
     recordEngagement(m,p,res.aw,false,res.genDied?.[0]);recordEngagement(other,p,!res.aw,true,res.genDied?.[1]);
     noteBattle(m.f,defF,p,res.aw,res.aL,res.dL,!other);
     if(res.genDied){if(res.genDied[0]&&m.gen){log(`General ${m.gen.name} of ${fname(m.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);m.gen=null}
       if(res.genDied[1]&&other&&other.gen){log(`General ${other.gen.name} of ${fname(other.f)} is killed at ${placeName(p)}.`,m.f===0||defF===0);other.gen=null}}
     const winner=res.aw?m:other;if(winner&&winner.gen)winner.gen.xp++;
     if(defF===CITYF&&!res.aw){const c=cityAt(p);for(const t of UT)c.g[t]=Math.max(t==='mil'?1:0,(c.g[t]||0)-(res.dL?.[t]||0));cityGrudge(c,m.f,15)}
-    if(!res.aw){m.mv=0;if(m!==a){mixHealth(a,m.u,health(m));if(cnt(m.u)>=cnt(a.u))a.fought=S.turn;for(const t of UT)a.u[t]+=m.u[t];if(m.gen){mergeGen(a,m);m.gen=null}archiveArmy(m,`Rejoined ${a.name}`)}if(cnt(a.u)===0)removeArmy(a);return true}
+    if(!res.aw){m.mv=0;if(m!==a){mixArmy(a,m.u,m);if(cnt(m.u)>=cnt(a.u))a.fought=S.turn;for(const t of UT)a.u[t]+=m.u[t];if(m.gen){mergeGen(a,m);m.gen=null}archiveArmy(m,`Rejoined ${a.name}`)}if(cnt(a.u)===0)removeArmy(a);return true}
     if(other){if(cnt(other.u)>0)retreat(other);else removeArmy(other)}
   }
   if(cnt(m.u)===0){if(m===a)removeArmy(a);return true}
@@ -718,7 +730,7 @@ function tickRecruitment(){
     if(!S.fac[q.f]?.alive||T(q.p).o!==q.f){if(q.f===0)log(`Recruitment at ${placeName(q.p)} was lost when the province changed hands.`,true);continue}
     let a=armyAt(q.p);if(q.ready>S.turn||a&&a.f!==q.f){waiting.push(q);continue}
     if(!a){a={id:S.nextId++,f:q.f,p:q.p,u:zeroU(),mv:0,gen:null};S.armies.push(a)}
-    mixHealth(a,{...zeroU(),[q.type]:1});a.u[q.type]++;armyRecord(a);if(!isHorse(q.type))a.mv=Math.min(a.mv,Math.max(0,1-(a.marched||0)));
+    mixArmy(a,{...zeroU(),[q.type]:1});a.u[q.type]++;armyRecord(a);if(!isHorse(q.type))a.mv=Math.min(a.mv,Math.max(0,1-(a.marched||0)));
     log(`${UNIT[q.type].n} finish training at ${placeName(q.p)} and join ${a.name}.`,q.f===0);
   }S.recruitment=waiting;
 }
@@ -736,7 +748,7 @@ function hireHussars(f,n){
   n=Math.min(n,S.merc.n,Math.floor(F.gold/S.merc.price));if(n<=0)return 0;
   F.gold-=n*S.merc.price;S.merc.n-=n;
   if(!a){a={id:S.nextId++,f,p:cap,u:zeroU(),mv:0,gen:null};S.armies.push(a)}
-  mixHealth(a,{...zeroU(),hus:n});a.u.hus+=n;if(f===0)S.pmix.hus+=n;
+  mixArmy(a,{...zeroU(),hus:n});a.u.hus+=n;if(f===0)S.pmix.hus+=n;
   log(`${n} squadrons of Russian hussars enter ${F.name}'s pay.`,f!==0&&atWar(f,0));
   if(!S.merc.n)S.merc=null;return n;
 }
@@ -824,7 +836,7 @@ function bfs(f,src){
 function firstStep(g,goal){let c=goal;while(g.prev[c]!==g.src){c=g.prev[c];if(c<0)return null}return c}
 // What an attacking force needs, compared with its paper strength. Intact walls stop everyone without guns.
 function assaultOdds(f,a,i,defU){
-  const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,foe=armyAt(i),as=(1+.06*lvlOf(a.gen))*vigour(a)/(foe&&foe.f!==f?vigour(foe):1);let need=1.15;
+  const t=T(i),wall=wallsOf(t),guns=a.u.art+a.u.how*2,foe=armyAt(i),as=(1+.06*lvlOf(a.gen))*armyForm(a)/(foe&&foe.f!==f?armyForm(foe):1);let need=1.15;
   if(wall&&garrisonOf(t)){if(guns<(wall==='palisade'?1:2))return 0;need=t.o!==0&&armyAt(i)?.f!==0?1.1:wall==='palisade'?1.3:guns>=5?1.4:1.75}
   return strength(a.u,defU)*as/(strength(defU,a.u)*defMult(i,a.u)*need||1);
 }
@@ -1446,7 +1458,7 @@ function fxOf(v){
     whistle(x=200){SND.shellWhistle(clamp((x-200)/200,-1,1))},
     cannon(gun,side,can,tg){const dy=side?8:-8,up=gun.reg?rampart(v.B,gun.reg,gun):0;addShake(v,gun.reg?.type==='how'?1.5:1.1);v.flash.push({x:gun.x,y:gun.y+dy,l:.14,r:5,z:up,dir:side?1:-1});for(let k=0;k<(v.low?4:7);k++)v.smoke.push({up,x:gun.x+(Math.random()-.5)*(6+k*2),y:gun.y+dy*(1.3+k*.55),r:6+k*.5,g:26+Math.random()*12,a:.82,l:-k*.03,max:8+Math.random()*4,vy:dy*(3+k*1.5),vx:(Math.random()-.5)*(10+k*2),fade:.75});
       // a white ring at the muzzle, a long tongue of smoke, dust from under the barrel and burning wads
-      const how=gun.reg?.type==='how';for(let k=0;k<(v.low?3:7);k++)v.smoke.push({up:up+(how?k*3:1),x:gun.x+(Math.random()-.5)*3,y:gun.y+dy*(1.2+k*.5),r:4+k*.9,g:19+k*1.7+Math.random()*6,a:1,thick:1,l:-k*.02,max:3.4+Math.random()*1.6,vy:dy*(4+k*(how?1:2.1)),vx:(Math.random()-.5)*(16+k*2),fade:.78,rise:how?9:2});
+      const how=gun.reg?.type==='how';for(let k=0;k<(v.low?3:7);k++)v.smoke.push({up:up+(how?8+k*4+Math.random()*3:1),x:gun.x+(Math.random()-.5)*(how?11:4+k*1.4),y:gun.y+dy*(how?.7+k*.16:1.2+k*.5),r:(how?5.5:4)+k*.9,g:19+k*1.7+Math.random()*6,a:1,thick:1,l:-k*.02,max:3.4+Math.random()*1.6,vy:dy*(4+k*(how?1:2.1)),vx:(Math.random()-.5)*(16+k*2),fade:.78,rise:how?9:2});
       if(!up)for(let k=0;k<(v.low?3:7);k++){const a=(k+.5)/7*6.283;v.dust.push({x:gun.x+Math.cos(a)*5,y:gun.y+dy*.6+Math.sin(a)*3,r:2,g:13,a:.5,l:0,max:.9,vx:Math.cos(a)*34,vy:Math.sin(a)*17})}
       for(let k=0;k<(v.low?5:13);k++){const a=(side?1:-1)*Math.PI/2+(Math.random()-.5)*.9,sp=90+Math.random()*130;v.spray.push({x:gun.x,y:gun.y+dy,z:up+9,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:10+Math.random()*34,l:.25+Math.random()*.4,fire:true})}
       cap(v.smoke,SMOKE_CAP(v));if(gun.reg?.type==='how'){const [pan,near]=SND.at(gun.x,gun.y);SND.howitzer(near,pan)}else{const [pan,near]=SND.at(gun.x,gun.y);SND.cannon(near,pan)}
@@ -1686,7 +1698,7 @@ function figurePose(m,kind,time){
   const linear=clamp((time-p.changed)/p.duration,0,1),mix=linear*linear*(3-2*linear);if(linear===1)p.from=null;
   return{from:p.from,mix:p.from?mix:1};
 }
-function figureMotion(m,r,time){const walk=m.walk??(r.moving?1:0),targets={walk,charge:walk>.1&&!r.broken&&!r.routing&&(r.bayonet||r.mode==='charge')?1:0,work:!r.moving&&m.shotT!=null&&time-m.shotT>.4&&(isGun(r.type)?(m.cd||0):r.reload)>0?1:0,drum:r.drumUntil>time?1:r.forming?.5:0};
+function figureMotion(m,r,time){const walk=m.walk??(r.moving?1:0),targets={walk,charge:walk>.1&&!r.broken&&!r.routing&&(r.bayonet||r.mode==='charge')?1:0,work:!r.moving&&m.shotT!=null&&time-m.shotT>.4&&(isGun(r.type)?(m.cd||0):r.reload)>0?1:0,drum:r.roll?1:r.forming||r.moving?.5:0};
   let v=m.paintMotion;if(!v||time<v.time)v=m.paintMotion={...targets,time,drumPhase:time*12};
   const dt=clamp(time-v.time,0,.25),blend=1-Math.exp(-dt*10);for(const key of Object.keys(targets))v[key]+=(targets[key]-v[key])*blend;
   v.drumPhase+=dt*(12+v.drum*10);v.time=time;return v;
@@ -2348,14 +2360,13 @@ function drawBattle(v){
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(q[0],q[1],1.6*q[2],.8*q[2],0,0,7);c.fill();
     if(b.fly>0){const tail=P(b.x-b.dx*7,b.y-b.dy*7);c.strokeStyle='rgba(231,216,180,.48)';c.lineWidth=.7*q[2];c.beginPath();c.moveTo(tail[0],tail[1]-lift);c.lineTo(q[0],q[1]-lift);c.stroke()}
     c.fillStyle='#141210';c.beginPath();c.arc(q[0],q[1]-lift,1.7*q[2],0,7);c.fill()}
-  for(const sh of B.shells){const q=P(sh.x,sh.y),lift=Math.sin(Math.PI*Math.min(1,sh.pr))*Math.min(90,sh.L*.4)*q[2];
+  for(const sh of B.shells){const q=P(sh.x,sh.y),lift=Math.sin(Math.PI*Math.min(1,sh.pr))*Math.min(125,sh.L*.55)*q[2];
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(q[0],q[1],2*q[2],1*q[2],0,0,7);c.fill();
     const tail=P(sh.x-(sh.tx-sh.sx)/Math.max(1,sh.L)*9,sh.y-(sh.ty-sh.sy)/Math.max(1,sh.L)*9);c.strokeStyle='rgba(185,165,135,.55)';c.lineWidth=1.15*q[2];c.beginPath();c.moveTo(tail[0],tail[1]-lift-2*q[2]);c.lineTo(q[0],q[1]-lift);c.stroke();
-    c.fillStyle='#1c1814';c.beginPath();c.arc(q[0],q[1]-lift,2.3*q[2],0,7);c.fill();c.fillStyle='#ffb44a';c.fillRect(q[0]+1,q[1]-lift-2,1,1)}
+    c.fillStyle='#1c1814';c.beginPath();c.arc(q[0],q[1]-lift,3*q[2],0,7);c.fill();c.fillStyle='#ffb44a';c.beginPath();c.arc(q[0]+1.6*q[2],q[1]-lift-2.6*q[2],.9*q[2],0,7);c.fill()}
   for(const sp of v.spray){const q=P(sp.x,sp.y);c.fillStyle=sp.fire?`rgba(255,${125+((sp.l*130)|0)},50,${Math.min(1,sp.l*3)})`:'rgba(40,35,30,.8)';if(sp.vz!=null){const e=P(sp.x-sp.vx*.025,sp.y-sp.vy*.025),z=Math.max(0,sp.z);c.strokeStyle=c.fillStyle;c.lineWidth=.9*q[2];c.beginPath();c.moveTo(e[0],e[1]-(z-sp.vz*.025)*q[2]);c.lineTo(q[0],q[1]-z*q[2]);c.stroke();continue}c.fillRect(q[0],q[1]-(sp.fire?(.5-sp.l)*30*q[2]:0),1.4*q[2],1.4*q[2])}
   for(const r of B.regs)if(drumming(B,r)){const m=r.drummer,q=P(m.x,m.y),beat=(B.t*2)%1;
-    c.strokeStyle=`rgba(246,213,119,${.7*(1-beat)})`;c.lineWidth=1.3*q[2];c.beginPath();c.ellipse(q[0],q[1],(5+beat*15)*q[2],(2+beat*5)*q[2],0,0,Math.PI*2);c.stroke();
-    c.fillStyle='#f6df9e';c.font='bold 7px sans-serif';c.textAlign='center';c.fillText('DRUM RALLY',q[0],q[1]-24*q[2])}
+    c.strokeStyle=`rgba(246,213,119,${.7*(1-beat)})`;c.lineWidth=1.3*q[2];c.beginPath();c.ellipse(q[0],q[1],(5+beat*15)*q[2],(2+beat*5)*q[2],0,0,Math.PI*2);c.stroke();}
 
   for(const d of v.dust){if(d.l<0)continue;const q=P(d.x,d.y),kk=d.l/d.max;const im=dustPuff(d.tone||'120,95,60'),R=(d.r+d.g*kk)*q[2]*1.25,Y=q[1]-(kk*6+(d.z||0)*(1-kk*.7))*q[2];if(im){c.globalAlpha=clamp(d.a*(1-kk)*1.15,0,1);c.drawImage(im,q[0]-R,Y-R*.8,R*2,R*1.6);c.globalAlpha=1}}
   for(const b of v.boom){const q=P(b.x,b.y),kk=b.l/b.max,im=EFFECT_IMAGES?.['impact-dust'];if(im?.complete&&im.naturalWidth){const w=b.r*(1.5+kk)*q[2],h=w*im.naturalHeight/im.naturalWidth;c.globalAlpha=(1-kk)*.9;c.drawImage(im,q[0]-w*.5,q[1]-h*.85,w,h);c.globalAlpha=1}
@@ -2454,7 +2465,7 @@ function unitStatus(B,r){
   if(bayonetBraced(B,r))return 'Bayonets braced';
   if(r.forming)return `Forming ${r.form} · ${Math.round((r.formProgress||0)*100)}%`;
   if(r.moving&&(r.bayonet||r.mode==='charge'))return 'Charging';
-  if(drumming(B,r))return 'Drum rally';
+  if(drumming(B,r)&&!r.moving&&!r.melee)return 'Drums rally';
   if(isGun(r.type)&&!r.men.some(m=>!m.role&&operational(m)))return 'Abandoned';
   if(r.type==='how'&&r.hs!=='ready')return r.hs==='deploy'?'Deploying':'Limbered';
   if(r.moving)return 'Moving';
@@ -2465,7 +2476,7 @@ function unitStatus(B,r){
 function reloadStatus(r){const guns=r.men.filter(m=>m.crew&&operational(m));const left=isGun(r.type)?Math.max(0,...guns.map(m=>m.cd||0)):Math.max(0,r.reload||0);return left>.1?`Reloading · ${Math.ceil(left)}s nominal`:'Ready to fire'}
 function battleSelectionText(v){
   const sel=selOf(v),r=sel[0];if(!r)return 'Select a formation to inspect it and give orders.';
-  return sel.length===1?`${r.label} · ${unitStatus(v.B,r)} · ${drumming(v.B,r)?'Fire halted':reloadStatus(r)} · range ${firingRange(r)} paces · morale ${Math.round(r.mor)} · fatigue ${Math.round(r.fat)}`:`${sel.length} formations selected · ${sel.reduce((n,r)=>n+r.n,0)} figures · range ${[...new Set(sel.map(firingRange))].sort((a,b)=>a-b).join('/')} paces · morale ${Math.round(sel.reduce((n,r)=>n+r.mor,0)/sel.length)} · fatigue ${Math.round(sel.reduce((n,r)=>n+r.fat,0)/sel.length)}`;
+  return sel.length===1?`${r.label} · ${unitStatus(v.B,r)} · ${reloadStatus(r)} · range ${firingRange(r)} paces · morale ${Math.round(r.mor)} · fatigue ${Math.round(r.fat)}`:`${sel.length} formations selected · ${sel.reduce((n,r)=>n+r.n,0)} figures · range ${[...new Set(sel.map(firingRange))].sort((a,b)=>a-b).join('/')} paces · morale ${Math.round(sel.reduce((n,r)=>n+r.mor,0)/sel.length)} · fatigue ${Math.round(sel.reduce((n,r)=>n+r.fat,0)/sel.length)}`;
 }
 // When every chosen unit has fled or fallen, the choice ends. A tap on an order in that moment does not go to the whole army by surprise.
 function lostPick(v){if(!v.sel?.length||selOf(v).length)return false;const gone=v.sel;v.sel=[];v.group=null;v.addMode=false;v.moveMode=false;v.lostAt=performance.now();v.B.fx?.banner(`${gone.length===1?gone[0].label:'Your chosen units'} ${gone.length===1?'is':'are'} out of the fight`);return true}
@@ -2589,7 +2600,7 @@ function renderBattleUI(v){
     ${sel.length?'<div class="bsel" id="bunitstatus"></div>':''}
     ${sel.length?groups.map(g=>orders(g,true)).join(''):['foot','horse','guns'].filter(has).map(g=>orders(g,false)).join('')}
     ${v.ps===0&&B.seg?`<div class="order-section"><div class="lbl">Siege</div><p class="order-help" id="bsiegestatus"></p>${B.town?'<p class="order-help">Hit houses: the guns take one house after another. Or tap a house to fire at that one.</p>':''}</div>`:''}
-    <details class="order-section"><summary>Uniforms &amp; roles</summary>${[v.o.af,v.o.df].map(f=>{const N=NF(f);return `<p class="order-help"><span class="sw" style="background:${N.coat}"></span><b>${esc(N.name)}</b> · ${uniformStyle(N).label}</p>`}).join('')}<p class="order-help">Tall caps: grenadiers. Green or grey coats and black caps: light infantry. Other cuffs: the second regiment. Steel breastplate and helmet: heavy cavalry. Gunners: one in shirt and apron rams, one brings powder and ball, the captain with the feather fires.</p></details>
+    <details class="order-section"><summary>Uniforms &amp; roles</summary>${[v.o.af,v.o.df].map(f=>{const N=NF(f);return `<p class="order-help"><span class="sw" style="background:${N.coat}"></span><b>${esc(N.name)}</b> · ${uniformStyle(N).label}</p>`}).join('')}<p class="order-help">Tall caps: grenadiers, the infantry of an army with much experience. Gunners: one in shirt and apron rams, one brings powder and ball, the captain with the feather fires.</p></details>
     <details class="order-section"><summary>Why these troops are acting this way</summary><div class="battle-advice" id="badvice"></div></details>
     ${v.more?`<div class="row"><button class="btn sm" data-act="bskip" ${dis}>Skip to result</button></div>`:''}`;
   refreshBattleStatus(v);
@@ -2860,7 +2871,7 @@ const FIG3D={};function mapFigure(k,N){const id=k+N.name;if(FIG3D[id]===undefine
 const UNIT_ART={mil:'militia',inf:'infantry',cav:'cavalry',hus:'hussar',art:'artillery',how:'howitzer-deployed'};
 function unitPic(k){
   if(UI.headless||typeof document==='undefined')return'';const key='u'+k+S.order[0];
-  if(THUMBS[key]===undefined){const a=REALISTIC_ART?.units?.[UNIT_ART[k]],n=S.order[0],uri=Array.isArray(a)?a[n]??a[artIdx(NATIONS[n])]:a;try{THUMBS[key]=n>5&&(k==='inf'||k==='cav')?figurePic(k,NATIONS[n]):uri?URL.createObjectURL(new Blob([Uint8Array.from(atob(uri.slice(uri.indexOf(',')+1)),c=>c.charCodeAt(0))],{type:'image/webp'})):''}catch(e){THUMBS[key]=''}}
+  if(THUMBS[key]===undefined){const a=REALISTIC_ART?.units?.[UNIT_ART[k]],n=S.order[0],uri=Array.isArray(a)?a[n]??a[artIdx(NATIONS[n])]:a;try{THUMBS[key]=k==='gren'||n>5&&(k==='inf'||k==='cav')?figurePic(k,NATIONS[n]):uri?URL.createObjectURL(new Blob([Uint8Array.from(atob(uri.slice(uri.indexOf(',')+1)),c=>c.charCodeAt(0))],{type:'image/webp'})):''}catch(e){THUMBS[key]=''}}
   return `<span class="pic">${THUMBS[key]?`<img src="${THUMBS[key]}" alt="">`:''}</span>`;
 }
 function drawScaffold(cx,cy,done){
@@ -3097,9 +3108,9 @@ function nextArmyHtml(p){const L=readyArmies(),i=L.findIndex(a=>a.p===p),n=L[(i+
 function armyCardHtml(a,p){
   const t=T(p),P=S.fac[0],nm=NF(0).gens.find(n=>!S.genUsed[0].includes(n)),lv=lvlOf(a.gen),pick=UI.part?.id===a.id&&a.mv>0?UI.part:null,sent=pick?UT.reduce((n,k)=>n+Math.min(a.u[k],pick.u[k]),0):0;armyRecord(a);
   return `<div class="sec"><div class="armyline"><b>${esc(a.name)}</b><span>Strength ${Math.round(armyStr(a))} · ${a.mv>0?`${a.mv} move${a.mv===1?'':'s'} left`:'has marched'}</span></div>
-    ${healthHtml(a)}
+    ${healthHtml(a)}${skillHtml(a)}
     ${pick?`<div class="picks">${UT.filter(k=>a.u[k]).map(k=>`<div class="pick"><button data-act="pick" data-u="${k}" data-n="x" aria-pressed="${pick.u[k]>0}">${unitPic(k)}<small>${UNIT[k].s}</small></button><button class="btn sm" data-act="pick" data-u="${k}" data-n="-1" aria-label="One less ${UNIT[k].s}" ${pick.u[k]>0?'':'disabled'}>−</button><b>${pick.u[k]} of ${a.u[k]}</b><button class="btn sm" data-act="pick" data-u="${k}" data-n="1" aria-label="One more ${UNIT[k].s}" ${pick.u[k]<a.u[k]?'':'disabled'}>+</button></div>`).join('')}${a.gen?`<button class="btn sm ${pick.gen?'brass':''}" data-act="pick" data-u="gen" aria-pressed="${pick.gen}">${pick.gen?'General goes along':'General stays here'}</button>`:''}</div>
-    <div class="fine">${sent?`${sent} of ${cnt(a.u)} units will march. Tap a bright land.`:'Choose at least one unit.'}</div>`:`<div class="troops">${UT.filter(k=>a.u[k]).map(k=>`<span class="troop">${unitPic(k)}<b>${a.u[k]}</b><small>${UNIT[k].s}</small></span>`).join('')}</div>`}
+    <div class="fine">${sent?`${sent} of ${cnt(a.u)} units will march. Tap a bright land.`:'Choose at least one unit.'}</div>`:`<div class="troops">${UT.filter(k=>a.u[k]).map(k=>`<span class="troop">${unitPic(k==='inf'&&a.gren?'gren':k)}<b>${a.u[k]}</b><small>${k==='inf'&&a.gren?'Grenadiers':UNIT[k].s}</small></span>`).join('')}</div>`}
     ${a.gen?`<div class="fine">General ${a.gen.name}, level ${lv} · +${4*lv}% in battle</div>`:''}
     <div class="row">${cnt(a.u)>1&&a.mv>0?`<button class="btn sm" data-act="choose" aria-pressed="${!!pick}">${pick?'Send everyone':'Choose units'}</button>`:''}${!a.gen&&t.o===0&&nm?`<button class="btn sm" data-act="appoint" ${P.gold>=GEN_COST?'':'disabled'}>Add general · ${GEN_COST} gold</button>`:''}${nextArmyHtml(p)}</div>
     <details><summary>Record</summary><p>${serviceText(armyRecord(a))}</p>${a.record.places.map(x=>`<p>${esc(x)}</p>`).join('')}${t.o===0?`<div class="row"><button class="btn sm red" data-act="disband">${UI.confirm==='disband'?'Tap again to dismiss':'Dismiss'} ${pick&&sent<cnt(a.u)?'the chosen units':'army'}</button></div>`:''}</details></div>`;
@@ -3449,6 +3460,7 @@ function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>Troops.</b> Barracks train infantry and dragoons. A foundry makes guns and howitzers.</li>
 <li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. </li>
 <li><b>Health.</b> The bar under an army shows how fresh it is. Battles wear it down, and a worn army fights worse. Let it stand still to heal, fastest in your towns and forts.</li>
+<li><b>Experience.</b> Every battle teaches an army, a victory most. At 50 its infantry become grenadiers: they fight better and hold longer. Recruits lower it a little.</li>
 <li><b>Winter.</b> Snow covers the land, farms give half, and armies heal at half speed.</li>
 <li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
 <li><b>City states.</b> Befriend them for trade, troops and news, or storm their walls.</li>
@@ -3477,7 +3489,7 @@ function chooser(){
 }
 let toastT=0;
 function toast(m){if(UI.headless)return;const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,m.length>80?5200:2800)}
-const PRACTICE_DEFAULT={you:{mil:2,inf:10,cav:3,hus:1,art:2,how:1},foe:{mil:2,inf:8,cav:2,hus:0,art:2,how:0},role:'attack',nat:-1,foeNat:-1,terrain:'plains',river:false,fort:'',city:'',genYou:2,genFoe:1,snow:'',tired:''};
+const PRACTICE_DEFAULT={you:{mil:2,inf:10,cav:3,hus:1,art:2,how:1},foe:{mil:2,inf:8,cav:2,hus:0,art:2,how:0},role:'attack',nat:-1,foeNat:-1,terrain:'plains',river:false,fort:'',city:'',genYou:2,genFoe:1,snow:'',tired:'',gren:''};
 const ARMIES={small:['Small force',{mil:1,inf:4,cav:1,hus:0,art:1,how:0}],field:['Field army',{mil:2,inf:10,cav:3,hus:1,art:2,how:1}],foot:['Infantry',{mil:3,inf:14,cav:0,hus:1,art:1,how:0}],horse:['Cavalry',{mil:0,inf:4,cav:7,hus:4,art:1,how:0}],guns:['Artillery',{mil:1,inf:7,cav:1,hus:0,art:5,how:3}],grand:['Grand army',{mil:4,inf:16,cav:5,hus:3,art:4,how:3}]};
 // Great walled cities of each crown, in the order of NATIONS.
 const CITIES=[['Berlin','Breslau','Magdeburg'],['London','York','Edinburgh'],['Paris','Lille','Strasbourg'],['Vienna','Prague','Olmütz'],['St Petersburg','Moscow','Riga'],['Stockholm','Gothenburg','Stralsund'],['Madrid','Barcelona','Seville'],['Warsaw','Kraków','Vilnius']];
@@ -3500,6 +3512,7 @@ function practiceSetup(){
   <div class="lbl">Ground</div><div class="row">${pick('terrain','plains','Plains')}${pick('terrain','forest','Forest')}${pick('terrain','hills','Hills')}${c.fort?'':`<button class="btn sm ${c.river?'brass':''}" data-act="ptoggle">River</button>`}</div>
   <div class="lbl">Season</div><div class="row">${pick('snow','','Summer')}${pick('snow','1','Winter')}</div>
   <div class="lbl">Your soldiers are</div><div class="row">${pick('tired','','Fresh')}${pick('tired','1','Tired')}</div>
+  <div class="lbl">Your infantry are</div><div class="row">${pick('gren','','Line infantry')}${pick('gren','1','Grenadiers')}</div>
   <button class="btn" data-act="ptrain">Guided skirmish</button><button class="btn" data-act="close">Cancel</button><button class="btn brass" data-act="pgo" style="position:sticky;bottom:0;z-index:2;box-shadow:0 10px 0 8px var(--walnut),0 22px 0 8px var(--walnut)">To battle</button>`);
   UI.practiceOpen=true;['modal','card'].forEach((k,i)=>$(k).scrollTop=keep[i]);
 }
@@ -3518,7 +3531,7 @@ function practice(cfg){
   const p=landP.find(i=>T(i).t===c.terrain)??landP[(Math.random()*landP.length)|0],fk=c.fort==='city'?'capital':c.fort;
   const gar=fk?{...z,mil:fk==='capital'?(cnt(c.role==='defend'?c.you:c.foe)?1:3):0,art:fk==='fort'?2:1}:null;
   const defend=c.role==='defend',gens=[c.genYou?{name:NF(0).gens[0],lvl:c.genYou}:null,c.genFoe?{name:NF(df).gens[0],lvl:c.genFoe}:null];
-  const own=c.tired?45:100;liveBattle({winter:!!c.snow,health:defend?[100,own]:[own,100],guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
+  const own=c.tired?45:100;liveBattle({winter:!!c.snow,health:defend?[100,own]:[own,100],gren:defend?[false,!!c.gren]:[!!c.gren,false],guided:!!c.guided,att:{...z,...(defend?c.foe:c.you)},def:{...z,...(defend?c.you:c.foe)},gar,terrain:c.terrain,fortKind:fk,city,place,river:!!c.river&&!fk,af:defend?df:0,df:defend?0:df,p,
     gen:defend?gens.reverse():gens}).then(()=>{PRACTICE_NATS=null;toast('Practice over. The campaign is as you left it.');if(fromHome)showHome()});
 }
 

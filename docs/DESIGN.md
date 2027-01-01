@@ -671,6 +671,17 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
 
+## Version 1.25.0: close fire, drums, guns you can tell apart, experience
+
+- **Close fire** (`nearness`, `CLOSE`, `frontMan`, `BT.aim`, `BT.close`): the chance to hit climbs steeply over the last 85 units. Within 70 a volley from a full rank always brings somebody down, and the men nearest to the muskets fall first. Militia shoot almost as well as infantry there. A rank with fewer than three men fires together with the others.
+- **Nobody sleeps** (`r.other` in `foot`, `inReach` in `guns`): a loaded line whose chosen enemy is out of reach or behind friends fires at the nearest enemy it can hit. Cannons and howitzers do the same, except besieging guns, which still roll to their target.
+- **Drums** (`drums`, `DRUM`, `lineBeat`): a living drummer rolls by himself below 45 morale and until 54: +1.5 morale a second standing, +0.7 on the move. On Advance in line he beats the step the whole way, +0.35. Nobody halts or ceases fire. This replaces the 8-second Drum rally described further down.
+- **Cannon and howitzer** (`barrel`, `cannon`): a long, slim, level barrel of bright bronze against a short, fat, raised pot of dark iron with brass rings and a chest of shells. The shell climbs higher and the howitzer's smoke goes up instead of forward. Strength and range are unchanged.
+- **Triangle hat** (`head`, `hat==='tri'`): a round crown inside a thick brim that is cocked up on three sides and drawn out at the corners.
+- **One look for every unit** (`r.look`): line infantry, militia and dragoons have one uniform each. Grenadiers are the only change, and they are earned.
+- **Experience** (`skill`, `learn`, `rankArmy`, `mixArmy`, `mettle`, `GREN`): a battle gives 22 when won and 12 when lost, times the strength of the enemy compared with the army (0.5 to 1.3). At 50 the army's infantry become grenadiers: 10% better in fire and melee, 16% less morale lost for each casualty, the same range. Recruits count for a third, so each lowers it a little; below 35 they are line infantry again. Detachments keep it, joined armies share it. The same for every crown.
+- **Checks**: `tools/experience_check.js`, `tools/battle_feel_check.js`.
+
 ## Version 1.24.0: tired armies, winter, the garrison, the throne room
 
 - **Health** (`health`, `wearArmy`, `restArmies`, `vigour`): every army has a health from 5 to 100, with a bar on the map and on its card. A battle costs 12 when won and 20 when lost, and more with the share of men lost. An army that stands still heals 26 in a season in a town, city, capital or fort of its own, 20 in a village, 15 on other own land and 9 abroad; a marching one a quarter of that, and one that fought nothing. Strength on the map is `.7 + .3 × health`. In the battle a worn army starts tired, with lower morale, and never gets quite fresh (`r.worn`). Rivals follow the same rules and rest when worn out (`stayToHeal`, `wayHome`).

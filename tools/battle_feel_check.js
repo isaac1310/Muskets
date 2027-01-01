@@ -2,14 +2,18 @@
 const fs=require('fs'),assert=require('assert'),vm=require('vm'),path=require('path');
 const UT=['mil','inf','cav','hus','art','how'],zeroU=()=>Object.fromEntries(UT.map(t=>[t,0]));
 const addU=(a,b)=>Object.fromEntries(UT.map(t=>[t,(a[t]||0)+(b[t]||0)])),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-eval(fs.readFileSync(path.join(__dirname,'../game/battle.js'),'utf8'));
+eval(fs.readFileSync(path.join(__dirname,'../game/battle.js'),'utf8').replace(/^const /gm,'var '));
 function fixture(){const B=makeBattle({att:{...zeroU(),inf:2},def:{...zeroU(),inf:2},terrain:'plains'});B.player=0;B.orders[0].foot='stand';B.orders[1].foot='stand';return {B,r:B.regs.find(r=>r.side===0&&r.type==='inf')}}
-let {B,r}=fixture();r.mor=20;r.reload=0;const y=r.y;assert(drumRally(B,r));assert(!drumRally(B,r));
-for(let i=0;i<239;i++){stepBattle(B,1/30);assert.equal(r.y,y);assert(!r.fired)}
-stepBattle(B,1/30);stepBattle(B,1/30);assert(Math.abs(r.drumGained-16)<.01);assert(B.insights.some(x=>x.key.startsWith('drumrally-')));assert(!canDrumRally(B,r));
-B.t=45;assert(canDrumRally(B,r));r.broken=true;assert(!canDrumRally(B,r));r.broken=false;r.melee=true;assert(!canDrumRally(B,r));r.melee=false;
-assert(drumRally(B,r));kill(B,r.drummer);assert(!drumming(B,r));assert(!canDrumRally(B,r));assert(B.insights.some(x=>x.key.startsWith('drum-')));
-({B,r}=fixture());const enemy=B.regs.find(x=>x.side===1&&x.type==='inf');enemy.x=r.x;enemy.y=r.y-20;assert(!canDrumRally(B,r));
+// The drums roll by themselves below 45 morale and until 54; nobody halts or stops firing for them, and a unit on the move gets less.
+let {B,r}=fixture();stepBattle(B,1/30);assert(!drumming(B,r));r.mor=40;r.stillT=9;const plain=B.regs.find(x=>x.side===0&&x!==r&&x.type==='inf');plain.x=r.x;plain.y=r.y;plain.mor=40;plain.drummer.alive=false;stepBattle(B,1);
+assert(drumming(B,r)&&Math.abs(r.mor-plain.mor-.8-DRUM.still)<1e-9);for(let i=0;i<400&&r.roll;i++)stepBattle(B,1/10);assert(!r.roll&&r.mor>=DRUM.high);assert(B.insights.some(x=>x.key.startsWith('drumrally-')));
+({B,r}=fixture());r.mor=30;r.ord='advance';{const y=r.y;stepBattle(B,1/30);const m0=r.mor;r.drumGained=0;for(let i=0;i<30;i++)stepBattle(B,1/30);assert(r.y<y-3,'keeps marching under the drums');assert(Math.abs(r.drumGained-DRUM.moving)<.05,'smaller boost on the move '+r.drumGained)}
+kill(B,r.drummer);assert(!drumming(B,r));stepBattle(B,1/30);assert(!r.roll);assert(B.insights.some(x=>x.key.startsWith('drum-')));
+({B,r}=fixture());r.mor=60;r.ord='advance';r.formOrder='line';assert(lineBeat(B,r));r.ord='stand';assert(!lineBeat(B,r));
+// Close fire: volleys at pistol shot bring men down nearly every time, far ones often miss.
+{const miss=d=>{let z=0;for(let i=0;i<300;i++){const f=fixture(),e=f.B.regs.find(x=>x.side===1&&x.type==='inf');for(const m of e.men)m.y+=f.r.y-d-e.y;e.x=f.r.x;e.y=f.r.y-d;const n=e.n;volley(f.B,f.r,e,d,BT.infRange,BT.infHit*1.33,2,i%3);z+=e.n===n}return z/300};const near=miss(30),far=miss(125);assert(near<.05,'close volleys miss '+near);assert(far>.25,'far volleys miss '+far)}
+// A loaded line whose chosen enemy is out of reach shoots at the one in front of it, and so do guns.
+({B,r}=fixture());{const [a,b]=B.regs.filter(x=>x.side===1&&x.type==='inf');a.y=r.y-300;a.x=r.x;b.x=r.x+20;b.y=r.y-70;B.regs.filter(x=>x.side===0&&x!==r).forEach(x=>{x.x=20});r.ord='stand';r.form='line';r.forming=false;r.formT=9;r.reload=0;r.target=a;r.retarget=99;const n=b.n;for(let i=0;i<120;i++){r.target=a;r.retarget=99;b.x=r.x+20;b.y=r.y-70;stepBattle(B,1/12)}assert(b.n<n,'fires at the enemy in front')}
 // Compare identical quiet formations: a living drummer adds precisely 0.8 morale per second.
 ({B,r}=fixture());const other=B.regs.find(x=>x.side===0&&x!==r&&x.type==='inf');other.x=r.x;other.y=r.y;r.mor=other.mor=50;other.drummer.alive=false;stepBattle(B,1);assert(Math.abs(r.mor-other.mor-.8)<1e-9);
 // A typical large practice army must not begin with neighbouring battalions interleaved.

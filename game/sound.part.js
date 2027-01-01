@@ -339,7 +339,7 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
   syncBattle(v){
     const paused=!v||v.closed||v.paused||v.resolving||v.B.done;
     const state={paused,marching:false,rally:false,charge:false};
-    if(!paused)for(const r of v.B.regs){if(!r.n||r.broken)continue;if(drumming(v.B,r))state.rally=true;if((r.moving||r.forming)&&r.men.some(m=>m.alive&&m.role==='drum'))state[r.bayonet&&r.moving?'charge':'marching']=true}
+    if(!paused)for(const r of v.B.regs){if(!r.n||r.broken)continue;if(drumming(v.B,r))state.rally=true;if((r.moving||r.forming||lineBeat(v.B,r))&&r.men.some(m=>m.alive&&m.role==='drum'))state[r.bayonet&&r.moving?'charge':'marching']=true}
     if(this.ctx&&this.battleState.paused!==paused)this.drumBus.gain.setTargetAtTime(paused?0:1,this.ctx.currentTime,.025);
     this.battleState=state;if(v)this.learn(this.tongue(v));
     if(!this.ctx||!this.bank.wind)return;let foot=0,horse=0;
