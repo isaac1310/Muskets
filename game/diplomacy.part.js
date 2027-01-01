@@ -2,7 +2,7 @@
 const GOALS={
   land:{n:'Half the land',d:'Hold half of all provinces for 4 seasons. Land of your protectorates counts.'},
   capitals:{n:'Three capitals',d:'Hold three crowns’ capitals for 4 seasons. Yours counts, and so do captured ones and those of your protectorates.'},
-  total:{n:'Total annihilation',d:'Destroy every other crown. Protectorates do not count: they must fall too.'},
+  total:{n:'Total annihilation',d:'Destroy every other crown. Protectorates must fall too. If only allies and royal marriages are left, you may end in peace.'},
 };
 const GOAL_HOLD=4;
 const goalKey=()=>GOALS[S.goal]?S.goal:'total';
@@ -21,15 +21,15 @@ function goalProgress(f){
   const n=S.fac.filter(F=>F.id!==f&&!F.alive).length;return{n,need:NN-1,text:`${n} of ${NN-1} crowns destroyed`};
 }
 function tickGoals(){
-  if(goalKey()==='total'||S.over)return;
+  if(goalKey()==='total'||S.over||S.crowned)return;
   for(const F of S.fac){
     if(!F.alive||lordOf(F.id)!=null){F.hold=0;continue}
     const g=goalProgress(F.id),had=F.hold||0;
     if(g.n<g.need){if(had)log(`${F.name} no longer meets the victory goal.`,true);F.hold=0;continue}
     F.hold=had+1;const left=GOAL_HOLD-F.hold;
     if(left>0){log(F.id===0?`You hold ${g.text}. Keep them for ${left} more season${left===1?'':'s'} to win the campaign.`:`${F.name} holds ${g.text} and wins in ${left} season${left===1?'':'s'} unless someone stops it.`,true);continue}
-    S.over=F.id===0?{win:true,why:`In ${year()} ${F.name} holds ${g.text}. Europe accepts your rule.`}
-      :{win:false,why:`In ${year()} ${F.name} holds ${g.text} and rules Europe.${lordOf(0)===F.id?' You were its protectorate.':''}`};
+    S.over=F.id===0?{win:true,kind:goalKey(),t:S.turn,why:`In ${year()} ${F.name} holds ${g.text}. Europe accepts your rule.`}
+      :{win:false,kind:'rival',by:F.id,t:S.turn,why:`In ${year()} ${F.name} holds ${g.text} and rules Europe.${lordOf(0)===F.id?' You were its protectorate.':''}`};
     return;
   }
 }
@@ -110,7 +110,7 @@ const opTrend=f=>{const r=R(0,f),w=opTargets(0,f),op=opOf(r);let n=0;for(const k
 const tradeTone=(a,b)=>{const s=R(a,b).score;return s>=60?2:s>=30?1:s<=-10?-1:0};
 
 /* ----- marriages, insults and ultimatums ----- */
-function makeMarriage(a,b){R(a,b).married=S.turn;addRel(a,b,5,'deals');log(`The courts of ${fname(a)} and ${fname(b)} celebrate a royal marriage.`,a===0||b===0)}
+function makeMarriage(a,b){if(a===0||b===0)buzz('joy',a||b,{wed:true});R(a,b).married=S.turn;addRel(a,b,5,'deals');log(`The courts of ${fname(a)} and ${fname(b)} celebrate a royal marriage.`,a===0||b===0)}
 const canMarry=(a,b)=>['peace','alliance'].includes(R(a,b).st)&&!married(a,b)&&weddings(a)<2&&weddings(b)<2;
 const INSULT_WAIT=4,THREAT_WAIT=8;
 // An insult gives the insulted crown four seasons in which it may strike without breaking its word.
@@ -182,7 +182,7 @@ function declareWar(a,b,opt={}){
   if(atWar(a,b)||!S.fac[a].alive||!S.fac[b].alive)return false;
   const lord=lordOf(a),rebel=lord===b;
   if(lord!=null&&!rebel&&!opt.joined)return false;
-  const r=R(a,b),wed=r.married,bound=TREATIES.includes(r.st)||r.trade||!!wed,betray=bound&&!opt.joined&&!rebel&&(!hasCause(a,b)||!!wed);if(r.cause)delete r.cause;
+  const r=R(a,b),wed=r.married,bound=TREATIES.includes(r.st)||r.trade||!!wed||a===0&&r.vow>=S.turn,betray=bound&&!opt.joined&&!rebel&&(!hasCause(a,b)||!!wed);if(r.cause)delete r.cause;if(a===0)delete r.vow;
   if(rebel)S.fac[a].lord=null;if(lordOf(b)===a)S.fac[b].lord=null;
   sendHome(a,b);setRel(a,b,'war');r.trade=false;r.by=a;r.open=bound&&!opt.joined?S.turn+1:S.turn;
   delete r.married;addRel(a,b,betray?wed?-80:-50:opt.joined?-15:-25,betray?'betray':'attack');
@@ -190,6 +190,7 @@ function declareWar(a,b,opt={}){
   if(betray&&a===0){M.grievances=M.grievances||[];M.grievances.unshift(`As ${fname(0)}, you broke a treaty with ${fname(b)} in ${year()}.`);M.grievances=M.grievances.slice(0,5);store(MKEY,M)}
   if(betray){S.fac.forEach(F=>{if(F.alive&&F.id!==a&&F.id!==b)addRel(a,F.id,wed?-20:-10,'betrayer')});if(a===0)S.pBetray+=wed?2:1}
   if(a===0&&!opt.joined&&S.firstWar==null)S.firstWar=S.turn;
+  if(b===0)buzz(rebel?'':opt.joined?'':'declared',a);if(a===0&&betray)buzz('betrayed',b);
   log(rebel?`${fname(a)} throws off the protection of ${fname(b)}. It is war!`:betray?`${fname(a)} tears up its treaties and declares war on ${fname(b)}! The fighting starts next season.`:opt.joined?`${fname(a)} joins the war against ${fname(b)}.`:`${fname(a)} declares war on ${fname(b)}.`,a===0||b===0);
   S.fac.forEach(F=>{const c=F.id;if(!F.alive||c===a||c===b)return;
     if(sameRealm(c,b)&&!sameRealm(c,a)){declareWar(c,a,{joined:true});return}
@@ -207,7 +208,7 @@ function endLostCapital(a,b){for(const [f,o] of[[a,b],[b,a]]){const rc=S.fac[f].
 function leftBehind(a,b){if(a!==0&&b!==0)return;const x=a||b;for(const F of S.fac)if(F.alive&&F.id&&R(0,F.id).pulled===x){delete R(0,F.id).pulled;if(atWar(F.id,x)&&!sameRealm(F.id,0))addRel(0,F.id,-15,'left')}}
 function makePeace(a,b){if(atWar(a,b))leftBehind(a,b);acrossRealms(a,b,(x,y)=>{setRel(x,y,'peace');endLostCapital(x,y)});setRel(a,b,'peace');addRel(a,b,8,'peace');rememberRelation(a,b,'A peace treaty was signed.');log(`${fname(a)} and ${fname(b)} sign a treaty of peace.`,a===0||b===0);endLostCapital(a,b)}
 function makeTruce(a,b,len=TRUCE_LEN){const stop=(x,y)=>{setRel(x,y,'truce');R(x,y).until=S.turn+len};acrossRealms(a,b,stop);stop(a,b);leftBehind(a,b);addRel(a,b,4,'peace');log(`${fname(a)} and ${fname(b)} agree a cease-fire for ${len} seasons.`,a===0||b===0)}
-function makeAlliance(a,b){setRel(a,b,'alliance');addRel(a,b,10,'deals');log(`${fname(a)} and ${fname(b)} form an alliance.`,a===0||b===0)}
+function makeAlliance(a,b){if(a===0||b===0)buzz('joy',a||b);setRel(a,b,'alliance');addRel(a,b,10,'deals');log(`${fname(a)} and ${fname(b)} form an alliance.`,a===0||b===0)}
 function makeTrade(a,b){const r=R(a,b);r.trade=true;r.tradeSince=S.turn;addRel(a,b,6,'deals');rememberRelation(a,b,'A trade road was opened.');log(`${fname(a)} and ${fname(b)} sign a trade pact. Caravans open a road between their capitals.`,a===0||b===0)}
 function commonEnemy(a,b){return S.fac.some(F=>F.alive&&F.id!==a&&F.id!==b&&atWar(a,F.id)&&atWar(b,F.id))}
 function realmPower(f){return facPower(f)+vassalsOf(f).reduce((n,v)=>n+facPower(v)*.6,0)}
@@ -332,3 +333,139 @@ function dealHtml(){
   <div class="dealfoot"><div class="verdict ${v.ok?'good':'bad'}" role="status"><b>${esc(v.why)}</b>${v.need&&v.need+d.giveGold<=S.fac[0].gold?`<button class="btn sm" data-act="dealadd" data-n="${v.need}">Add ${v.need} gold</button>`:''}</div><button class="btn brass" data-act="dealsign" ${v.ok?'':'disabled'}>Sign the deal</button></div><button class="btn" data-act="close">Leave the talks</button>`;
 }
 
+
+/* ============ the end of a campaign ============ */
+// A crown that still stands is won over when it is bound to you. Protectorates count like allies, except when the goal is to destroy everyone.
+const COUNTS={protectorate:()=>goalKey()!=='total',ally:()=>true,marriage:()=>true};
+function bondOf(f){const l=lordOf(f);if(l===0)return'protectorate';if(l!=null)return bondOf(l);return atWar(0,f)?null:allied(0,f)?'ally':married(0,f)?'marriage':null}
+const wonOver=f=>{const b=bondOf(f);return !!b&&COUNTS[b]()};
+const livingRivals=()=>S.fac.slice(1).filter(F=>F.alive);
+// Peace in Europe: at least one crown has bowed or fallen, and every crown that still stands is won over.
+function concord(){
+  const me=S.fac[0],L=livingRivals();
+  return !S.over&&!S.crowned&&me.alive&&!me.recovery&&lordOf(0)==null&&L.length>0&&(L.length<NN-1||L.some(F=>lordOf(F.id)===0))&&L.every(F=>wonOver(F.id));
+}
+function tickConcord(){if(!concord()){delete S.choice;delete S.offered;return}if(!S.offered){S.offered=S.turn;S.choice=true}}
+function endInPeace(){
+  if(!concord())return false;const n=livingRivals().map(F=>F.name);delete S.choice;
+  S.over={win:true,kind:'concord',t:S.turn,why:`In ${year()} every crown that still stands is bound to ${S.fac[0].name}: ${n.join(', ')}. You lay down the sword, and Europe is at peace.`};
+  learnFromGame('win');return true;
+}
+// After a victory the player may rule on. The campaign then ends only when every rival falls, or the player does.
+const canRuleOn=()=>!!S.over?.win&&S.fac[0].alive&&livingRivals().length>0;
+function ruleOn(){if(!canRuleOn())return false;S.crowned={t:S.turn,kind:S.over.kind||goalKey()};S.over=null;S.fac.forEach(F=>{F.hold=0});
+  log(`${NF(0).ruler.n} has won the campaign and rules on.`,true);for(const F of livingRivals())buzz('crowned',F.id);return true}
+// What the history books will say. Ending in peace is always judged well.
+function verdict(){
+  const o=S.over,t=S.tally||{},broke=S.pBetray||0,fallen=S.fac.filter(F=>F.id&&!F.alive).length,mine=S.fac.filter(F=>F.id&&F.fell?.by===0).length,name=NF(0).ruler.n,who=NF(0).ruler.female?'She':'He';
+  if(!o.win){
+    if(o.kind==='rival')return{title:`${name} the Overshadowed`,good:false,text:`A fair ruler in the age of someone greater. ${mine?'The books remember the crown that fell to this reign, and little more.':'The books give this reign half a page.'}`};
+    return broke>1?{title:`${name} the Faithless`,good:false,text:`${who} broke every promise, and nobody came when it mattered.`}
+      :t.won>t.lost?{title:`${name} the Unlucky`,good:false,text:`${who} won most battles and lost the last one. Old soldiers still drink to the name.`}
+      :{title:`${name} the Last`,good:false,text:`The crown was lost, but not for want of courage. A small statue stands where the palace was.`}}
+  if(o.kind==='concord')return{title:`${name} the Peacemaker`,good:true,text:`${broke?'The early years were hard, but history forgives a ruler who stops in time.':'A ruler who kept a promise and knew when to stop.'} Children learn this name as the one that brought Europe peace. History judges this reign well.`};
+  if(broke>1)return{title:`${name} the Terrible`,good:false,text:`Europe obeyed, and never forgave. ${broke} broken treaties fill a book of their own.`};
+  if(o.kind==='capitals')return{title:`${name} the Magnificent`,good:true,text:'Three courts danced to one tune. Painters and poets were well paid, and say so.'};
+  if(fallen===NN-1)return broke?{title:`${name} the Conqueror`,good:false,text:`No rival crown was left. Historians admire the campaigns and are glad they did not live through them.`}
+    :{title:`${name} the Conqueror`,good:true,text:'No rival crown was left. The wars were hard, but the word was kept, and the books call it a just rule.'};
+  return{title:`${name} the Great`,good:true,text:'Half of Europe was governed from one desk. The roads were good, and the clocks were on time.'};
+}
+const rulerWord=f=>{const r=NF(f).ruler;return/Empress/.test(r.t)?'empress':r.female?'queen':'king'};
+// What became of every rival crown.
+function fateOf(f){const F=S.fac[f];if(!F.alive){const w=F.fell;return w?`Fell in ${1740+Math.floor((w.t-1)/4)}${w.by===0?' to you':real(w.by)&&w.by!==f?` to ${fname(w.by)}`:''}`:'Fallen'}
+  const l=lordOf(f);if(l!=null&&l!==0)return`Serves ${fname(l)}`;return{protectorate:'Your protectorate',ally:married(0,f)?'Ally and family':'Your ally',marriage:'Royal marriage'}[bondOf(f)]||(atWar(0,f)?'At war with you':R(0,f).st==='neutral'?'No treaty':'At peace')}
+
+/* ============ the crowns speak ============ */
+// Crowns write about what happens, each in its own voice. A letter never blocks the season: unanswered, it lapses after three.
+const WORD_LIFE=3,WORD_MAX=3;
+function buzz(k,f,d={}){if(!k||!S||!real(f)||f===0)return;const Q=S.buzz||(S.buzz=[]);if(Q.some(b=>b.k===k&&b.f===f))return;Q.push({k,f,...d});if(Q.length>16)Q.shift()}
+const pickLine=(m,L)=>L[((m.v||0)%L.length+L.length)%L.length];
+const mood=f=>{const s=R(0,f).score;return s>=20?'warm':s<=-20?'cold':'cool'};
+// A firm answer from the stronger side makes a crown think twice for six seasons. From the weaker side it only annoys.
+const WARY=6;
+function standFirm(f){const r=R(0,f);if(realmPower(0)>=realmPower(f)){r.wary=S.turn+WARY;return`${NF(f).ruler.n} reads it twice and keeps the army at home for now.`}addRel(0,f,-6,'respect');return`They laugh at it in the ${NF(f).court}. You are not strong enough to talk like that.`}
+function vow(f){R(0,f).vow=S.turn+8;addRel(0,f,10,'deals');return`${fname(f)} breathes again. You promised peace for 8 seasons; breaking it counts as a broken treaty.`}
+function mock(f){addRel(0,f,-8,'insult');const glad=S.fac.filter(F=>F.alive&&F.id&&F.id!==f&&atWar(F.id,f)).map(F=>{addRel(0,F.id,4,'helped');return F.name});return`${NF(f).ruler.n} will remember that.${glad.length?` ${glad.join(' and ')} laughed.`:''}`}
+const kind=(f,n,text)=>{addRel(0,f,n,'helped');return text||`${NF(f).ruler.n} is pleased.`};
+const fee=(f,n,gain,text)=>{const P=S.fac[0];if(P.gold<n)return null;P.gold-=n;return kind(f,gain,text)};
+const cheer=n=>{const P=S.fac[0];P.popl=clamp(P.popl+n,0,100)};
+const LINES={
+  hello:{militarist:['We share a border. I inspect my side of it every morning. I suggest you do the same.','I have heard you own an army. I look forward to seeing it, from whichever side.'],economist:['Our merchants could both grow fat. Shall we begin well?','War is expensive and wine is not. Let us talk before we shoot.'],turtle:['I ask for nothing but quiet on my border. My walls are high, and so are my hopes.','Stay on your side, and I will send you plums every autumn.'],diplomat:['I hope for a long friendship, or at least a long correspondence.','Every good peace begins with a letter. Here is mine.']},
+  idle:{militarist:['My guards marched past for three hours today. I thought of you.','Peace makes my officers fat. How do you keep yours busy?'],economist:['The price of wool is up, the price of powder is down. A good year.','My treasurer smiled today. I have ordered a painting of it.'],turtle:['We have finished another bastion. It is beautiful, and it points at nobody in particular.','It has rained for a month and nobody has attacked me. A perfect season.'],diplomat:['My envoys say your court has the better cook. I demand an investigation.','Four treaties this year and not one of them broken yet. I am almost bored.']},
+};
+// say: the letter. re: the answers [label, what it does, effect]. ok: whether it still makes sense. An effect returns what you hear back, or null when it cannot be done.
+const WORDS={
+  hello:{say:m=>pickLine(m,LINES.hello[S.fac[m.from].strat]||LINES.hello.diplomat),ok:m=>!atWar(0,m.from),
+    re:[['Write back warmly','+6 opinion',f=>kind(f,6,`${NF(f).ruler.n} keeps your letter.`)],['Show your teeth','They think twice, if you are stronger',standFirm]]},
+  idle:{say:m=>pickLine(m,LINES.idle[S.fac[m.from].strat]||LINES.idle.diplomat),ok:m=>!atWar(0,m.from),
+    re:[['Answer with a joke','+4 opinion',f=>kind(f,4,'Your joke is repeated at dinner.')],['Ask for news','Hear what they know',f=>gossip(f)]]},
+  invite:{say:m=>pickLine(m,['We hold a ball in your honour. Bring your dancing shoes and leave the cannons outside.','The stags are fat this year. Come and hunt with us.','A new opera opens. The tenor is terrible, so we need your company.']),ok:m=>!atWar(0,m.from),
+    re:[['Go · 10 gold','+9 opinion, and you hear the gossip',f=>{const t=fee(f,10,9,'A fine evening.');return t&&t+' '+gossip(f)}],['Send regrets','−1 opinion',f=>kind(f,-1,'They are a little hurt.')]]},
+  beaten:{say:m=>mood(m.from)==='cold'?pickLine(m,[`You were lucky at ${m.where}. Luck runs out.`,`I have burned the map of ${m.where}. I have others.`]):pickLine(m,[`You won at ${m.where}. I do not enjoy writing that.`,`Your men fought well at ${m.where}. Mine are still walking home.`]),ok:m=>atWar(0,m.from),
+    re:[['Honour their dead','+6 opinion',f=>kind(f,6,`${NF(f).ruler.n} did not expect that from you.`)],['Boast','−8 opinion, their enemies enjoy it',mock]]},
+  won:{say:m=>pickLine(m,[`Your soldiers ran well at ${m.where}. Very fast. We could not keep up.`,`${m.where} was a fine morning for us. Shall we do it again?`]),ok:m=>atWar(0,m.from),
+    re:[['Salute the victor','+5 opinion',f=>kind(f,5,'A gracious answer. They read it aloud.')],['Swear revenge','+2 popularity at home, −3 opinion',f=>{cheer(2);addRel(0,f,-3,'insult');return'Your people cheer in the streets.'}]]},
+  cheer:{say:m=>pickLine(m,[`News of ${m.where} reached us. ${fname(m.x)} had it coming.`,`We opened a good bottle for ${m.where}. Do give ${fname(m.x)} our worst.`]),ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(0,m.x),
+    re:[['Drink with them','+5 opinion',f=>kind(f,5,'To your health!')],['Ask them to join the war','They may say no',(f,m)=>{if(atWar(f,m.x))return kind(f,3,`${fname(f)} is already fighting ${fname(m.x)}. They promise to hit harder.`);if(stance(f,0,'war:'+m.x)>-12&&declareWar(f,m.x,{joined:true})){R(0,f).pulled=m.x;return`${fname(f)} joins your war against ${fname(m.x)}!`}addRel(0,f,-2,'refused');return`${fname(f)} would rather watch.`}]]},
+  took:{say:m=>pickLine(m,[`${placeName(m.p)} belonged to my grandfather. I want it back.`,`My cook comes from ${placeName(m.p)}. Dinner has been sad since you took it.`]),ok:m=>atWar(0,m.from)&&tradableLand(0,m.from).includes(m.p),
+    re:[['Give it back for peace','You lose the land, the war ends',(f,m)=>{if(stance(f,0,'peace')+35<=0){addRel(0,f,4,'amends');return`${fname(f)} wants more than ${placeName(m.p)}. The war goes on.`}moveLand(m.p,f);makePeace(0,f);addRel(0,f,15,'amends');return`${fname(f)} takes ${placeName(m.p)} and signs the peace.`}],['It is mine now','They think twice, if you are stronger',standFirm]]},
+  declared:{say:m=>leader()===0?'Europe cannot have one master. I have no quarrel with you, only with your size.':({militarist:'My army is ready, and yours is in the way. Nothing personal.',economist:'I have done the sums. You are worth more conquered than as a customer.',turtle:'I have waited behind my walls long enough. It is your turn to be nervous.',diplomat:'I tried letters. I tried patience. Now I am trying grenadiers.'})[S.fac[m.from].strat],ok:m=>atWar(0,m.from),
+    re:[['We meet in the field','+3 popularity at home',()=>{cheer(3);return'Your people stand behind you.'}],['Buy a cease-fire · 40 gold','They may take it',(f,m)=>{const P=S.fac[0];if(P.gold<40)return null;if(lordOf(f)!=null||lordOf(0)!=null||stance(f,0,'truce')+22<=0)return`${NF(f).ruler.n} sends the gold back. It must be war.`;P.gold-=40;S.fac[f].gold+=40;makeTruce(0,f);return`${fname(f)} takes the gold. The guns stay silent for ${TRUCE_LEN} seasons.`}]]},
+  betrayed:{say:m=>pickLine(m,['Your seal is worth less than its wax.','I kept your treaty in a silver box. I now keep the box.']),ok:m=>atWar(0,m.from),
+    re:[['Explain yourself to Europe · 30 gold','+4 opinion at every other court',f=>{const P=S.fac[0];if(P.gold<30)return null;P.gold-=30;S.fac.forEach(F=>{if(F.id&&F.id!==f&&F.alive)addRel(0,F.id,4,'amends')});return'Some courts nod. Some pretend to.'}],['Say nothing','Nothing changes',()=>'Silence is an answer too.']]},
+  mourn:{say:m=>m.by===0?(mood(m.from)==='warm'?pickLine(m,[`So ${fname(m.x)} is gone. I drink to you, and I have changed the locks.`,`${NF(m.x).ruler.n} danced at my wedding. Tell me I am not next.`]):pickLine(m,[`You have ended ${fname(m.x)}. We are all counting our soldiers tonight.`,`Europe had one more crown last season. I can guess who will miss the next.`])):pickLine(m,[`Today ${fname(m.x)}, tomorrow one of us. ${fname(m.by)} must be watched.`,`${NF(m.x).ruler.n} is dead, and ${fname(m.by)} is already measuring the curtains.`]),ok:m=>!atWar(0,m.from)&&(m.by===0||S.fac[m.by].alive&&m.by!==m.from),
+    re:m=>m.by===0?[['You are safe with me','+10 opinion. You promise 8 seasons of peace',vow],['Let it be a lesson','They think twice, if you are stronger',standFirm]]
+      :[['Stand together','+10 opinion here, −5 with '+esc(fname(m.by)),(f,m)=>{addRel(0,m.by,-5,'refused');return kind(f,10,`${fname(f)} and you now watch ${fname(m.by)} together.`)}],['Not my affair','−3 opinion',f=>kind(f,-3,`${NF(f).ruler.n} expected better.`)]]},
+  fear:{say:m=>S.fac[0].hold?pickLine(m,['You mean to rule us all. We will not kneel, we have bad knees.','A few more seasons and every clock in Europe shows your time. We intend to stop them.']):pickLine(m,['My map needs more of your colour every year. Where does it end?','My ministers speak of you in whispers now. I do not like whispers.']),ok:m=>!atWar(0,m.from),
+    re:[['Promise them peace','+10 opinion. You may not attack them for 8 seasons',vow],['Let them fear','They think twice, if you are stronger',standFirm]]},
+  joy:{say:m=>m.wed?'Two families, one table. Your cousin has already broken a vase.':'Allies at last. I have told my generals to stop aiming at you.',ok:m=>!atWar(0,m.from),
+    re:[['Hold a feast · 15 gold','+12 opinion, +2 popularity',f=>{const t=fee(f,15,12,'They sing until morning.');if(t)cheer(2);return t}],['Thank them','+3 opinion',f=>kind(f,3)]]},
+  mediate:{say:m=>`I am tired of fighting ${fname(m.x)}, and too proud to say so. Would you speak to them for me?`,ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(m.from,m.x)&&!atWar(0,m.x)&&lordOf(m.from)==null&&lordOf(m.x)==null,
+    re:[['Speak for peace · 15 gold','If they listen, both thank you',(f,m)=>{const P=S.fac[0];if(P.gold<15)return null;P.gold-=15;if(stance(m.x,f,'peace')+20+R(0,m.x).score/2<=0){addRel(0,f,4,'helped');return`${fname(m.x)} will not hear of it. ${fname(f)} thanks you for trying.`}makePeace(f,m.x);addRel(0,m.x,8,'helped');return kind(f,14,`${fname(f)} and ${fname(m.x)} sign a peace at your table.`)}],['Let them fight','−3 opinion',f=>kind(f,-3,'They fight on.')]]},
+  plea:{say:m=>`${fname(m.x)} is at my gates and I have nobody left to ask. Take my crown under your hand, and let my people live.`,ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(m.from,m.x)&&lordOf(0)==null&&lordOf(m.from)==null,
+    re:[['Protect them','They become your protectorate. The attacker is furious',(f,m)=>{const x=m.x;if(!makeVassal(f,0))return null;addRel(0,f,20,'helped');if(!sameRealm(x,0))addRel(0,x,-25,'refused');return`${fname(f)} kneels, and is saved. ${fname(x)} must stop, and will not forgive you.`}],['Turn them away','−10 opinion',f=>{addRel(0,f,-10,'refused');return'The door closes.'}]]},
+  march:{say:m=>`I am fighting ${fname(m.x)} from one side. There is a second side, and it is yours. I pay ${m.n} gold.`,ok:m=>!atWar(0,m.from)&&S.fac[m.x].alive&&atWar(m.from,m.x)&&R(0,m.x).st==='neutral'&&!R(0,m.x).trade&&!married(0,m.x)&&lordOf(0)==null&&S.fac[m.from].gold>=m.n,
+    re:m=>[[`March · +${m.n} gold`,`War with ${esc(fname(m.x))}. +15 opinion`,(f,m)=>{if(!declareWar(0,m.x))return null;S.fac[f].gold-=m.n;S.fac[0].gold+=m.n;return kind(f,15,`The gold is here. You are at war with ${fname(m.x)}.`)}],['Not this time','−3 opinion',f=>kind(f,-3,'They will manage alone.')]]},
+  taunt:{say:m=>pickLine(m,['I can hear your drums from here. They sound thin.','My youngest officer asked who you are. I had to look it up.','Your flag would make a fine tablecloth.']),ok:()=>true,
+    re:[['Laugh it off','+4 opinion',f=>kind(f,4,'They did not expect you to have humour.')],['Warn them','They think twice, if you are stronger',standFirm]]},
+  crowned:{say:m=>mood(m.from)==='warm'?'Europe is yours, and I am glad it is you. Do sleep well.':'So you have won. Enjoy it. Crowns are heavy, and we are patient.',ok:m=>!atWar(0,m.from),
+    re:[['Be generous · 20 gold','+12 opinion',f=>fee(f,20,12,'They did not expect a gift.')],['Remind them who won','They think twice, if you are stronger',standFirm]]},
+};
+const wordReplies=m=>{const r=WORDS[m.k].re;return typeof r==='function'?r(m):r};
+// What a friendly court lets slip: who is preparing something, or who is weak.
+function gossip(f){
+  const eye=S.fac.find(F=>F.id&&F.id!==f&&F.alive&&lordOf(F.id)==null&&!atWar(0,F.id)&&!allied(0,F.id)&&preyOf(F.id)===0);
+  if(eye)return`You hear that ${eye.name} studies maps of your border.`;
+  const poor=S.fac.filter(F=>F.id&&F.id!==f&&F.alive).sort((a,b)=>facPower(a.id)-facPower(b.id))[0];
+  return poor?`You hear that ${poor.name} has the weakest army now, and ${Math.floor(poor.gold)} gold.`:'There is no news.'}
+function answerWord(m,c){
+  const i=S.inbox.indexOf(m);if(i<0)return null;if(!validEnvoy(m)){S.inbox.splice(i,1);return null}
+  const r=wordReplies(m)[c];if(!r)return null;S.inbox.splice(i,1);const heard=r[2](m.from,m);
+  if(heard==null){S.inbox.splice(i,0,m);return false}
+  checkOver();save();return heard}
+// Once a season the best one or two letters are sent. What just happened comes first, small talk last.
+const LOUD={plea:9,declared:8,betrayed:8,mourn:7,crowned:7,march:6,mediate:6,joy:5,took:5,fear:5,won:4,beaten:4,cheer:3,hello:3,taunt:2,invite:2,idle:1};
+function crownsSpeak(){
+  const Q=S.buzz||[];S.buzz=[];if(!S.fac[0].alive||S.over)return;
+  const last=k=>S.turn-((S.spoke||(S.spoke={}))[k]??-99),add=(k,f,d={})=>{if(!Q.some(q=>q.k===k&&q.f===f))Q.push({k,f,...d})},rivals=livingRivals().filter(F=>lordOf(F.id)==null||lordOf(F.id)===0);
+  const share=realmLand(0)/landTotal(),step=S.fac[0].hold?9:share>=.42?3:share>=.32?2:share>=.22?1:0;
+  if(step>(S.feared||0)){const x=rivals.filter(F=>!atWar(0,F.id)&&!allied(0,F.id)&&lordOf(F.id)==null).sort((a,b)=>realmPower(b.id)-realmPower(a.id))[0];if(x){S.feared=step;add('fear',x.id)}}else if(step<(S.feared||0))S.feared=step;
+  for(const F of rivals){const f=F.id,r=R(0,f);if(r.st==='war'){if(last('taunt')>=4&&Math.random()<.2)add('taunt',f);continue}
+    if(S.turn<=4&&bordering(0,f)&&!r.greeted)add('hello',f);
+    const x=S.fac.find(X=>X.id&&X.id!==f&&X.alive&&atWar(f,X.id)&&!atWar(0,X.id)&&lordOf(X.id)==null);
+    if(x&&lordOf(f)==null){const age=S.turn-R(f,x.id).since,losing=warOdds(f,x.id);
+      if(lostShare(f)>.35&&losing<.7&&r.score>=-10&&last('plea')>=12&&realmPower(0)>facPower(f)*1.2)add('plea',f,{x:x.id});
+      else if(age>=5&&losing<1.1&&r.score>=0&&last('mediate')>=6&&Math.random()<.35)add('mediate',f,{x:x.id});
+      else if(r.score>=5&&F.gold>=90&&S.turn>=Dz().warFrom&&bordering(0,x.id)&&last('march')>=8&&Math.random()<.25)add('march',f,{x:x.id,n:Math.min(80,Math.floor(F.gold*.4/10)*10)})}
+    if(r.score<=-20&&last('taunt')>=4&&Math.random()<.35)add('taunt',f);
+    if(r.score>=5&&last('invite')>=5&&Math.random()<.35)add('invite',f);
+    if(r.score>-20&&last('idle')>=3&&Math.random()<.3)add('idle',f)}
+  const had=new Set(S.inbox.map(m=>m.from));let room=Math.min(2,WORD_MAX-S.inbox.filter(m=>m.type==='word').length);
+  Q.sort((a,b)=>LOUD[b.k]-LOUD[a.k]||Math.random()-.5);let sent=0;
+  for(const q of Q){if(room<=0||sent&&LOUD[q.k]<5)break;const {k,f,...d}=q,r=R(0,f);
+    if(!S.fac[f]?.alive||had.has(f)||LOUD[k]<7&&S.turn-(r.wrote??-99)<3)continue;
+    const m={type:'word',from:f,k,t:S.turn,v:(Math.random()*60)|0,...d};if(!validEnvoy(m))continue;
+    S.inbox.push(m);had.add(f);r.wrote=S.turn;S.spoke[k]=S.turn;if(k==='hello')r.greeted=true;room--;sent++;
+    log(`<b>${NF(f).ruler.n}</b> writes: “${WORDS[k].say(m)}”`,true)}
+}
+function wordHtml(m){return `<div class="msg word">${courtHtml(m.from,48,'')}<blockquote>“${WORDS[m.k].say(m)}”</blockquote><div class="answers">${wordReplies(m).map((r,c)=>`<button class="btn" data-act="word" data-from="${m.from}" data-k="${m.k}" data-c="${c}"><b>${r[0]}</b><small>${r[1]}</small></button>`).join('')}</div></div>`}

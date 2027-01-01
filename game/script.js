@@ -364,7 +364,7 @@ function newGame(diff,nat,opening='balanced',preview=false,goal='land',size='med
   const me=clamp(nat|0,0,NATIONS.length-1),rivals=NATIONS.map((N,i)=>i).filter(i=>i!==me);
   while(rivals.length>NN-1)rivals.splice((nr()*rivals.length)|0,1);const order=[me,...rivals];
   S={v:4,rules:2,size:Object.keys(WORLDS).find(k=>WORLDS[k]===WORLD),goal:GOALS[goal]?goal:'land',diff:DIFF[diff]?diff:'normal',seed,sites:map.sites,order,turn:1,prov:map.t.map(k=>({t:k,o:null,b:null,r:0})),rivers:map.rivers,names:names.slice(0,map.sites.length),
-     armies:[],recruitment:[],construction:[],intel:{},spyAttempts:{},fac:[],rel:{},cities:[],log:[],inbox:[],report:[],scars:[],nextId:1,over:null,sel:null,genUsed:[...Array(NN)].map(()=>[]),
+     armies:[],recruitment:[],construction:[],intel:{},spyAttempts:{},fac:[],rel:{},cities:[],log:[],inbox:[],report:[],scars:[],nextId:1,over:null,tally:{won:0,lost:0,since:1},sel:null,genUsed:[...Array(NN)].map(()=>[]),
      pmix:zeroU(),firstWar:null,pBetray:0,pTreat:0,learned:false,merc:null,started:!preview,opening:OPENINGS[opening]?opening:'balanced',tips:{},generalHistory:{},armyArchive:[]};
   map.rivers.flat().forEach(p=>{if(S.prov[p].t!=='water')S.prov[p].r=1});
   const taken=[];
@@ -491,6 +491,8 @@ function noteBattle(af,df,p,aw,aL,dL,garrison){
             :`${where}: ${fname(af)} was thrown back by ${dn}. ${fname(af)} lost ${lossStr(aL)}; the defenders lost ${lossStr(dL)}.`;
   log(m,af===0||df===0);S.scars.push({p,t:S.turn});
   if(af===0||df===0)S.lastBattle=m;
+  if(af===0||df===0){const won=aw===(af===0),foe=af||df,t=S.tally||(S.tally={won:0,lost:0,since:S.turn});t[won?'won':'lost']++;
+    if(real(foe)){buzz(won?'beaten':'won',foe,{where:placeName(p)});if(won){const pal=S.fac.filter(F=>F.id&&F.id!==foe&&F.alive&&!atWar(0,F.id)&&R(F.id,foe).score<0).sort((a,b)=>R(a.id,foe).score-R(b.id,foe).score)[0];if(pal)buzz('cheer',pal.id,{x:foe,where:placeName(p)})}}}
 }
 function takeCity(f,p){const c=cityAt(p);T(p).o=f;c.patron=null;c.trade=Array(NN).fill(false);S.fac[f].gold+=40;
   S.fac.forEach(F=>{if(F.id!==f&&F.alive)addRel(f,F.id,-4,'cities')});c.league=false;S.cities.forEach(o=>{if(o!==c){o.rel[f]=Math.max(0,o.rel[f]-20);cityGrudge(o,f,15)}});
@@ -508,6 +510,7 @@ function capture(f,p){
     else eliminate(prev,f,loot);
   }
   else if(['village','town','city'].includes(tl.b))log(`${fname(f)} takes ${placeName(p)} from ${fname(prev)}.`,prev===0||f===0);
+  if(f===0&&prev&&S.fac[prev]?.alive)buzz('took',prev,{p});
 }
 function tickRecoveries(){
   for(const F of S.fac){const r=F.recovery;if(!F.alive||!r)continue;
@@ -518,13 +521,15 @@ function tickRecoveries(){
   }
 }
 function eliminate(p,by,loot){
-  const P=S.fac[p];for(const v of vassalsOf(p)){S.fac[v].lord=null;log(`${fname(v)} is free again: its protector is gone.`,true)}P.alive=false;P.recovery=null;P.lord=null;P.hold=0;S.recruitment=(S.recruitment||[]).filter(q=>q.f!==p);S.construction=(S.construction||[]).filter(q=>q.f!==p);
+  const P=S.fac[p],lands=owned(p);P.fell={by,t:S.turn};if(p)(S.mourning=S.mourning||[]).push({f:p,by,t:S.turn,lands,loot,freed:vassalsOf(p),seat:S.prov.findIndex(t=>t.fallenCapital===p)});
+  for(const v of vassalsOf(p)){S.fac[v].lord=null;log(`${fname(v)} is free again: its protector is gone.`,true)}P.alive=false;P.recovery=null;P.lord=null;P.hold=0;S.recruitment=(S.recruitment||[]).filter(q=>q.f!==p);S.construction=(S.construction||[]).filter(q=>q.f!==p);
   S.prov.forEach(t=>{if(t.o===p)t.o=by});
   S.armies.filter(a=>a.f===p).forEach(a=>archiveArmy(a,'Crown defeated'));
   S.armies=S.armies.filter(a=>a.f!==p);
   S.fac.forEach(F=>{if(F.id!==p)R(F.id,p).trade=false});
   S.cities.forEach(c=>{if(c.patron===p)c.patron=null});
   log(`${P.name} has fallen. Its capital is taken by ${fname(by)}${loot?`, who seize ${loot} gold`:''}, and its provinces submit.`,true);
+  if(p){const near=S.fac.filter(F=>F.alive&&F.id&&F.id!==by).sort((a,b)=>Math.abs(R(0,b.id).score)-Math.abs(R(0,a.id).score));near.slice(0,2).forEach(F=>buzz('mourn',F.id,{x:p,by}))}
 }
 
 /* ============ trade roads, free cities, generals, towns ============ */
@@ -852,7 +857,7 @@ function warOdds(a,o){
   return mine/(theirs||1);
 }
 // How much stronger a crown wants to be before it attacks: friendship, treaties, trade and marriage all hold it back.
-function warNeed(ai,o){const A=S.fac[ai],r=R(ai,o);return STRATS[A.strat].war*Dz().war/A.genome.agg*clamp(1+r.score/60,.75,2)*(TREATIES.includes(r.st)&&!hasCause(ai,o)?1.3:1)*(r.married?1.5:1)*(r.trade?1.12:1)*(goalKey()==='total'&&lordOf(o)===ai?.9:1)}
+function warNeed(ai,o){const A=S.fac[ai],r=R(ai,o);return STRATS[A.strat].war*Dz().war/A.genome.agg*clamp(1+r.score/60,.75,2)*(TREATIES.includes(r.st)&&!hasCause(ai,o)?1.3:1)*(r.married?1.5:1)*(r.trade?1.12:1)*(goalKey()==='total'&&lordOf(o)===ai?.9:1)*(o===0&&r.wary>=S.turn?1.25:1)}
 function preyOf(ai){return S.fac.filter(F=>F.alive&&F.id!==ai&&!allied(ai,F.id)&&bordering(ai,F.id)).map(F=>[warOdds(ai,F.id),F.id]).filter(x=>x[0]>.95).sort((a,b)=>b[0]-a[0])[0]?.[1]??null}
 function aiVassal(ai){
   const l=lordOf(ai),A=S.fac[ai],r=R(ai,l),odds=facPower(ai)/(realmPower(l)-facPower(ai)*.6||1),busy=S.fac.some(F=>F.alive&&F.id!==ai&&atWar(l,F.id));
@@ -906,13 +911,15 @@ async function aiTurn(f){const F=S.fac[f];if(!F.alive||S.over)return;aiDiplomacy
 const movementAllowance=a=>a.u.mil+a.u.inf+a.u.art+a.u.how===0?2:1;
 function resetMoves(){S.armies.forEach(a=>{a.mv=movementAllowance(a);a.marched=0})}
 // Silence refuses a demand or an ally's call; other offers simply lapse.
-function leaveLetters(){while(S.inbox.length){if(['tribute','join','ultimatum','defied'].includes(S.inbox[0].type))answer(0,false);else S.inbox.shift()}}
+// A personal letter is no demand: it waits.
+const demands=()=>S.inbox.filter(m=>m.type!=='word');
+function leaveLetters(){let m;while(m=demands()[0]){const i=S.inbox.indexOf(m);if(['tribute','join','ultimatum','defied'].includes(m.type))answer(i,false);else S.inbox.splice(i,1)}}
 async function endTurn(from=1){
   if(UI.busy)return;
   S.inbox=S.inbox.filter(validEnvoy);
   if(S.over)return;
   // Letters never block the season: a second tap leaves them unanswered.
-  if(from===1&&S.inbox.length){if(!UI.headless&&UI.confirm!=='end'){UI.confirm='end';toast(`${S.inbox.length} letter${S.inbox.length===1?'':'s'} unanswered. Tap End season again to refuse.`);return}leaveLetters()}
+  if(from===1&&demands().length){const n=demands().length;if(!UI.headless&&UI.confirm!=='end'){UI.confirm='end';toast(`${n} letter${n===1?'':'s'} unanswered. Tap End season again to refuse.`);return}leaveLetters()}
   UI.busy=true;if(!UI.headless){$('endbtn').disabled=true;$('hint').textContent='Your rivals are moving…'}
   try{
     S.sel=null;if(from===1)S.report=[];S.lastBattle=null;UI.confirm=null;
@@ -922,31 +929,33 @@ async function endTurn(from=1){
       S.armies.forEach(a=>{const t=T(a.p);if(t.o==null&&t.b!=='city'){t.o=a.f;if(t.b==='village')log(`${cap1(fname(a.f))} claims the village of ${placeName(a.p)}.`,a.f===0)}});
       relationDrift();courtsTurn();citiesTurn();mercSeason();
       tickRecoveries();checkOver();tickGoals();
-      S.turn++;growTowns();tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);
+      S.turn++;growTowns();tickConstruction();tickRecruitment();resetMoves();S.scars=S.scars.filter(s=>S.turn-s.t<6);crownsSpeak();
     }
     checkOver();save();
   }finally{UI.busy=false}
-  if(!UI.headless){render();S.over?showReport():showNews()}
+  if(!UI.headless){render();showMoments()||showNews()}
 }
 function checkOver(){
   if(S.over){learnFromGame(S.over.win?'win':'loss');return}
   for(const F of S.fac){const r=F.recovery;if(!F.alive||!r||T(r.refuge).o===F.id)continue;
     const next=S.prov.findIndex(t=>t.o===F.id);if(next>=0)r.refuge=next;else{const by=T(r.p).o;eliminate(F.id,real(by)?by:r.by,0)}}
-  if(!S.fac[0].alive)S.over={win:false,why:'Your capital has fallen.'};
-  else if(S.fac.slice(1).every(F=>!F.alive))S.over={win:true,why:`In ${year()} every rival crown has fallen to ${S.fac[0].name}.`};
+  if(!S.fac[0].alive)S.over={win:false,kind:'fallen',by:S.fac[0].fell?.by,t:S.turn,why:`Your capital has fallen${real(S.fac[0].fell?.by)&&S.fac[0].fell.by?` to ${fname(S.fac[0].fell.by)}`:''}, and with it your crown.`};
+  else if(S.fac.slice(1).every(F=>!F.alive))S.over={win:true,kind:'total',t:S.turn,why:`In ${year()} every rival crown has fallen to ${S.fac[0].name}.`};
   if(S.over)learnFromGame(S.over.win?'win':'loss');
+  tickConcord();
 }
 // A battle left unfinished (the game was closed) is fought out by the officers.
 async function finishPending(){
   const q=S.pending;if(!q)return;S.pending=null;const a=S.armies.find(a=>a.id===q.a);
   UI.finishing=true;try{if(a&&canMove(a,q.p))await moveArmy(a,q.p,q.part)}finally{UI.finishing=false}
   log(`The game was closed during the battle at ${placeName(q.p)}, so your officers fought it to the end.`,true);
-  checkOver();save();if(q.f!==0&&!S.over)await endTurn(q.f+1);else{render();S.over?showReport():showNews()}
+  checkOver();save();if(q.f!==0&&!S.over)await endTurn(q.f+1);else{render();showMoments()||showNews()}
 }
 
 /* ============ inbox & player diplomacy ============ */
 function inboxText(m){
   if(m.city!=null)return cityLetter(m);
+  if(m.type==='word')return WORDS[m.k].say(m);
   const n=fname(m.from);
   switch(m.type){
     case'peace':return`${n} sues for peace${m.gold?` and offers ${m.gold} gold`:' and offers to end the war'}.`;
@@ -972,6 +981,7 @@ function validEnvoy(m){
   if(m.city!=null)return validLetter(m);
   if(!S.fac[m.from]?.alive)return false;
   const r=R(0,m.from);
+  if(m.type==='word')return !!WORDS[m.k]&&S.turn-m.t<WORD_LIFE&&WORDS[m.k].ok(m);
   if(m.gold&&S.fac[m.from].gold<m.gold)m.gold=Math.floor(S.fac[m.from].gold);
   if(m.type==='vassal'||m.type==='submit')return r.st==='war'&&lordOf(0)==null&&lordOf(m.from)==null;
   if(m.type==='deal')return validDeal(m);
@@ -993,6 +1003,7 @@ function answer(i,yes){
   const m=S.inbox[i];if(!m)return;S.inbox.splice(i,1);
   const P=S.fac[0],f=m.from;if(!validEnvoy(m)){save();return}
   if(m.city!=null){answerLetter(m,yes);checkOver();save();return}
+  if(m.type==='word'){save();return}
   if(yes){
     if(m.gold&&(m.type==='peace'||m.type==='truce')){S.fac[f].gold-=m.gold;P.gold+=m.gold;log(`${fname(f)} pays you ${m.gold} gold.`,true)}
     if(m.type==='vassal')makeVassal(f,0);else if(m.type==='submit')makeVassal(0,f);else if(m.type==='deal')signDeal(f,m.deal);
@@ -2903,7 +2914,7 @@ cv.addEventListener('click',async e=>{
     UI.busy=true;try{await moveArmy(a,p,part)}finally{UI.busy=false;UI.part=null}
     const here=armyAt(p);S.sel=here&&here.f===0?p:a.p;
     if(S.lastBattle&&!watchBattle(0,1))toast(S.lastBattle);
-    checkOver();save();render();if(S.over)showReport();return;
+    checkOver();save();render();showMoments();return;
   }
   if(a&&a.f===0&&a.mv>0&&nbrs(a.p).includes(p)&&!canStep(0,p)){const t=T(p);
     if(t.o!=null&&t.o!==0&&!atWar(0,t.o))toast(`Declare war on ${S.fac[t.o].name} first.`);
@@ -2991,7 +3002,7 @@ function render(){
   const a=S.sel!=null&&armyAt(S.sel);
   $('hint').textContent=S.over?'The campaign is over.':UI.busy?'Your rivals are moving…':a&&a.f===0&&a.mv>0&&UI.tab!=='lands'?'Tap a bright land to march. Red means battle.':S.inbox.length?`${S.inbox.length} letter${S.inbox.length===1?'':'s'} waiting.`:S.sel!=null||UI.tab==='lands'?'':'Tap a land or an army.';
   showFortButton();$('mail').hidden=!S.inbox.length;$('mail').textContent=`✉ ${S.inbox.length}`;$('mail').title='Read your letters';
-  $('endbtn').disabled=!!S.over||UI.busy;
+  $('endbtn').disabled=UI.busy;$('endbtn').textContent=S.over?'See how it ended':'End season';
   draw();
 }
 function territoryWarHtml(p){
@@ -3003,7 +3014,7 @@ function territoryWarHtml(p){
     const name=esc(fname(f)),protector=t.o==null&&c?.patron!=null;
     if(atWar(0,f))return `<div class="fine neg">At war with ${name}.${openWar(0,f)?'':' Fighting starts next season.'}</div>`;
     if(sameRealm(0,f)&&lordOf(f)!==0&&lordOf(0)!==f)return `<div class="fine">${name} serves the same protector as you.</div>`;
-    const r=R(0,f),revolt=lordOf(0)===f,again=lordOf(f)===0,betray=!revolt&&(r.st!=='neutral'||r.trade),confirm=UI.confirm==='war'+f;
+    const r=R(0,f),revolt=lordOf(0)===f,again=lordOf(f)===0,betray=!revolt&&(r.st!=='neutral'||r.trade||r.vow>=S.turn),confirm=UI.confirm==='war'+f;
     const state=revolt?'Your protector':again?'Your protectorate':{alliance:'Your ally',truce:'Cease-fire',peace:'At peace'}[r.st]||'No treaty';
     return `<div class="sec territory-war"><div class="fine">${protector?`Protected by ${name}`:state}${confirm&&betray?'. War breaks your treaties and costs trust.':''}</div><div class="row two">${dealTreaties(f).length?`<button class="btn brass" data-act="gotalks" data-f="${f}">Talks</button>`:''}<button class="btn red" data-act="dip" data-op="war" data-f="${f}">${confirm?(revolt?'Confirm revolt against ':betray?'Confirm: break treaties with ':'Confirm war on '):revolt?'Revolt against ':again?'Attack your protectorate ':'Declare war on '}${name}</button></div></div>`;
   }
@@ -3130,12 +3141,17 @@ function realmPanel(){
   <div class="sec"><div class="lbl">The realm</div><div class="kv"><span>Provinces</span><span>${owned(0)}</span>${UT.map(k=>`<span>${UNIT[k].n}</span><span>${u[k]}</span>`).join('')}<span>Army strength</span><span>${Math.round(armyPower(0))}</span></div></div>`;
 }
 function relWord(s){return s<=-60?'Hateful':s<=-30?'Hostile':s<=-10?'Cold':s<10?'Neutral':s<30?'Warm':s<60?'Friendly':'Devoted'}
+// The second way to win: nobody left who is not bound to you.
+function peaceHtml(){
+  if(S.crowned||S.over||lordOf(0)!=null)return'';const L=livingRivals(),n=NN-1-L.filter(F=>!wonOver(F.id)).length;
+  return `<div class="lbl">Or: end in peace</div><p>Every crown that still stands is your ally or married to you${goalKey()==='total'?'':', or your protectorate'}. At least one must have fallen${goalKey()==='total'?'':' or bowed'}.</p><div class="row" style="justify-content:space-between"><b>Crowns fallen or won over</b><span>${n} of ${NN-1}</span></div><div class="meter"><i style="width:${100*n/(NN-1)}%;background:var(--good)"></i></div>${concord()?'<button class="btn brass" data-act="endpeace">End the war and win</button>':''}`}
 function goalHtml(){
+  if(S.crowned)return `<div class="sec goal"><div class="lbl">You have won</div><p>You rule on since ${SEASONS[(S.crowned.t-1)%4].toLowerCase()} ${1740+Math.floor((S.crowned.t-1)/4)}. The game now ends when the last rival falls, or when you do.</p></div>`;
   const k=goalKey(),D=GOALS[k],lead=S.fac.filter(F=>F.alive&&lordOf(F.id)==null).map(F=>({F,g:goalProgress(F.id)})).sort((a,b)=>b.g.n-a.g.n);
   const show=k==='total'?lead.filter(x=>x.F.id===0):lead.filter((x,i)=>i<3||x.F.id===0);
-  return `<div class="sec goal"><div class="lbl">How to win · ${D.n}</div><p>${D.d}</p>${show.map(({F,g})=>`<div class="row" style="justify-content:space-between"><b>${esc(F.name)}${F.id===0?' · You':''}</b><span>${g.text}${F.hold?` · held ${F.hold} of ${GOAL_HOLD} seasons`:''}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/g.need)}%;background:${NF(F.id).col}"></i></div>`).join('')}${lordOf(0)!=null?`<p class="note">Your land counts for ${esc(fname(lordOf(0)))}. Revolt to win the campaign yourself.</p>`:''}</div>`;
+  return `<div class="sec goal"><div class="lbl">How to win · ${D.n}</div><p>${D.d}</p>${show.map(({F,g})=>`<div class="row" style="justify-content:space-between"><b>${esc(F.name)}${F.id===0?' · You':''}</b><span>${g.text}${F.hold?` · held ${F.hold} of ${GOAL_HOLD} seasons`:''}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/g.need)}%;background:${NF(F.id).col}"></i></div>`).join('')}${lordOf(0)!=null?`<p class="note">Your land counts for ${esc(fname(lordOf(0)))}. Revolt to win the campaign yourself.</p>`:''}${peaceHtml()}</div>`;
 }
-function goalLineHtml(){const k=goalKey(),g=goalProgress(0),need=g.need||1;return `<div class="sec goal"><div class="row" style="justify-content:space-between"><span class="fine">Goal: ${GOALS[k].n}</span><span class="fine">${g.text}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/need)}%;background:var(--brass)"></i></div></div>`}
+function goalLineHtml(){if(S.crowned)return'';const k=goalKey(),g=goalProgress(0),need=g.need||1;return `<div class="sec goal"><div class="row" style="justify-content:space-between"><span class="fine">Goal: ${GOALS[k].n}</span><span class="fine">${g.text}</span></div><div class="meter"><i style="width:${Math.min(100,100*g.n/need)}%;background:var(--brass)"></i></div></div>`}
 function powerRankingHtml(){
   const ranks=S.fac.filter(F=>F.alive).map(F=>({f:F.id,name:F.name,land:owned(F.id),power:F.id===0?Math.round(armyPower(0)):Math.max(0,Math.round(armyPower(F.id)/10)*10)})).sort((a,b)=>b.power-a.power||a.f-b.f);
   const max=Math.max(1,...ranks.map(r=>r.power));
@@ -3161,7 +3177,7 @@ function crownHtml(f){
   if(!['war','alliance'].includes(r.st)&&lordOf(0)==null&&!mine)hard.push(B('tribute',t.wait?`Tribute in ${t.wait} seasons`:'Demand tribute','',t.wait?'disabled':''));
   if(!['war','alliance'].includes(r.st)&&lordOf(0)==null&&lord==null)hard.push(B('threat','Ultimatum…','',canThreaten(f)?'':'disabled'));
   if(r.st!=='war'&&!mine&&!over)hard.push(B('insult',ask('insult')?'Confirm insult · −20':'Insult','',(r.insulted??-99)+INSULT_WAIT>S.turn?'disabled':''));
-  if(r.st!=='war'&&(lordOf(0)==null||over)){const breaks=(r.st!=='neutral'||r.trade)&&!(hasCause(0,f)&&!r.married);hard.push(B('war',over?(ask('war')?'Confirm revolt':'Revolt'):mine?(ask('war')?'Confirm: attack them again':'Attack again'):ask('war')?(r.married?'Confirm: betray your marriage':breaks?'Confirm: break treaties':'Confirm war'):'Declare war','red'))}
+  if(r.st!=='war'&&(lordOf(0)==null||over)){const breaks=(r.st!=='neutral'||r.trade||r.vow>=S.turn)&&!(hasCause(0,f)&&!r.married);hard.push(B('war',over?(ask('war')?'Confirm revolt':'Revolt'):mine?(ask('war')?'Confirm: attack them again':'Attack again'):ask('war')?(r.married?'Confirm: betray your marriage':breaks?'Confirm: break treaties':'Confirm war'):'Declare war','red'))}
   const ready=r.st==='war'?[]:dealTreaties(f).filter(k=>willing(f,0,k)).map(k=>dealName(k).toLowerCase());
   const others=S.fac.filter(X=>X.id&&X.id!==f&&X.alive).map(X=>[X.name,R(f,X.id)]),friends=others.filter(x=>x[1].st==='alliance'||x[1].married).map(x=>x[0]),foes=others.filter(x=>x[1].st==='war').map(x=>x[0]);
   const armies=S.armies.filter(a=>a.f===f);
@@ -3175,7 +3191,7 @@ function threatHtml(f){const list=demandsOn(f);
 }
 function diploPanel(){
   let h=`<div class="sec">${courtHtml(0,52,'your court')}</div>`;
-  if(S.inbox.length)h+=`<div class="sec"><div class="lbl">Envoys waiting</div>${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}</div>`;
+  if(S.inbox.length)h+=`<div class="sec"><div class="lbl">Letters</div>${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}</div>`;
   h+=`<div class="sec"><div class="lbl">What the crowns think of you</div></div>`;
   S.fac.slice(1).forEach(F=>{h+=crownHtml(F.id)});
   h+=`<div class="sec" id="citylist"><div class="lbl">City states</div>${S.cities.map(cityCard).join('')}</div>`;
@@ -3187,7 +3203,7 @@ function demandPeaceGold(i,amount){const m=S.inbox[i];if(!m||m.type!=='peace'||!
  const f=m.from;if(amount>peaceGoldLimit(f)){m.reply=`${fname(f)} refuses ${amount} gold. Try a smaller demand, accept peace without payment, or reject the offer.`;save();return false}
  S.fac[f].gold-=amount;S.fac[0].gold+=amount;S.inbox.splice(i,1);makePeace(0,f);log(`${fname(f)} pays you ${amount} gold in reparations for peace.`,true);checkOver();save();return true;
 }
-function msgHtml(m,i){const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
+function msgHtml(m,i){if(m.type==='word')return wordHtml(m);const sums=m.type==='peace'?[...new Set([Math.min(25,Math.floor(S.fac[m.from].gold)),50,100])].filter(n=>n>0&&n<=S.fac[m.from].gold):[];
  return `<div class="msg">${m.city!=null?`<div class="rhead"><span class="sw" style="background:${CITYNAT.col}"></span><div><b>${S.cities[m.city].name}</b><div class="fine">${mindOf(S.cities[m.city]).n}</div></div></div>`:courtHtml(m.from,40,'')}<p style="color:var(--ink)">${inboxText(m)}</p>${m.reply?`<p role="status">${esc(m.reply)}</p>`:''}<div class="row"><button class="btn sm brass" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="1">${m.type==='peace'?'Accept peace':m.type==='vassal'||m.type==='cprotect'?'Protect them':m.type==='cpeace'?'Make peace':m.type==='ctrade'?'Open the road':m.type==='cfund'?'Take the gold':m.type==='submit'?'Surrender':({ultimatum:'Give in',defied:'Go to war',insult:'Answer in kind',askland:'Give it back',askcut:'Agree',askaid:`Send ${m.amount} gold`,marriage:'Accept'})[m.type]||'Accept'}</button><button class="btn sm" data-act="inbox" data-i="${i}" data-from="${m.from}" data-type="${m.type}" data-yes="0">${({ultimatum:"Refuse",defied:"Back down",insult:"Ignore"})[m.type]||"Reject"}</button></div>${m.type==='peace'&&!m.gold?`<div class="row">${sums.map(n=>`<button class="btn sm" data-act="peacegold" data-from="${m.from}" data-amount="${n}">Demand ${n} gold for peace</button>`).join('')||'<span>Their treasury is empty.</span>'}</div>`:''}</div>`;
 }
 function councilNotes(){
@@ -3271,12 +3287,12 @@ function hideHome(){$('home').hidden=true;syncOverlayFocus();$('endbtn')?.focus?
 /* ============ modals ============ */
 function topOverlay(){return !$('modal').hidden?$('modal'):!$('battle').hidden?(!$('bres').hidden?$('bres'):$('battle')):!$('home').hidden?$('home'):null}
 function syncOverlayFocus(){const top=topOverlay();if(top&&UI.mapFx){const now=performance.now();UI.mapFx=UI.mapFx.filter(e=>e.t==null||now-e.t<e.duration);for(const e of UI.mapFx)e.t=null}for(const id of ['app','home','battle'])$(id).inert=!!top&&$(id)!==top&&!(id==='battle'&&top===$('bres'));for(const id of ['bctl','bquick','bzoom','bcv'])$(id).inert=top===$('bres')}
-function openModal(html){
+function openModal(html,look=''){
   const wasOpen=!$('modal').hidden,active=document.activeElement,act=wasOpen?active?.dataset?.act:null,value=active?.dataset?.v;
   if(!wasOpen)UI.modalReturn=active;
-  $('card').innerHTML=html;$('modal').hidden=false;syncOverlayFocus();
+  $('card').innerHTML=html;$('card').className='card '+look;$('modal').hidden=false;if(!wasOpen||look)$('card').scrollTop=0;syncOverlayFocus();
   const buttons=[...($('card').querySelectorAll?.('button,[tabindex="0"]')||[])]; // never a list or a text field: an iPhone opens those by itself
-  (buttons.find(b=>act&&b.dataset.act===act&&b.dataset.v===value)||buttons[0]||$('card')).focus?.();
+  (buttons.find(b=>act&&b.dataset.act===act&&b.dataset.v===value)||buttons[0]||$('card')).focus?.({preventScroll:!!look});
 }
 function closeModal(){$('modal').hidden=true;syncOverlayFocus();scheduleMapFx();const back=UI.modalReturn;UI.modalReturn=null;if(back?.isConnected&&!back.closest?.('[inert]'))back.focus?.();else (topOverlay()?.querySelector?.('button')||$('endbtn'))?.focus?.()}
 document.addEventListener('keydown',e=>{
@@ -3285,10 +3301,95 @@ document.addEventListener('keydown',e=>{
   if(!nodes.length){e.preventDefault();return}const i=nodes.indexOf(document.activeElement);
   if(i<0||e.shiftKey&&i===0||!e.shiftKey&&i===nodes.length-1){e.preventDefault();nodes[e.shiftKey?nodes.length-1:0].focus()}
 });
+/* ============ the great pages: a crown falls, peace, victory, defeat ============ */
+const oil=(f,cls='')=>{const src=PORTRAIT_IMAGES?.[S.order[f]],R_=NF(f).ruler;return`<div class="oil ${cls}" role="img" aria-label="Portrait of ${R_.n}">${src?`<img src="${src}" alt="" draggable="false">`:portrait(f,120,0,true)}</div>`};
+const CROWN_PATH='M0 0L-3 -13L5 -6L11 -17L17 -6L25 -13L22 0Z';
+function crownSvg(x,y,k,rot=0){return`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="${CROWN_PATH}" fill="url(#pgold)" stroke="#5a3c10" stroke-width=".7"/><rect x="-1" y="-1" width="24" height="5" rx="1.6" fill="url(#pgold)" stroke="#5a3c10" stroke-width=".7"/>${[[-3,-13],[11,-17],[25,-13]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.9" fill="#f7e6ae" stroke="#5a3c10" stroke-width=".5"/>`).join('')}<circle cx="5" cy="1.6" r="1.3" fill="#b3261e"/><circle cx="11" cy="1.6" r="1.5" fill="#2b5cae"/><circle cx="17" cy="1.6" r="1.3" fill="#b3261e"/></g>`}
+const PAGE_DEFS=N=>`<defs><linearGradient id="pgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#d3a24a"/><stop offset="1" stop-color="#7e5518"/></linearGradient>
+ <linearGradient id="pwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a262b"/><stop offset="1" stop-color="#0f0d10"/></linearGradient>
+ <linearGradient id="pcol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a171b"/><stop offset=".35" stop-color="#4d474c"/><stop offset=".6" stop-color="#38333a"/><stop offset="1" stop-color="#121013"/></linearGradient>
+ <linearGradient id="pflag" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${N.col2}"/><stop offset=".22" stop-color="${N.col}"/><stop offset=".42" stop-color="${N.col2}"/><stop offset=".66" stop-color="${N.col}"/><stop offset=".86" stop-color="${N.col2}"/><stop offset="1" stop-color="${N.col}"/></linearGradient>
+ <linearGradient id="pdrape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.col}"/><stop offset="1" stop-color="${N.col2}"/></linearGradient>
+ <linearGradient id="pshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></linearGradient>
+ <radialGradient id="pglow"><stop offset="0" stop-color="#ffdf94" stop-opacity=".75"/><stop offset=".3" stop-color="#ffb950" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient>
+ <radialGradient id="pmoon"><stop offset="0" stop-color="#9db4cc" stop-opacity=".5"/><stop offset="1" stop-color="#9db4cc" stop-opacity="0"/></radialGradient>
+ <linearGradient id="pskin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d8c4"/><stop offset="1" stop-color="#a58d79"/></linearGradient></defs>`;
+const hangFlag=(x,w,h,crepe)=>`<g transform="translate(${x} 0)"><rect x="-4" y="20" width="${w+8}" height="4" rx="2" fill="url(#pgold)"/><path d="M0 23H${w}V${h-16}L${w/2} ${h}L0 ${h-16}Z" fill="url(#pflag)"/><path d="M0 ${h-20}L${w/2} ${h-4}L${w} ${h-20}" fill="none" stroke="url(#pgold)" stroke-width="2.5"/>${crownSvg(w/2-9,h*.52,.82)}${crepe?`<path d="M-2 24L${w*.5} ${h*.42}L${w+2} 24L${w+2} 31L${w*.5} ${h*.42+10}L-2 31Z" fill="#0b0a0c" opacity=".9"/><path d="M${w*.5-5} ${h*.42}l-5 24l6 -4l4 6l3 -7l6 5l-4 -24z" fill="#0b0a0c" opacity=".9"/>`:''}</g>`;
+const candle=(x,y,h,d)=>`<g><circle cx="${x}" cy="${y-h-9}" r="44" fill="url(#pglow)" class="flick" style="animation-delay:-${d}s"/><path d="M${x-9} ${y}h18l-5 -5h-8z" fill="url(#pgold)"/><rect x="${x-1.8}" y="${y-h*.62}" width="3.6" height="${h*.62-4}" fill="url(#pgold)"/><path d="M${x-7} ${y-h*.62}h14l-3 4h-8z" fill="url(#pgold)"/><rect x="${x-3}" y="${y-h}" width="6" height="${h*.38}" fill="#efe4c8"/><path d="M${x-3} ${y-h}v9q1.5 4 2 -1v-8z" fill="#fff8e2"/><path class="flame" style="animation-delay:-${d}s;transform-origin:${x}px ${y-h}px" d="M${x} ${y-h-15}q5 8 2.4 13q-2.4 3 -4.8 0q-2.6 -5 2.4 -13z" fill="#ffd468"/><path d="M${x} ${y-h-8}q2 4 1 6q-1 1.4 -2 0q-1 -2 1 -6z" fill="#fff7dc"/></g>`;
+// The ruler lies in state: candles, the flag in mourning, the crown at the feet.
+function stateScene(f){
+  const N=NF(f),r=N.ruler,coat=r.coat||r.gown,hair=r.female?'#8d6a45':'#eeeae2',hairS=r.female?'#5f4429':'#bdb6a8',folds=[...Array(13)].map((_,i)=>{const x=78+i*20.4;return`<path d="M${x} 236q${i%2?5:-4} 26 ${i%2?-2:3} 52" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="${3+i%3}"/><path d="M${x+7} 236q${i%2?-4:4} 26 0 52" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/>`}).join('');
+  return`<div class="scene"><svg viewBox="0 0 400 310" aria-hidden="true">${PAGE_DEFS(N)}<rect width="400" height="310" fill="url(#pwall)"/>
+  ${[...Array(8)].map((_,y)=>[...Array(8)].map((_,x)=>`<rect x="${x*56-(y%2)*28}" y="${y*30}" width="55" height="29" fill="#fff" opacity="${(x*7+y*5)%4*.006+.006}"/>`).join('')).join('')}
+  <circle cx="200" cy="80" r="170" fill="url(#pmoon)"/>
+  ${[18,344].map(x=>`<rect x="${x}" y="0" width="38" height="262" fill="url(#pcol)"/><rect x="${x-5}" y="252" width="48" height="14" rx="2" fill="url(#pcol)"/>`).join('')}
+  ${hangFlag(70,46,176,true)}${hangFlag(284,46,176,true)}
+  <path d="M0 262H400V310H0Z" fill="#19161a"/><path d="M0 262H400" stroke="#4a4348" stroke-width="1"/><ellipse cx="200" cy="294" rx="176" ry="13" fill="#000" opacity=".55"/>
+  ${candle(50,284,112,.3)}${candle(350,284,112,1.1)}
+  <path d="M64 230H336L344 292H56Z" fill="url(#pdrape)"/>${folds}<path d="M64 230H336L344 292H56Z" fill="url(#pshade)"/><path d="M57 287H343" stroke="url(#pgold)" stroke-width="4" stroke-dasharray="3 1.6"/>
+  <g transform="translate(200 262)"><circle r="15" fill="${N.col2}" stroke="url(#pgold)" stroke-width="2"/>${crownSvg(-8,5,.74)}</g>
+  <path d="M60 222H340V234H60Z" fill="#efe8da"/><path d="M60 229H340V234H60Z" fill="#8b8274"/>
+  <path d="M68 221q-4 -17 10 -19q28 -5 40 3q9 8 4 17z" fill="#f2ecdf"/><path d="M68 221q30 -7 54 0" stroke="#b9af9e" stroke-width="2" fill="none"/>
+  <path d="M84 207q-4 -19 15 -22q16 -2 21 9q2 9 -4 15q-15 7 -32 -2z" fill="${hair}"/><path d="M87 208q13 3 24 -1" stroke="${hairS}" stroke-width="2.4" fill="none"/>${r.female?'<path d="M88 196q12 -7 22 -4M86 202q12 -5 20 -3" stroke="'+hairS+'" stroke-width="1.5" fill="none"/>':'<g fill="'+hair+'" stroke="'+hairS+'" stroke-width="1"><ellipse cx="98" cy="202" rx="6.5" ry="3.4" transform="rotate(-8 98 202)"/><ellipse cx="99" cy="196" rx="6.500" ry="3.200" transform="rotate(-12 99 196)"/></g>'}
+  <path d="M103 207q-7 -14 2 -20q9 -3 15 -1l3.4 -5.6q3.6 .8 3.2 5.6l3 2q.8 2.4 -.6 3q1.6 2 .2 3.4q2 3.4 -1.6 5.8q-2.4 6.400 -10 8.800q-9 2.800 -14.600 -2z" fill="url(#pskin)"/>
+  <path d="M112 190.500q3.200 2.400 6.200 .2" stroke="#5c4436" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M111 186.800q3.600 -1.600 7 -.2" stroke="#8a7566" stroke-width="1.100" fill="none"/><path d="M126.600 193.400q-3 .6 -4.400 2.200" stroke="#7c4f45" stroke-width="1" fill="none"/>
+  ${crownless(r)}<path d="M120 212q5 -12 16 -13q16 -5 34 -3l6 27H122z" fill="${coat}"/><path d="M122 209q6 -8 13 -9l3 8q-6 6 -13 7z" fill="#f4efe4"/><path d="M150 197l14 26" stroke="${r.sash}" stroke-width="8"/>
+  <path d="M152 222q4 -28 40 -27q60 -2 100 9q20 -2 24 18z" fill="url(#pdrape)"/><path d="M152 222q4 -28 40 -27q60 -2 100 9q20 -2 24 18z" fill="url(#pshade)" opacity=".7"/>
+  <path d="M200 197q-4 14 2 25M238 198q-5 14 1 24M272 201q-3 11 2 21" stroke="#000" stroke-opacity=".3" stroke-width="3" fill="none"/>
+  <path d="M150 223q1 -27 22 -29q9 0 13 2q-15 7 -15 27z" fill="#f3efe6"/>${[[158,214],[161,204],[168,213],[171,202],[178,198]].map(p=>`<path d="M${p[0]} ${p[1]}l1.600 5l-3.200 0z" fill="#1c1a1c"/>`).join('')}
+  <path d="M166 200q8 -5 15 -2q3 3 0 5q-8 3 -14 1z" fill="url(#pskin)"/><path d="M170 199.500l8 3M174 198l6 3" stroke="#8a7566" stroke-width=".7"/>
+  <path d="M177 199L262 203" stroke="#dfe5ea" stroke-width="2.600"/><path d="M177 200.200L262 204.200" stroke="#6d757c" stroke-width="1"/><path d="M180 193v13" stroke="url(#pgold)" stroke-width="3.400" stroke-linecap="round"/><circle cx="173" cy="199.400" r="2.600" fill="url(#pgold)"/>
+  <path d="M288 222q-2 -11 8 -12h28q9 2 7 12z" fill="#7a1f26"/><path d="M288 222q21 -5 43 0" stroke="#d3a24a" stroke-width="1.600" fill="none"/>${crownSvg(300,210,.95)}
+  <circle cx="122" cy="196" r="60" fill="url(#pglow)" opacity=".4"/></svg>${oil(f,'dead')}</div>`;
+}
+const crownless=r=>r.female?'':'<path d="M90 200q-9 3 -14 12q8 2 15 -3z" fill="#26221f"/>';
+// A hall with the winner's colours. In victory the sky behind it is full of fire.
+function throneScene(f,win,loser=null){
+  const N=NF(f),rays=[...Array(18)].map((_,i)=>{const a=i*20*Math.PI/180,b=a+.13;return`<path d="M200 130L${200+330*Math.cos(a)} ${130+330*Math.sin(a)}L${200+330*Math.cos(b)} ${130+330*Math.sin(b)}Z"/>`}).join('');
+  const man=(x,y,k,hat)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-5 30L-6 8q6 -5 12 0L5 30z"/><circle cy="1" r="4"/><path d="M-8 -1Q0 -9 8 -1Q0 -5 -8 -1z"/><rect x="6" y="-22" width="1.800" height="42"/><path d="M6.300 -22l.6 -11l.6 11z" fill="#dfe5ea"/>${hat?'<path d="M-6 9L-12 -12L-9.500 -13L-3 8z"/><path d="M-17 -16Q-9 -24 -2 -16Q-10 -19 -17 -16z"/>':''}</g>`;
+  return`<div class="scene ${win?'won':'lost'}"><svg viewBox="0 0 400 310" aria-hidden="true">${PAGE_DEFS(N)}<defs><radialGradient id="psky" cx=".5" cy=".42" r=".8">${win?'<stop offset="0" stop-color="#ffdf95"/><stop offset=".35" stop-color="#c9793a"/><stop offset=".75" stop-color="#5b2b2a"/><stop offset="1" stop-color="#1d1420"/>':'<stop offset="0" stop-color="#6d6a70"/><stop offset=".5" stop-color="#37353c"/><stop offset="1" stop-color="#131217"/>'}</radialGradient></defs><rect width="400" height="310" fill="url(#psky)"/>
+  ${win?`<g fill="#fff0c0" opacity=".13" class="rays">${rays}</g>${[[70,60,0],[330,50,.9],[120,26,1.700],[285,96,2.300]].map(([x,y,d],i)=>`<g transform="translate(${x} ${y})"><g class="burst" style="animation-delay:${d}s">${[...Array(14)].map((_,k)=>{const a=k*Math.PI/7;return`<path d="M${7*Math.cos(a)} ${7*Math.sin(a)}L${27*Math.cos(a)} ${27*Math.sin(a)}" stroke="${i%2?N.col:'#ffe7a0'}" stroke-width="2" stroke-linecap="round"/><circle cx="${31*Math.cos(a)}" cy="${31*Math.sin(a)}" r="1.700" fill="#fff6d8"/>`}).join('')}</g></g>`).join('')}`:[...Array(9)].map((_,i)=>`<ellipse cx="${i*52-10}" cy="${210+i%3*14}" rx="62" ry="26" fill="#8d8a90" opacity=".1"/>`).join('')}
+  ${hangFlag(34,58,214,false)}${hangFlag(308,58,214,false)}
+  <path d="M0 268q100 -22 200 -18t200 14V310H0Z" fill="${win?'#2a1712':'#17151a'}"/>
+  <g fill="${win?'#1c0f0d':'#0e0d10'}">${[...Array(15)].map((_,i)=>man(14+i*27,262+(i*7)%5-Math.sin(i/14*Math.PI)*8,1.060,win&&i%3===1)).join('')}</g>
+  ${win?`<g fill="none" stroke="url(#pgold)" stroke-width="2.400">${[-1,1].map(d=>`<path d="M200 226Q${200+d*82} 214 ${200+d*84} 118"/>`).join('')}</g>${[-1,1].map(d=>[...Array(9)].map((_,i)=>{const u=i/8,x=200+d*(84*Math.sin(u*1.500+.07)),y=226-108*u*u-4*u;return`<path transform="translate(${x} ${y}) rotate(${d*(70-u*62)})" d="M0 0Q-7 -9 0 -19Q7 -9 0 0Z" fill="url(#pgold)" stroke="#6d4a15" stroke-width=".6"/><path transform="translate(${x} ${y}) rotate(${d*(125-u*40)})" d="M0 0Q-5 -7 0 -14Q5 -7 0 0Z" fill="#a97a2c" stroke="#6d4a15" stroke-width=".6"/>`}).join('')).join('')}`:''}
+  ${crownSvg(178,36,2)}</svg>${oil(f,win?'hero':'hero cold')}${loser!=null?oil(loser,'small'):''}</div>`;
+}
+const fateList=()=>`<div class="fates">${S.fac.slice(1).map(F=>`<div class="fate ${F.alive?'':'gone'}">${oil(F.id,'mini')}<span><b>${esc(F.name)}</b><small>${esc(fateOf(F.id))}</small></span></div>`).join('')}</div>`;
+function fallenHtml(m){
+  const N=NF(m.f),r=N.ruler,w=rulerWord(m.f),mine=m.by===0,by=real(m.by)&&m.by!==m.f?m.by:null,k=S.fac[m.f].strat,seat=m.seat>=0?placeName(m.seat):'the capital',left=S.fac.filter(F=>F.alive&&F.id);
+  const last={militarist:'“Tell the guard to stand up straight. We have visitors.”',economist:'“Put it on the bill.”',turtle:'“I knew we needed one more wall.”',diplomat:'“I had such a good letter ready.”'}[k]||'“Look after the horses.”';
+  return`${stateScene(m.f)}<div class="pagebody"><div class="lbl">${SEASONS[(m.t-1)%4]} ${1740+Math.floor((m.t-1)/4)} · The crown of ${esc(N.name)} has fallen</div><h2>The ${w} is dead</h2><p class="sub">${esc(r.n)}, ${esc(r.t)}</p>
+  <blockquote>${last}<small>Last words</small></blockquote>
+  <p>${by==null?`${seat} is lost and the realm of ${esc(N.name)} is no more.`:mine?`Your soldiers hold ${esc(seat)}. The crown of ${esc(N.name)} is no more${m.lands?`, and its last ${m.lands===1?'land now obeys':m.lands+' lands now obey'} you`:''}.`:`${esc(fname(by))} holds ${esc(seat)}. The crown of ${esc(N.name)} is no more${m.lands?`, and its last ${m.lands===1?'land goes':m.lands+' lands go'} to ${esc(fname(by))}`:''}.`}${m.loot?` The treasury held ${m.loot} gold.`:''}${m.freed?.length?` ${esc(m.freed.map(fname).join(' and '))} ${m.freed.length>1?'are':'is'} free again.`:''}</p>
+  ${left.length?`<div class="lbl">${left.length===1?'One rival crown remains':`${left.length} rival crowns remain`}</div><div class="fates">${left.map(F=>`<div class="fate">${oil(F.id,'mini')}<span><b>${esc(F.name)}</b><small>${esc(fateOf(F.id))}</small></span></div>`).join('')}</div>`:''}</div>
+  <div class="pagefoot"><button class="btn brass" data-act="mourned">${mine?'The '+w+' is dead. March on':'The '+w+' is dead'}</button></div>`;
+}
+function choiceHtml(){
+  return`${throneScene(0,true)}<div class="pagebody"><div class="lbl">${dateStr()} · Peace in Europe</div><h2>No enemy is left</h2><p>Every crown that still stands is bound to you. You can lay down the sword now and win, or play on. Alliances can still break.</p>${fateList()}</div>
+  <div class="pagefoot"><button class="btn brass" data-act="endpeace">End the war and win<small>History will judge you well</small></button><button class="btn" data-act="playon">Play on</button></div>`;
+}
+function overHtml(){
+  const o=S.over,V=verdict(),t=S.tally,own=!o.win&&!S.fac[0].alive,by=o.by,n=S.turn,stats=[['Years on the throne',Math.max(1,Math.ceil(n/4))],['Lands',owned(0)],...(t&&t.since===1?[['Battles won',t.won],['Battles lost',t.lost]]:[]),['Crowns you ended',S.fac.filter(F=>F.id&&F.fell?.by===0).length],['Allies and family',livingRivals().filter(F=>['ally','marriage'].includes(bondOf(F.id))).length],['Protectorates',vassalsOf(0).length],['Broken treaties',S.pBetray||0]];
+  return`${o.win?throneScene(0,true):own?stateScene(0):throneScene(real(by)?by:S.fac.find(F=>F.alive&&F.id)?.id??0,false,0)}<div class="pagebody"><div class="lbl">${SEASONS[((o.t||n)-1)%4]} ${1740+Math.floor(((o.t||n)-1)/4)} · ${o.win?o.kind==='concord'?'Victory in peace':'Victory':'Defeat'}</div><h2>${o.win?o.kind==='concord'?'Europe is at peace':'Europe is yours':own?`The ${rulerWord(0)} is dead`:`${esc(real(by)?fname(by):'A rival')} rules Europe`}</h2><p>${o.why}</p>
+  <div class="verdictbox ${V.good?'good':''}"><small>The judgement of history</small><b>${esc(V.title)}</b><p>${esc(V.text)}</p></div>
+  <div class="stats">${stats.map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
+  <div class="lbl">The other crowns</div>${fateList()}
+  <details><summary>What your rivals will remember</summary><ul>${councilNotes().map(t=>`<li>${t}</li>`).join('')}</ul></details></div>
+  <div class="pagefoot">${canRuleOn()?'<button class="btn" data-act="ruleon">Rule on</button>':''}<button class="btn brass" data-act="new">New campaign</button><button class="btn" data-act="close">See the map</button></div>`;
+}
+// The great moments come one at a time, before any news. Returns false when there is none.
+function showMoments(){
+  if(UI.headless)return false;
+  if(S.mourning?.length){openModal(fallenHtml(S.mourning[0]),'page dark');SND.toll();return true}
+  if(S.over){showReport();return true}
+  if(S.choice&&concord()){openModal(choiceHtml(),'page');return true}
+  return false;
+}
 function showReport(){
   if(UI.headless)return;
   S.inbox=S.inbox.filter(validEnvoy);
-  if(S.over){openModal(`<h2>${S.over.win?'Victory':'Defeat'}</h2><p>${S.over.why}</p><div class="lbl">Your rivals will remember</div><ul>${councilNotes().map(t=>`<li>${t}</li>`).join('')}</ul><button class="btn brass" data-act="new">Begin a new campaign</button><button class="btn" data-act="close">Look at the map</button>`);return}
+  if(S.over){openModal(overHtml(),S.over.win?'page':'page dark');if(UI.heard!==S.over){UI.heard=S.over;S.over.win?SND.fanfare():SND.toll()}return}
   if(!S.inbox.length){closeModal();return}
   openModal(`<h2>Letters</h2>${S.inbox.map((m,i)=>msgHtml(m,i)).join('')}<button class="btn" data-act="close">Later</button>`);
 }
@@ -3307,6 +3408,8 @@ function helpHtml(){return`<h2>How to play</h2><ul>
 <li><b>Battle.</b> Tap a unit, then an enemy or a place. Hit from the side or behind. Guns open walls. Tired men fight worse.</li>
 <li><b>Talks.</b> Trade, make treaties, or declare war before you march in. Broken treaties are remembered.</li>
 <li><b>City states.</b> Befriend them for trade, troops and news, or storm their walls.</li>
+<li><b>Ending in peace.</b> When only allies, royal marriages and protectorates are left, you can end the war and win, or play on. After any victory you can rule on.</li>
+<li><b>Letters.</b> Crowns write to you. Your answer changes what they think, and sometimes what they do. Letters never block the season.</li>
 <li><b>Protectorates.</b> A beaten crown can surrender, pay a quarter of its income, and revolt later. So can you.</li></ul>
 <button class="btn brass" data-act="close">To the field</button>`}
 function settingsHtml(){return`<h2>Settings</h2>
@@ -3439,7 +3542,12 @@ document.addEventListener('click',async e=>{
     case'court':UI.court=UI.court===+d.f?null:+d.f;render();break;
     case'threaten':{const f=+d.f,x=demandsOn(f)[+d.i];if(!x)break;const k=ultimatum(f,x);closeModal();toast(k==='yes'?`${fname(f)} gives in: ${demandText(x)}.`:k==='no'?`${fname(f)} refuses your ultimatum. War, or back down?`:'They heard a threat from you only lately.');checkOver();save();render();break}
     case'news':if(UI.newsAll||S.report.length<3)$('news').hidden=true;else showNews(true);break;
-    case'endturn':endTurn();break;
+    case'endturn':if(S.over)showReport();else endTurn();break;
+    case'mourned':S.mourning.shift();save();closeModal();render();showMoments()||showNews();break;
+    case'endpeace':if(endInPeace()){save();closeModal();render();showMoments()}break;
+    case'playon':delete S.choice;save();closeModal();render();toast('The campaign goes on. You can still end it in Diplomacy while every crown is bound to you.');break;
+    case'ruleon':if(ruleOn()){crownsSpeak();save();closeModal();render();showNews()}break;
+    case'word':{const modalOpen=!$('modal').hidden,m=S.inbox.find(m=>m.type==='word'&&m.from===+d.from&&m.k===d.k),h=m&&answerWord(m,+d.c);if(h===false){toast('Not enough gold in the treasury.');break}render();if(modalOpen)showReport();if(h)toast(h);showMoments();break}
     case'mapdeselect':deselectMapArmy();break;
     case'landopen':openLand(S.sel===+d.p?null:+d.p);break;
     case'landnext':openLand(+d.p);break;
@@ -3459,7 +3567,7 @@ document.addEventListener('click',async e=>{
     case'dip':diplo(d.op,+d.f);break;
     case'dealset':if(UI.deal){const D=UI.deal.d;D[d.k]=d.k==='treaty'?d.v:+d.v;openModal(dealHtml())}break;
     case'dealadd':if(UI.deal){UI.deal.d.askGold>=+d.n?UI.deal.d.askGold-=+d.n:(UI.deal.d.giveGold+=+d.n-UI.deal.d.askGold,UI.deal.d.askGold=0);openModal(dealHtml())}break;
-    case'dealsign':if(UI.deal){const {f,d:D}=UI.deal;if(judgeDeal(f,D).ok){signDeal(f,D);UI.deal=null;checkOver();save();closeModal();render();toast(`Deal signed with ${fname(f)}.`)}else openModal(dealHtml())}break;
+    case'dealsign':if(UI.deal){const {f,d:D}=UI.deal;if(judgeDeal(f,D).ok){signDeal(f,D);UI.deal=null;checkOver();save();closeModal();render();toast(`Deal signed with ${fname(f)}.`);showMoments()}else openModal(dealHtml())}break;
     case'cpeace':if(cityPeace(0,S.cities[+d.c]))toast(`${S.cities[+d.c].name} accepts peace.`);save();render();break;
     case'grip':PREFS.tall=!cardTall();store(PKEY,PREFS);sizeMap();draw();break;
     case'card':UI.card=d.k;UI.confirm=null;render();break;
@@ -3474,10 +3582,10 @@ document.addEventListener('click',async e=>{
     case'ctrade':if(cityTrade(0,S.cities[+d.c]))toast('Trade road opened. See income in Realm.');save();render();break;
     case'ctradeend':endCityTrade(0,S.cities[+d.c]);save();render();break;
     case'cwar':{const c=S.cities[+d.c];if(UI.confirm!=='cwar'+d.c){UI.confirm='cwar'+d.c;render();break}UI.confirm=null;if(cityWar(0,c))toast(c.league&&leagueOf(c).length>1?`You are at war with ${c.name} and the whole City League.`:`You are at war with ${c.name}.`);save();render();break}
-    case'inbox':{const modalOpen=!$('modal').hidden,i=d.from!=null?S.inbox.findIndex(m=>m.from===+d.from&&m.type===d.type):+d.i;answer(i,d.yes==='1');render();if(modalOpen)showReport();if(!S.inbox.length&&d.yes==='1'&&S.log[0])toast(S.log[0].m.replace(/<[^>]*>/g,''));break}
+    case'inbox':{const modalOpen=!$('modal').hidden,i=d.from!=null?S.inbox.findIndex(m=>m.from===+d.from&&m.type===d.type):+d.i;answer(i,d.yes==='1');render();if(modalOpen)showReport();if(!S.inbox.length&&d.yes==='1'&&S.log[0])toast(S.log[0].m.replace(/<[^>]*>/g,''));showMoments();break}
     case'peacegold':{const modalOpen=!$('modal').hidden,i=S.inbox.findIndex(m=>m.from===+d.from&&m.type==='peace');if(demandPeaceGold(i,+d.amount))toast(`${d.amount} gold received. Peace signed.`);render();if(modalOpen)showReport();break}
     case'home':UI.confirm=null;save();showHome();break;
-    case'hcont':hideHome();sizeMap();render();if(S.over)showReport();break;
+    case'hcont':hideHome();sizeMap();render();showMoments();break;
     case'settings':openModal(settingsHtml());break;
     case'watch':PREFS.watch=d.v;store(PKEY,PREFS);openModal(settingsHtml());break;
     case'bspeedpref':PREFS.speed=+d.v;store(PKEY,PREFS);openModal(settingsHtml());break;

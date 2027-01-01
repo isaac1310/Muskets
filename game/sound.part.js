@@ -521,6 +521,9 @@ const SND={ctx:null,master:null,musicBus:null,fxBus:null,nb:null,musicT:null,ste
     const spb=.26;let next=now+.2;
     this.musicT=setInterval(()=>{if(!this.ctx)return;next=Math.max(next,this.ctx.currentTime+.02);if(this.tuning&&!fast)return;
       while(next<this.ctx.currentTime+.3)next+=this.musicStep(next,this.mode,this.step++,spb)},75)},
+  // A church bell for a dead king; trumpets and drums for a victory.
+  toll(){if(!this.ok('toll',1500))return;const t=this.ctx.currentTime+.05;for(let k=0;k<4;k++)for(const[m,g,d]of[[1,.2,3.6],[2.01,.1,2.6],[2.4,.085,2.1],[3.02,.05,1.5],[5.2,.022,.7]])this.tone(t+k*2.1,98*m,d,'sine',g*(1-k*.16),0,'fx',.006)},
+  fanfare(){this.tune=null;this.won=true;if(!this.ok('fanfare',1500))return;const t=this.ctx.currentTime+.05;for(const[x,n,d]of[[0,62,.16],[.18,62,.16],[.36,62,.16],[.54,66,.5],[1.08,62,.16],[1.26,66,.16],[1.44,69,.9]])for(const h of[0,-5])this.note('trumpet',t+x,n+h,d,h?.1:.17,h?-.2:.2);for(const x of[0,.54,1.44])this.note('timpani',t+x,50,1,.3)},
   signal(kind){if(!this.ok('signal-'+kind,2400))return;const t=this.ctx.currentTime,notes=kind==='morale'?[392,330,262]:kind==='breach'?[262,392,523]:[392,523];notes.forEach((f,i)=>this.tone(t+i*.16,f,.18,'triangle',.07,0,'fx',.02))},
   preview(){this.init();if(!this.ok('preview',900))return;const t=this.ctx.currentTime+.03;
     this.fieldDrum(t,.2,'fx');this.fieldDrum(t+.26,.09,'fx');this.fieldDrum(t+.39,.09,'fx');this.fieldDrum(t+.52,.2,'fx');

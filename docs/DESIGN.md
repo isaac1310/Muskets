@@ -671,6 +671,15 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
 
+## Version 1.23.0: the end game and the crowns' letters
+
+- **A crown falls** (`eliminate`, `S.mourning`, `fallenHtml`, `stateScene`): a full page with the ruler lying in state, last words, who holds the seat, and what remains of Europe. One page for each fallen crown, before any news.
+- **Ending in peace** (`concord`, `COUNTS`, `tickConcord`, `endInPeace`): when at least one crown has fallen or bowed and every crown that still stands is an ally, married to the player or a protectorate, the player chooses to win or to play on. With total annihilation a protectorate does not count. The question comes once; the button stays in Diplomacy.
+- **After a victory** (`ruleOn`, `S.crowned`) the player may rule on. The campaign then ends when the last rival falls or the player does.
+- **End pages** (`overHtml`, `throneScene`, `verdict`): victory, victory in peace, defeat by a fallen capital, defeat by a rival's goal. Each has the judgement of history, numbers of the reign and the fate of every crown. Ending in peace is always judged well.
+- **Letters** (`WORDS`, `buzz`, `crownsSpeak`, `answerWord`): events of the season are collected and the best one or two become letters, each crown in its own voice. Every letter has two answers with a stated effect. A firm answer from the stronger side makes that crown careful for six seasons (`r.wary`); a promise of peace binds the player for eight (`r.vow`). Letters never block the season and lapse after three.
+- **Checks**: `tools/endgame_check.js`.
+
 ## Version 1.22.0: room in big armies, heavier impacts, walls with depth
 
 - **Big armies** (`crowdScale`, `B.each`, `headcount`): above 330 men an army is drawn with fewer figures, and the numbers on the screen still count every man. Battalions stand 130 apart with `lanes` between them and `rear` behind them. The second line (`inReserve`) keeps its distance behind the first until that gives way, until it is time to relieve it, or until the player chooses that unit by hand.
