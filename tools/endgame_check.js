@@ -43,5 +43,8 @@ const fell=f=>g(`S.fac[${f}].recoveryUsed=true;capture(0,capitalOf(${f}));checkO
  // A season brings a few letters, not a flood, and no more than three wait.
  let n=0,seasons=0;for(let k=0;k<6;k++){fresh();for(let i=0;i<24&&!g('S.over');i++){const was=g("S.inbox.filter(m=>m.type==='word'&&m.t===S.turn).length");await g('endTurn()');seasons++;const w=g("S.inbox.filter(m=>m.type==='word')");n+=w.filter(m=>m.t===g('S.turn')).length;assert(w.length<=3);g('S.mourning=[]')}}
  assert(n/seasons>.25&&n/seasons<1.3,'letters a season '+n/seasons);
+ // Lands, Train: every land that can train and only those, its buttons ready, and a few taps in a row train a few.
+ {fresh();g("S.fac[0].gold=300;S.fac[0].pop=6;UI.landShow='train';UI.tab='lands'");const html=()=>g('landsPanel()'),want=g('myLands().filter(trainsHere)').length,rows=(html().match(/landrow camp/g)||[]).length;assert(want>0&&rows===want,rows+' of '+want);assert(!/data-act="build"/.test(html()));
+  const p=g('myLands().filter(trainsHere)[0]'),k=html().match(/data-act="recruit" data-u="(\w+)"/)[1];for(let i=0;i<3;i++)g(`recruit(0,${p},'${k}')`);assert(/in training">\+3</.test(html()),'three in training');g("S.fac[0].pop=0");assert(/No people left/.test(html()));g("UI.landShow='all'")}
  console.log('End game: fallen crowns, peace, victory, defeat, ruling on and',Object.keys(g('WORDS')).length,'kinds of letters pass.',(n/seasons).toFixed(2),'letters a season');
 })().catch(e=>{console.error(e);process.exit(1)});

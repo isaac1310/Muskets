@@ -770,3 +770,12 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Uprisings** (`spark`, `t.rise`, `tickRisings`, `riseHtml`): from the card of a land on the shared border of a weak crown that is no friend. 2 to 6 militia by size, 150 to 400 gold, half as much again behind walls, never a capital, once in 8 seasons. Found out one time in three: −25 opinion, a cause for war, −6 popularity. Rebels hold the land as `CITYF`; only the crown they rose against can march in. After 2 seasons the popularity of whoever paid decides: 65 joins, 40 a free city under protection (`foundCity`), below that the land is free. Rivals do it only to a player with less than half their power (`aiSpark`).
 - Measured over eight campaigns, turns 41 to 90, before and after: wars between rivals at any time 0.28 → 0.76, lands changing hands in ten turns 2.7 → 10.7.
 - Check: `unrest_check.js`.
+
+## 1.30.0: guns that hit guns, and training from Lands
+
+- **Hit guns** (`gunToHit`, `liveGuns`, `huntsGuns`): a battery with this order, or with one enemy battery tapped, fires on guns only, one battery at a time until it is silent. Before, in the open, it fired on the nearest troops in reach and never rolled closer, so no shot went to a gun. Only horsemen within 70 still draw a cannon's fire.
+- Gun against gun the reach is 290 for cannons and 300 for howitzers (200 and 270 at troops), with less certain aim beyond 200 (`gunReach`). The besieger keeps the ordinary reach. In the open, guns do not roll into musket range of the enemy foot (`musketsNear`).
+- **Why not** (`gunsNote`): too far and rolling closer, out of reach from the walls, muskets in the way, no guns left. When the last enemy gun is silent the player's guns go over to the troops.
+- A tap on an enemy also works for guns that were on Hit walls, Hit houses or Hold & fire. The automatic siege guns never change back an order the player gave after the breach (`gunsAuto`).
+- **Lands, Train** (`landsPanel`, `trainsHere`): all lands that can train, each with its units and prices ready. A button stays in place, so it can be tapped many times.
+- Checks: `hit_guns_check.js`, `endgame_check.js`.

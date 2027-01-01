@@ -2,7 +2,7 @@
 // APPROACH is the extra ground between the armies: enough to manoeuvre, short enough that guns open fire at once.
 const FW=400,FH=900,DEPLOY_DEPTH=620,APPROACH=90;
 const BATTLE_PACE=1.05;
-const BT={infRange:130,milRange:105,warRange:115,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,swords:48,generalShot:70,artRange:200,houseRange:345,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:270,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.3};
+const BT={infRange:130,milRange:105,warRange:115,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,swords:48,generalShot:70,artRange:200,houseRange:345,artCounter:290,howCounter:300,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:270,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.3};
 const MELEE={war:{mil:1.3,inf:.95,cav:.7,hus:.75,art:1.6,how:1.6,war:1},mil:{war:.7,mil:.8,inf:.7,cav:.9,hus:.9,art:1.2,how:1.2},inf:{war:1.05,mil:1.2,inf:1,cav:1.4,hus:1.4,art:1.5,how:1.5},cav:{war:1.5,mil:1.2,inf:.8,cav:1,hus:1.1,art:3,how:3},hus:{war:1.5,mil:1.3,inf:.75,cav:.95,hus:1,art:3.2,how:3.2},art:{war:.3,mil:.35,inf:.3,cav:.3,hus:.3,art:.4,how:.4},how:{war:.25,mil:.3,inf:.25,cav:.25,hus:.25,art:.4,how:.4}};
 const PREF={war:{war:1,mil:1,inf:1,cav:.9,hus:.9,art:.8,how:.8},mil:{war:1,mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{war:.95,mil:.9,inf:1,cav:.7,hus:.7,art:1.1,how:1},cav:{war:.9,mil:1,inf:1.3,cav:.9,hus:.9,art:.35,how:.3},hus:{war:.85,mil:.9,inf:1.4,cav:.9,hus:.9,art:.3,how:.28},art:{war:.8,mil:.7,inf:.6,cav:1.4,hus:1.4,art:.9,how:.9},how:{war:.8,mil:.7,inf:.6,cav:1.5,hus:1.5,art:.8,how:.8}};
 const MEN={mil:12,war:16,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,war:.9,inf:1,cav:2,hus:2,art:.75,how:.75};
@@ -390,6 +390,7 @@ function battleAdvice(B,r){
   if(r.flagman&&!r.flagman.alive)out.push('Colours lost: −15 morale at the loss and no flag recovery.');
   if(riverSlow(B,r)<1)out.push('Crossing the river: movement speed ×0.45.');
   if(r.type==='how'&&r.hs!=='ready')out.push(r.hs==='deploy'?`Unlimbering: ${Math.ceil(r.ht)} simulation seconds until ready.`:'Howitzers must unlimber before firing.');
+  if(huntsGuns(B,r)&&gunsNote(B,[r]))out.unshift(gunsNote(B,[r])+'.');
   if(isGun(r.type)&&!r.men.some(m=>m.crew&&operational(m)))out.push('No active gun crews remain. This battery cannot fire.');
   if(isGun(r.type)&&r.men.some(m=>m.crew&&operational(m)&&m.crew.filter(c=>c.alive).length<3))out.push('Gun crew losses slow reloading.');
   if(tg&&isFoot(r.type)&&d>firingRange(r)&&!r.melee)out.push('Target is beyond musket range. Advance or wait for the enemy to approach.');
@@ -528,6 +529,25 @@ function heed(B,r){r.hidden=false;r.grove=null;r.trap=0;r.fallStep=0;r.fallT=nul
 function ordOf(B,r){return r.ord||B.orders[r.side][grp(r.type)]}
 // A battery whose guns are all wrecked or have no crew is finished, even while its officer still stands.
 const silent=e=>isGun(e.type)&&!e.men.some(m=>!m.role&&operational(m));
+// "Hit guns": the enemy batteries that can still fire, and whether this battery can go to them or must wait where it stands.
+const liveGuns=(B,side)=>B.regs.filter(e=>e.side!==side&&isGun(e.type)&&e.n&&!e.broken&&!e.hidden&&!silent(e));
+const huntsGuns=(B,r)=>isGun(r.type)&&(ordOf(B,r)==='counter'||!!r.forced&&isGun(r.forced.type));
+// Gun against gun they shoot farther than at troops, but with less certain aim; and they do not roll up to the muskets of the enemy foot.
+// Before walls the besieger's guns keep their ordinary reach: the height is with the defender.
+const besieging=(B,r)=>!!B.fortKind&&r.side===0;
+const gunReach=(B,r)=>besieging(B,r)?firingRange(r):r.type==='how'?BT.howCounter:BT.artCounter;
+const musketsNear=(B,r)=>B.regs.some(e=>e.side!==r.side&&e.n&&!e.broken&&!e.hidden&&!e.sheltered&&isFoot(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<firingRange(e)+12);
+const canClose=(B,r)=>gunsRoll(B,r)&&(besieging(B,r)||!musketsNear(B,r));
+function gunToHit(B,r){
+  const L=liveGuns(B,r.side);if(!L.length)return null;const far=e=>Math.hypot(e.x-r.x,e.y-r.y),near=gunReach(B,r)*.96,roll=canClose(B,r);
+  // One battery at a time, until it is silent.
+  if(L.includes(r.target)&&(far(r.target)<near||roll&&!L.some(e=>far(e)<near)))return r.target;
+  const best=L.sort((a,b)=>far(a)-far(b))[0];return far(best)<near||roll?best:null}
+// Why the guns are not firing on guns right now, in a few words for the player; nothing when they are.
+function gunsNote(B,units){
+  const U=units.filter(r=>isGun(r.type)&&r.n&&!r.broken);if(!U.length)return'';const L=liveGuns(B,U[0].side);if(!L.length)return'The enemy has no guns left';
+  const out=U.filter(r=>!(r.forced&&isGun(r.forced.type)?[r.forced]:L).some(e=>Math.hypot(e.x-r.x,e.y-r.y)<gunReach(B,r)*.96));if(!out.length)return'';
+  const stuck=out.filter(r=>!gunsRoll(B,r)).length,held=out.filter(r=>gunsRoll(B,r)&&!canClose(B,r)).length;return stuck===out.length?`Enemy guns out of reach${B.fortKind?' from the walls':''}. Firing on what is near`:stuck+held===out.length?'Enemy muskets bar the way to their guns':out.length===U.length?'Enemy guns too far. Rolling closer first':'Some guns roll closer first'}
 function pickTarget(B,r){
   // An order against one unit ends with that unit: a finished battery, or for the guns a broken unit that ran out of range.
   if(r.forced&&(silent(r.forced)||isGun(r.type)&&r.forced.broken&&Math.hypot(r.forced.x-r.x,r.forced.y-r.y)>firingRange(r))){r.forced=null;r.focusMan=null}
@@ -537,6 +557,7 @@ function pickTarget(B,r){
     const inRange=B.regs.filter(e=>e.side!==r.side&&e.n&&!e.hidden&&!e.sheltered&&e.type!=='gen'&&Math.hypot(e.x-r.x,e.y-r.y)<=firingRange(r)&&!masked(B,r,e));
     if(inRange.length)return inRange.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
   }
+  if(isGun(r.type)&&ordOf(B,r)==='counter'){const rider=r.type==='art'&&B.regs.some(e=>e.side!==r.side&&e.n&&!e.broken&&isHorse(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<70),g=!rider&&gunToHit(B,r);if(g)return g}
   // Guns turn on horsemen who come close; so do foot who hold their ground.
   if(isGun(r.type)&&r.type!=='how'||isFoot(r.type)&&['stand','hold'].includes(ordOf(B,r))&&!r.goal){const near=isGun(r.type)?100:firingRange(r)*.8,h=B.regs.filter(e=>e.side!==r.side&&e.n&&!e.broken&&isHorse(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<near).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];if(h)return h}
   if(r.wallPost!=null){const candidates=B.regs.filter(e=>e.side!==r.side&&e.n&&inFireArc(r,e));if(candidates.length)return candidates.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0]}
@@ -809,6 +830,8 @@ function aimAt(B,r,g,tg){
   if(r.houseTarget){const h=r.houseTarget,far=Math.random()<.35?26:0;return{x:(Math.random()-.5)*far*2+h.x+h.w*(.2+Math.random()*.6),y:h.y+h.h*(.3+Math.random()*.6)+Math.random()*far*1.6}}
   const hid=gapMan(B,r);if(hid)return{x:hid.x+(Math.random()-.5)*12,y:hid.y+(Math.random()-.5)*12,gap:true};
   if(ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0){const w=siegePoint(B,r,g);if(r.wallTarget!=null&&B.seg[r.wallTarget]<=0)return null;return{x:w.x+(Math.random()-.5)*8,y:w.y+(Math.random()-.5)*4}}
+  // Told to hit guns, they lay their pieces with care, on the guns and the men who serve them.
+  if(huntsGuns(B,r)&&isGun(tg.type)){const P=tg.men.filter(m=>m.alive&&!m.role&&operational(m)).concat(tg.crews.filter(c=>c.alive&&c.gun.alive)),m=P[(Math.random()*P.length)|0];if(m){const w=14+Math.max(0,Math.hypot(m.x-g.x,m.y-g.y)-BT.artRange)*.12;return{x:m.x+(Math.random()-.5)*w,y:m.y+(Math.random()-.5)*w}}}
   const v=attackVictim(B,r,tg,firingRange(r));return v?{x:v.x+(Math.random()-.5)*20,y:v.y+(Math.random()-.5)*20}:null;
 }
 // The standing house nearest to the battery that no other battery is busy with.
@@ -826,12 +849,12 @@ function guns(B,r,tg,d,dt){
     if(moveToward(B,r,r.goal.x,r.goal.y,r.type==='how'?BT.howSpeed:BT.gunSpeed,dt,4)){r.goal=null;if(r.type==='how'){r.hs='deploy';r.ht=5}}return}
   // The chosen enemy is still far off: fire at the nearest one in reach instead of waiting for him.
   const inReach=e=>e?.n&&!e.hidden&&!e.broken&&!e.sheltered&&e.type!=='gen'&&!silent(e)&&Math.hypot(e.x-r.x,e.y-r.y)<firingRange(r)*.96;
-  if(!tg.house&&!r.forced&&!(B.fortKind&&r.side===0)&&!inReach(tg)&&!(ordOf(B,r)==='walls'&&B.wallHp>0)){let bd=1e9,best=null;for(const e of B.regs)if(e.side!==r.side&&inReach(e)){const D=Math.hypot(e.x-r.x,e.y-r.y);if(D<bd){bd=D;best=e}}if(best){r.target=tg=best;d=bd}}
+  if(!tg.house&&!r.forced&&!(huntsGuns(B,r)&&isGun(tg.type)&&(d<gunReach(B,r)*.96||canClose(B,r)))&&!(B.fortKind&&r.side===0&&!huntsGuns(B,r))&&!inReach(tg)&&!(ordOf(B,r)==='walls'&&B.wallHp>0)){let bd=1e9,best=null;for(const e of B.regs)if(e.side!==r.side&&inReach(e)){const D=Math.hypot(e.x-r.x,e.y-r.y);if(D<bd){bd=D;best=e}}if(best){r.target=tg=best;d=bd}}
   if(r.type==='how')return howitzer(B,r,tg,d,dt);
   const close=isHorse(tg.type)&&d<BT.canRange,siege=!tg.house&&!close&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,advanceAim=siege?siegePoint(B,r):tg,advanceD=Math.hypot(advanceAim.x-r.x,advanceAim.y-r.y);
   // Houses are big: the barrel goes up, and the shot flies high over the wall and far beyond ordinary aim.
-  const reach=tg.house?BT.houseRange:BT.artRange;
-  if(gunsRoll(B,r)&&advanceD>reach*.9&&(tg.house||ordOf(B,r)!=='stand'))moveToward(B,r,advanceAim.x,advanceAim.y,BT.gunSpeed,dt,reach*.85);
+  const duel=!tg.house&&isGun(tg.type)&&huntsGuns(B,r),reach=tg.house?BT.houseRange:duel?gunReach(B,r):BT.artRange;
+  if((duel?canClose(B,r):gunsRoll(B,r))&&advanceD>reach*.9&&(tg.house||ordOf(B,r)!=='stand'))moveToward(B,r,advanceAim.x,advanceAim.y,BT.gunSpeed,dt,reach*.85);
   if(d<22&&!tg.house)melee(B,r,tg,dt);
   for(const g of r.men){if(!g.alive||g.role)continue;const crew=g.crew.filter(c=>c.alive).length;if(!crew)continue;g.cd-=dt*(1-r.fat*.003)*(.35+.65*crew/3);if(g.cd>0)continue;
     const dd=Math.hypot(tg.x-g.x,tg.y-g.y),walls=!!tg.house||siege;
@@ -840,7 +863,7 @@ function guns(B,r,tg,d,dt){
         const fm=flankMult(r,e),pk=eff(B,r)*BT.canHit*cover(B,e)*fm*(isHorse(e.type)?.55:1),ax=tg.x-g.x,ay=tg.y-g.y,al=Math.hypot(ax,ay)||1;
         for(const m of targets(e)){if(!m.alive)continue;const dx=m.x-g.x,dy=m.y-g.y,dl=Math.hypot(dx,dy);if(dl>BT.canRange*1.15||(dx*ax+dy*ay)/(dl*al||1)<.9)continue;if(quota>0&&Math.random()<pk){kill(B,m,fm,{reg:r,kind:'canister',flank:fm});quota--}}}
       g.shotT=B.t;if(B.fx)B.fx.cannon(g,r.side,true,tg);g.cd=g.cd0=BT.artReload*.8;r.fired=true;
-    }else if(dd<=BT.artRange||walls){
+    }else if(dd<=reach||walls){
       const aim=aimAt(B,r,g,tg);if(!aim)continue;const L=Math.hypot(aim.x-g.x,aim.y-g.y)||1;if(L>reach)continue;const over=B.town&&!tg.house&&!aim.gap&&r.side===0&&(walls||inside(B,aim.x,aim.y))&&Math.random()<(walls?.34:.2);
       const far=Math.random()<BT.through; // now and then a ball keeps its speed and goes on through line after line
       B.balls.push({x:g.x,y:g.y,dx:(aim.x-g.x)/L,dy:(aim.y-g.y)/L,fly:L,L,roll:far?BT.farRoll:BT.bounce,far,side:r.side,reg:r,hit:new Set(),bnc:0,over});
@@ -850,11 +873,11 @@ function guns(B,r,tg,d,dt){
 }
 // howitzers travel limbered on a wagon, must unlimber (deploy) before firing, and lob shells that burst behind walls
 function howitzer(B,r,tg,d,dt){
-  const reach=tg.house?BT.houseRange:BT.howRange,walls=!tg.house&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,aimD=walls?Math.hypot(siegePoint(B,r).x-r.x,siegePoint(B,r).y-r.y):d;
+  const duel=!tg.house&&isGun(tg.type)&&huntsGuns(B,r),reach=tg.house?BT.houseRange:duel?gunReach(B,r):BT.howRange,walls=!tg.house&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,aimD=walls?Math.hypot(siegePoint(B,r).x-r.x,siegePoint(B,r).y-r.y):d;
   if(r.hs==='limber'){const held=ordOf(B,r)==='stand'&&!tg.house;if(held&&aimD>reach)return;if(!held&&aimD>reach*.9){const aim=walls?siegePoint(B,r):tg;moveToward(B,r,aim.x,aim.y,BT.howSpeed,dt,reach*.85)}else{r.hs='deploy';r.ht=5;if(B.fx)B.fx.banner(`${r.label} unlimber`)}return}
   if(r.hs==='deploy'){r.ht-=dt;if(r.ht<=0){r.hs='ready';battleEvent(B,`${r.label}: deployed and ready`)};return}
   if(r.hs==='pack'){r.ht-=dt;if(r.ht<=0)r.hs='limber';return}
-  if(aimD>reach*1.05&&gunsRoll(B,r)&&(tg.house||ordOf(B,r)!=='stand')){r.hs='pack';r.ht=3;return}
+  if(aimD>reach*(duel?.98:1.05)&&(duel?canClose(B,r):gunsRoll(B,r))&&(tg.house||ordOf(B,r)!=='stand')){r.hs='pack';r.ht=3;return}
   for(const g of r.men){if(!g.alive||g.role)continue;const crew=g.crew.filter(c=>c.alive).length;if(!crew)continue;g.cd-=dt*(1-r.fat*.003)*(.35+.65*crew/3);if(g.cd>0)continue;
     let aim=aimAt(B,r,g,tg);if(!aim)continue;if(B.town&&walls&&!aim.gap&&Math.random()<.5){const h=nearHouse(B,aim.x,aim.y,190);if(h)aim={x:h.x+h.w*Math.random(),y:h.y+h.h*Math.random(),over:1}}
     const L=Math.hypot(aim.x-g.x,aim.y-g.y)||1;if(L>reach*(aim.over?1.15:1))continue;
@@ -1013,6 +1036,11 @@ function stepBattle(B,dt){
   if((B.cmdT=(B.cmdT||0)-dt)<=0){B.cmdT=2;for(const sd of[0,1])if(B.player!==sd)aiCommand(B,sd)
     // An army sent to attack walls keeps its guns busy by itself: first the wall, then the men behind the gap.
     const O=B.orders[0];if(B.player===0&&B.seg&&O.foot==='attack'&&B.breaches.length&&(O.guns==='walls'||O.guns==='counter'&&B.gunsAuto)){B.gunsAuto=true;O.guns=stormTime(B)?'fire':'counter'}}
+  // The last enemy gun is silent: the player's guns go over to the troops by themselves, and say so.
+  if(B.player>=0&&B.routing<0&&B.cmdT===2){const O=B.orders[B.player],auto=B.gunsAuto&&B.player===0,U=B.regs.filter(r=>r.side===B.player&&isGun(r.type)&&r.n&&!r.broken&&ordOf(B,r)==='counter'&&!(auto&&!r.ord));
+    if(U.length&&!liveGuns(B,B.player).length){for(const r of U)if(r.ord)r.ord='fire';if(O.guns==='counter'&&!auto)O.guns='fire';if(B.fx)B.fx.banner('The enemy guns are silent. Firing on the troops')}
+    // Something keeps them from the enemy guns: the player hears it once, and again only when the reason changes.
+    else if(U.length){const why=gunsNote(B,U);if(why&&/bar|reach/.test(why)&&why!==B.gunsSaid&&B.fx)B.fx.banner(why);if(why)B.gunsSaid=why}}
   // Men in a trench let the enemy come and go out to meet him only after half a minute of fire. A trench is stormed step by step, not in one march.
   if(B.trench){if(B.player!==1&&B.orders[1].foot==='stand'&&(B.fireT||0)>28)B.orders[1].foot='advance';if(B.player!==0&&B.orders[0].foot==='advance')B.orders[0].foot='attack'}
   if(B.t>4&&B.player!==1&&!B.fortKind&&B.orders[1].foot==='hold'&&!B.aiMet&&B.regs.some(r=>r.side===1&&r.n&&(isHorse(r.type)||isGun(r.type))&&!r.gar)){B.aiMet=true;B.orders[1].foot='advance';if(B.fx)B.fx.banner('The defenders advance to meet the attack')}
