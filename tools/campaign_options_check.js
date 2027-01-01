@@ -35,7 +35,7 @@ function recoveryFixture(){const s=fresh(),p=s.prov.findIndex(x=>x.o===0&&x.b===
   }
   let s=fresh();s.fac[0].gold=500;s.fac[0].pop=20;const a=s.armies[0],before={...a.u};
   for(const [type,b] of [['mil','capital'],['inf','capital'],['cav','barracks'],['art','foundry'],['how','foundry']]){s.prov[0].b=b;s.prov[0].level=2;assert(t.recruit(0,0,type))}
-  s.prov[0].b='capital';assert.equal(s.recruitment.length,5);assert.equal(s.fac[0].gold,409);assert.equal(s.fac[0].pop,15);assert.deepEqual(a.u,before);
+  s.prov[0].b='capital';assert.equal(s.recruitment.length,5);assert.equal(s.fac[0].gold,399);assert.equal(s.fac[0].pop,15);assert.deepEqual(a.u,before);
   assert(t.tilePanel().includes('4 seasons left'));assert(t.realmPanel().includes('In training'));
   s.turn++;t.tickRecruitment();assert.equal(a.u.mil,before.mil+1);assert.equal(a.u.inf,before.inf);
   s.turn++;t.tickRecruitment();assert.equal(a.u.inf,before.inf+1);assert.equal(a.u.cav,before.cav);

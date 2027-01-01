@@ -26,12 +26,12 @@ for(const [kind,hits] of [['palisade',5],['fort',14],['capital',11]]){
 }
 console.log('Walls: gradual separate posts, outward fire, safe defender entry, attacker blocking, breach/order release and 5/14/11 direct cannon hits for timber/stone/city breaches pass.');
 
-for(const [kind,hits] of [['palisade',3],['fort',5],['capital',5]]){
+for(const [kind,hits] of [['palisade',2],['fort',4],['capital',4]]){
  const B=fixture(kind);B.regs=[];const i=kind==='capital'?3:8,p=segPoint(B,i);
  for(let n=0;n<hits;n++){B.shells.push({sx:p.x,sy:p.y+1,tx:p.x,ty:p.y,L:1,pr:0,side:0,e:1});stepBattle(B,1/30);if(n<hits-1)assert(B.seg[i]>0)}
  assert.equal(B.seg[i],0);assert.equal(B.breaches.filter(b=>b.i===i).length,1);
 }
-console.log('Howitzers: 2 direct shell hits breach timber; 3 breach stone or city walls.');
+console.log('Howitzers: 2 direct shell hits breach timber; 4 breach stone or city walls.');
 
 for(const kind of ['palisade','fort','capital']){
  const B=makeBattle({att:{...zeroU(),inf:1,art:1,how:1},def:{...zeroU(),inf:1,art:1},fortKind:kind,terrain:'plains'});B.player=0;

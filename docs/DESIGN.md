@@ -671,6 +671,14 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Men on the wall**: they aim down at the enemy (`aimdown`) and look over the edge between two shots (`peek`).
 - **Falling from the wall** (`FALL_TIMES`, `wallFall`, `drawPlunge`, poses `plunge` and `slump`): most tip over the edge and tumble down, some cling to the stones first, some fall back into the yard, and some stay hanging over the parapet. Hat and musket go before them, and they land with dust and a thud.
 
+## 1.26.0: wings, howitzer and cannon, map edges
+
+- **Wings**: a unit whose nearest enemy ahead is out of range turns in on the nearest enemy beside it (up to 1.8 times its range; a unit that holds only turns to one it can hit). Second-line units more than 60 paces from the middle relieve the first line 5 to 11 seconds after the first volleys. Field battles only; sieges keep their own rules.
+- **Howitzer**: reload 13 seconds (was 9.5), price 42 gold (was 32). Range unchanged at 270. In a siege each shell does more to walls (26 in a city, 14.5 elsewhere) and to the men behind them, so that a siege stays as winnable as before.
+- **Cannon**: three balls in ten keep their speed and go on for 200 paces through line after line (`through`, `farRoll`). Range and reload unchanged.
+- **Defenders in the open** chose their ground: shots at them hit 5% less often, which keeps field battles at the old difficulty.
+- **Campaign map**: half a tile of sea on every side (`EDGE`). The zoom button is gone: pinch, trackpad pinch or mouse wheel.
+
 ## Version 1.25.0: close fire, drums, guns you can tell apart, experience
 
 - **Close fire** (`nearness`, `CLOSE`, `frontMan`, `BT.aim`, `BT.close`): the chance to hit climbs steeply over the last 85 units. Within 70 a volley from a full rank always brings somebody down, and the men nearest to the muskets fall first. Militia shoot almost as well as infantry there. A rank with fewer than three men fires together with the others.

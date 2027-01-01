@@ -33,7 +33,7 @@ const UNIT={
   cav:{n:'Dragoons',s:'Dragoons',cost:20,up:.5,at:['barracks'],d:'Charge or shoot carbines. Ride down guns'},
   hus:{n:'Russian hussars',s:'Hussars',cost:30,up:1,at:[],d:'Mercenary light horse. Fast, deadly to guns'},
   art:{n:'Field guns',s:'Guns',cost:26,up:.5,at:['foundry'],d:'Roundshot and canister beat infantry'},
-  how:{n:'Howitzers',s:'Howitzers',cost:32,up:.6,at:['foundry'],d:'Travel on a wagon, deploy to fire. Shells wreck walls'},
+  how:{n:'Howitzers',s:'Howitzers',cost:42,up:.6,at:['foundry'],d:'Travel on a wagon, deploy to fire. Shells wreck walls'},
 };
 const BUILD_TIME={farm:1,sawmill:1,mine:2,market:2,house:1,church:2,barracks:2,foundry:3,palisade:1,fort:2};
 const TRAINING={mil:1,inf:2,cav:3,art:3,how:4};
@@ -2757,23 +2757,25 @@ const cardTall=()=>PREFS.tall??innerHeight<900;
 const mapFirst=()=>!!S&&S.sel==null&&UI.tab==='tile';
 // The list of lands needs the height more than the map does.
 const mapShape=()=>mapFirst()?'open':UI.tab==='lands'?'lands':'';
+// A margin of sea around the outer lands, so that their towns, armies and names show in full and can be brought to the middle.
+const EDGE=.5,mapW=()=>MW+EDGE*2,mapH=()=>MH+EDGE*2;
 function sizeMap(keep=false){
   const short=innerWidth>innerHeight&&innerHeight<=520&&innerWidth<860,wide=innerWidth>=860||short,tall=!wide&&cardTall(),open=tall&&mapFirst();UI.mapOpen=mapShape();
   const availW=short?innerWidth*.5-20:wide?Math.min(innerWidth-32-410,760):$('app').clientWidth-32;
   const availH=short||tall?innerWidth*2:wide?innerHeight-150:innerHeight*.5;
-  ts=Math.max(18,Math.floor(Math.min(availW/MW,availH/MH,60)*UI.zoom*2)/2);
-  const dpr=Math.min(2,devicePixelRatio||1);cv.width=MW*ts*dpr;cv.height=MH*ts*dpr;cv.style.width=MW*ts+'px';cv.style.height=MH*ts+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(MH*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.max(132,Math.round(innerHeight*(innerHeight<720?.24:.34)*(UI.tab==='lands'?.68:1)))+'px':UI.zoom>1?Math.round(Math.min(availH,MH*ts/UI.zoom)+2)+'px':'';
+  ts=Math.max(18,Math.floor(Math.min(availW/mapW(),availH/mapH(),60)*UI.zoom*2)/2);
+  const dpr=Math.min(2,devicePixelRatio||1);cv.width=mapW()*ts*dpr;cv.height=mapH()*ts*dpr;cv.style.width=mapW()*ts+'px';cv.style.height=mapH()*ts+'px';
+  ctx.setTransform(dpr,0,0,dpr,EDGE*ts*dpr,EDGE*ts*dpr);
+  const wrap=$('mapwrap');wrap.style.height=short?'':open?Math.round(Math.min(mapH()*ts/UI.zoom+2,innerHeight-268))+'px':tall?Math.max(132,Math.round(innerHeight*(innerHeight<720?.24:.34)*(UI.tab==='lands'?.68:1)))+'px':UI.zoom>1?Math.round(Math.min(availH,mapH()*ts/UI.zoom)+2)+'px':'';
   $('grip').style.visibility=open?'hidden':'';$('grip').textContent=tall?'▼ Map':'▲ Card';$('grip').title=tall?'Show the whole map':'Make the card bigger';if((tall||short)&&!keep)centreMap();
-  $('mapnotes').style.width=Math.min(wrap.clientWidth,MW*ts)+'px';$('mapfort').style.top=Math.min(wrap.clientHeight,MH*ts)-54+'px';$('zoom').textContent=UI.zoom>1?'−':'+';$('zoom').title=UI.zoom>1?'Zoom out':'Zoom in';
+  $('mapnotes').style.width=Math.min(wrap.clientWidth,mapW()*ts)+'px';$('mapfort').style.top=Math.min(wrap.clientHeight,mapH()*ts)-54+'px';
 }
-function centreMap(){const a=S?.sel!=null?G.c[S.sel]:null,w=$('mapwrap');if(a){w.scrollLeft=a[0]*ts-w.clientWidth/2;w.scrollTop=a[1]*ts-w.clientHeight/2}}
+function centreMap(){const a=S?.sel!=null?G.c[S.sel]:null,w=$('mapwrap');if(a){w.scrollLeft=(a[0]+EDGE)*ts-w.clientWidth/2;w.scrollTop=(a[1]+EDGE)*ts-w.clientHeight/2}}
 // Two fingers zoom the campaign map; one finger moves it. The picture stretches while fingers are down and is redrawn sharp after.
 const MAX_ZOOM=3;let mapPinch=null,mapPinchEnd=-1e9;
 function zoomMap(z,x,y,done=true){
   const w=$('mapwrap'),a=cv.getBoundingClientRect(),fx=(x-a.left)/a.width,fy=(y-a.top)/a.height;z=clamp(z,1,MAX_ZOOM);
-  if(done){UI.zoom=z<1.06?1:z;sizeMap(true);draw()}else{const k=z/UI.zoom;cv.style.width=MW*ts*k+'px';cv.style.height=MH*ts*k+'px'}
+  if(done){UI.zoom=z<1.06?1:z;sizeMap(true);draw()}else{const k=z/UI.zoom;cv.style.width=mapW()*ts*k+'px';cv.style.height=mapH()*ts*k+'px'}
   const b=cv.getBoundingClientRect();w.scrollLeft+=b.left+fx*b.width-x;w.scrollTop+=b.top+fy*b.height-y;
 }
 const twoFingers=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
@@ -2782,8 +2784,10 @@ const twoFingers=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.client
   w.addEventListener('touchmove',e=>{if(!mapPinch||e.touches.length<2)return;if(e.cancelable)e.preventDefault();const q=twoFingers(e);w.scrollLeft-=q.x-mapPinch.x;w.scrollTop-=q.y-mapPinch.y;mapPinch.x=q.x;mapPinch.y=q.y;mapPinch.z=clamp(mapPinch.z0*q.d/mapPinch.d0,1,MAX_ZOOM);zoomMap(mapPinch.z,q.x,q.y,false)},{passive:false});
   const end=e=>{if(!mapPinch||e.touches.length>1)return;const q=mapPinch;mapPinch=null;mapPinchEnd=performance.now();zoomMap(q.z,q.x,q.y)};
   w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
-  // A trackpad pinch arrives as a wheel with Ctrl held.
-  w.addEventListener('wheel',e=>{if(!e.ctrlKey||!S)return;e.preventDefault();zoomMap(UI.zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false});
+  // A trackpad pinch arrives as a wheel with Ctrl held, in Safari as a gesture. A mouse wheel turns in notches and zooms too; two fingers on a trackpad still move the map.
+  const notch=e=>e.deltaMode===1||!e.deltaX&&Math.abs(e.wheelDeltaY||0)>=120&&Math.abs(Math.abs(e.wheelDeltaY)-3*Math.abs(e.deltaY))>1;
+  w.addEventListener('wheel',e=>{if(!S||!e.ctrlKey&&!notch(e))return;e.preventDefault();zoomMap(UI.zoom*(notch(e)?e.deltaY<0?1.15:1/1.15:Math.exp(-e.deltaY*.01)),e.clientX,e.clientY)},{passive:false});
+  let g0=1;w.addEventListener('gesturestart',()=>{g0=UI.zoom});w.addEventListener('gesturechange',e=>{if(S&&!mapPinch&&performance.now()-mapPinchEnd>400)zoomMap(g0*e.scale,e.clientX,e.clientY)});
 }
 // iPhones show a pressed button only on a page that listens for touches.
 document.addEventListener('touchstart',()=>{},{passive:true});
@@ -2897,7 +2901,7 @@ function campaignMarker(a){const e=(UI.mapFx||[]).find(e=>e.army===a.id&&e.p===a
   const t=clamp((performance.now()-(e.t??performance.now()))/650,0,1),q=t*t*(3-2*t),from=G.c[e.from];if(t===1)return to;return[from[0]+(to[0]-from[0])*q,from[1]+(to[1]-from[1])*q]}
 function draw(){
   if(!UI.busy&&!topOverlay()){for(const e of UI.mapFx||[])if(e.t==null)e.t=performance.now();if(UI.mapFx?.length)scheduleMapFx()}
-  ctx.clearRect(0,0,MW*ts,MH*ts);
+  ctx.fillStyle=isWinter()?'#8fa9b8':'#6d8d9d';ctx.fillRect(-EDGE*ts,-EDGE*ts,mapW()*ts,mapH()*ts);
   for(let p=0;p<G.n;p++)drawTerrain(p);
   drawRivers();
   const near=mapNear(),sel=S.sel,targets=UI.tab==='lands'?[]:moveTargets(),goal=new Map(targets.map(m=>[m.p,m.fight]));
@@ -2967,7 +2971,7 @@ document.addEventListener('keydown',e=>{
 });
 cv.addEventListener('click',async e=>{
   if(!S||S.over||UI.busy||performance.now()-mapPinchEnd<250)return;const r=cv.getBoundingClientRect();
-  const p=nearestSite(S.sites,(e.clientX-r.left)/ts,(e.clientY-r.top)/ts);
+  const p=nearestSite(S.sites,(e.clientX-r.left)/ts-EDGE,(e.clientY-r.top)/ts-EDGE);
   // While the Lands list is open a tap on the map only chooses: your own land opens in the list, no army marches off by surprise.
   if(UI.tab==='lands'&&T(p).o===0){openLand(p===S.sel?null:p);return}
   const a=UI.tab!=='lands'&&S.sel!=null&&armyAt(S.sel);
@@ -3613,7 +3617,6 @@ document.addEventListener('click',async e=>{
     case'landmap':UI.tab='tile';UI.cardFor=null;UI.wantCard=null;render();centreMap();$('panel').scrollTop=0;break;
     case'choose':{const a=armyAt(S.sel);if(a?.f===0)UI.part=UI.part?.id===a.id?null:{id:a.id,u:{...a.u},gen:!!a.gen};render();break}
     case'pick':{const a=armyAt(S.sel);if(a?.f!==0||UI.part?.id!==a.id)break;if(d.u==='gen')UI.part.gen=!UI.part.gen;else UI.part.u[d.u]=d.n==='x'?(UI.part.u[d.u]?0:a.u[d.u]):clamp(UI.part.u[d.u]+ +d.n,0,a.u[d.u]);render();break}
-    case'zoom':{const z=UI.zoom>1?1:1.8,q=$('mapwrap').getBoundingClientRect();zoomMap(z,q.left+q.width/2,q.top+q.height/2);if(z>1&&S.sel!=null)centreMap();break}
     case'build':landPick(d);if(build(0,S.sel,d.b)){save();render()}break;
     case'road':landPick(d);if(buildRoad(0,S.sel)){save();render()}break;
     case'site':S.sel=+d.p;UI.tab='tile';UI.cardFor=null;UI.wantCard=d.card||null;render();$('panel').scrollTop=0;if(cardTall()||UI.zoom>1)centreMap();break;
@@ -3716,7 +3719,7 @@ async function exportAssets(){
     g.setTransform(SC,0,0,SC,CW*1.5,CH*.7);if(!drawPaintedFig(g,{role:'',hp:1,ox:0,oy:0,x:0},{type:'inf',reload:0},N,-1,0))drawFig(g,{role:'',hp:1,ox:0,oy:0,x:0},{type:'inf',reload:0},N,-1,0);
     await done('units/free-city-guard.png',await png(c),'image/png')}
   // 3. the campaign map at high resolution, then the building icons
-  const keepTs=ts;ts=90;cv.width=MW*ts;cv.height=MH*ts;ctx.setTransform(1,0,0,1,0,0);const keepSel=S.sel;S.sel=null;draw();
+  const keepTs=ts;ts=90;cv.width=mapW()*ts;cv.height=mapH()*ts;ctx.setTransform(1,0,0,1,EDGE*ts,EDGE*ts);const keepSel=S.sel;S.sel=null;draw();
   await done('map/campaign-map.png',await png(cv),'image/png');
   const icons=['capital','city','town','village','farm','sawmill','mine','market','house','church','barracks','foundry','palisade','fort'];
   const isheet=document.createElement('canvas');isheet.width=128*icons.length;isheet.height=128;const ig=isheet.getContext('2d');
