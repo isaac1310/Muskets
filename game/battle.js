@@ -2,7 +2,7 @@
 // APPROACH is the extra ground between the armies: enough to manoeuvre, short enough that guns open fire at once.
 const FW=400,FH=900,DEPLOY_DEPTH=620,APPROACH=90;
 const BATTLE_PACE=1.05;
-const BT={infRange:130,milRange:105,warRange:115,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,swords:48,generalShot:70,artRange:200,houseRange:345,artCounter:290,howCounter:300,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:270,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.3};
+const BT={infRange:130,milRange:105,warRange:115,infReload:5.2,infHit:.105,aim:1.5,close:1.3,infSpeed:6.2,cavSpeed:17.5,carbine:80,pistol:45,swords:48,generalShot:70,artRange:200,houseRange:345,artCounter:290,artWall:345,howCounter:370,gapShare:.5,artReload:5.4,ballSpeed:260,bounce:90,through:.3,farRoll:200,canRange:85,canHit:.5,howRange:350,howReload:13,shellSpeed:150,shellR:17,melee:.25,limit:270,stormWait:38,stormAt:.7,wallFall:.45,wallRelief:1.6,huddle:.5,parapet:.35,wallCover:{fort:2.6,palisade:2.6,capital:.8},wallFire:{fort:.65,palisade:.65,capital:1.65},gunSpeed:7.5,howSpeed:9.2,breakAt:.3};
 const MELEE={war:{mil:1.3,inf:.95,cav:.7,hus:.75,art:1.6,how:1.6,war:1},mil:{war:.7,mil:.8,inf:.7,cav:.9,hus:.9,art:1.2,how:1.2},inf:{war:1.05,mil:1.2,inf:1,cav:1.4,hus:1.4,art:1.5,how:1.5},cav:{war:1.5,mil:1.2,inf:.8,cav:1,hus:1.1,art:3,how:3},hus:{war:1.5,mil:1.3,inf:.75,cav:.95,hus:1,art:3.2,how:3.2},art:{war:.3,mil:.35,inf:.3,cav:.3,hus:.3,art:.4,how:.4},how:{war:.25,mil:.3,inf:.25,cav:.25,hus:.25,art:.4,how:.4}};
 const PREF={war:{war:1,mil:1,inf:1,cav:.9,hus:.9,art:.8,how:.8},mil:{war:1,mil:1,inf:1,cav:.8,hus:.8,art:1.1,how:1.1},inf:{war:.95,mil:.9,inf:1,cav:.7,hus:.7,art:1.1,how:1},cav:{war:.9,mil:1,inf:1.3,cav:.9,hus:.9,art:.35,how:.3},hus:{war:.85,mil:.9,inf:1.4,cav:.9,hus:.9,art:.3,how:.28},art:{war:.8,mil:.7,inf:.6,cav:1.4,hus:1.4,art:.9,how:.9},how:{war:.8,mil:.7,inf:.6,cav:1.5,hus:1.5,art:.8,how:.8}};
 const MEN={mil:12,war:16,inf:24,cav:10,hus:9},GUNHP=6,HPW={mil:.5,war:.9,inf:1,cav:2,hus:2,art:.75,how:.75};
@@ -535,7 +535,7 @@ const huntsGuns=(B,r)=>isGun(r.type)&&(ordOf(B,r)==='counter'||!!r.forced&&isGun
 // Gun against gun they shoot farther than at troops, but with less certain aim; and they do not roll up to the muskets of the enemy foot.
 // Before walls the besieger's guns keep their ordinary reach: the height is with the defender.
 const besieging=(B,r)=>!!B.fortKind&&r.side===0;
-const gunReach=(B,r)=>besieging(B,r)?firingRange(r):r.type==='how'?BT.howCounter:BT.artCounter;
+const gunReach=(B,r)=>besieging(B,r)?firingRange(r):r.type==='how'?BT.howCounter:B.fortKind?BT.artWall:BT.artCounter;
 const musketsNear=(B,r)=>B.regs.some(e=>e.side!==r.side&&e.n&&!e.broken&&!e.hidden&&!e.sheltered&&isFoot(e.type)&&Math.hypot(e.x-r.x,e.y-r.y)<firingRange(e)+12);
 const canClose=(B,r)=>gunsRoll(B,r)&&(besieging(B,r)||!musketsNear(B,r));
 function gunToHit(B,r){
@@ -831,7 +831,7 @@ function aimAt(B,r,g,tg){
   const hid=gapMan(B,r);if(hid)return{x:hid.x+(Math.random()-.5)*12,y:hid.y+(Math.random()-.5)*12,gap:true};
   if(ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0){const w=siegePoint(B,r,g);if(r.wallTarget!=null&&B.seg[r.wallTarget]<=0)return null;return{x:w.x+(Math.random()-.5)*8,y:w.y+(Math.random()-.5)*4}}
   // Told to hit guns, they lay their pieces with care, on the guns and the men who serve them.
-  if(huntsGuns(B,r)&&isGun(tg.type)){const P=tg.men.filter(m=>m.alive&&!m.role&&operational(m)).concat(tg.crews.filter(c=>c.alive&&c.gun.alive)),m=P[(Math.random()*P.length)|0];if(m){const w=14+Math.max(0,Math.hypot(m.x-g.x,m.y-g.y)-BT.artRange)*.12;return{x:m.x+(Math.random()-.5)*w,y:m.y+(Math.random()-.5)*w}}}
+  if(huntsGuns(B,r)&&isGun(tg.type)){const P=tg.men.filter(m=>m.alive&&!m.role&&operational(m)).concat(tg.crews.filter(c=>c.alive&&c.gun.alive)),m=P[(Math.random()*P.length)|0];if(m){const w=14+Math.max(0,Math.hypot(m.x-g.x,m.y-g.y)-BT.artRange)*(B.fortKind?.05:.12);return{x:m.x+(Math.random()-.5)*w,y:m.y+(Math.random()-.5)*w}}}
   const v=attackVictim(B,r,tg,firingRange(r));return v?{x:v.x+(Math.random()-.5)*20,y:v.y+(Math.random()-.5)*20}:null;
 }
 // The standing house nearest to the battery that no other battery is busy with.
@@ -873,7 +873,7 @@ function guns(B,r,tg,d,dt){
 }
 // howitzers travel limbered on a wagon, must unlimber (deploy) before firing, and lob shells that burst behind walls
 function howitzer(B,r,tg,d,dt){
-  const duel=!tg.house&&isGun(tg.type)&&huntsGuns(B,r),reach=tg.house?BT.houseRange:duel?gunReach(B,r):BT.howRange,walls=!tg.house&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,aimD=walls?Math.hypot(siegePoint(B,r).x-r.x,siegePoint(B,r).y-r.y):d;
+  const duel=!tg.house&&isGun(tg.type)&&huntsGuns(B,r),reach=tg.house?Math.max(BT.houseRange,BT.howRange):duel?gunReach(B,r):BT.howRange,walls=!tg.house&&ordOf(B,r)==='walls'&&B.wallHp>0&&r.side===0,aimD=walls?Math.hypot(siegePoint(B,r).x-r.x,siegePoint(B,r).y-r.y):d;
   if(r.hs==='limber'){const held=ordOf(B,r)==='stand'&&!tg.house;if(held&&aimD>reach)return;if(!held&&aimD>reach*.9){const aim=walls?siegePoint(B,r):tg;moveToward(B,r,aim.x,aim.y,BT.howSpeed,dt,reach*.85)}else{r.hs='deploy';r.ht=5;if(B.fx)B.fx.banner(`${r.label} unlimber`)}return}
   if(r.hs==='deploy'){r.ht-=dt;if(r.ht<=0){r.hs='ready';battleEvent(B,`${r.label}: deployed and ready`)};return}
   if(r.hs==='pack'){r.ht-=dt;if(r.ht<=0)r.hs='limber';return}

@@ -774,8 +774,10 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 ## 1.30.0: guns that hit guns, and training from Lands
 
 - **Hit guns** (`gunToHit`, `liveGuns`, `huntsGuns`): a battery with this order, or with one enemy battery tapped, fires on guns only, one battery at a time until it is silent. Before, in the open, it fired on the nearest troops in reach and never rolled closer, so no shot went to a gun. Only horsemen within 70 still draw a cannon's fire.
-- Gun against gun the reach is 290 for cannons and 300 for howitzers (200 and 270 at troops), with less certain aim beyond 200 (`gunReach`). The besieger keeps the ordinary reach. In the open, guns do not roll into musket range of the enemy foot (`musketsNear`).
+- Gun against gun the reach is 290 for cannons and 370 for howitzers (200 and 350 at troops), with less certain aim beyond 200 (`gunReach`). The besieger keeps the ordinary reach; cannons on the defender's side of a siege reach 345 (`artWall`), so they can answer howitzers. In the open, guns do not roll into musket range of the enemy foot (`musketsNear`).
 - **Why not** (`gunsNote`): too far and rolling closer, out of reach from the walls, muskets in the way, no guns left. When the last enemy gun is silent the player's guns go over to the troops.
 - A tap on an enemy also works for guns that were on Hit walls, Hit houses or Hold & fire. The automatic siege guns never change back an order the player gave after the breach (`gunsAuto`).
+- **Howitzer range**: 350 at troops (was 270). From its starting place it now reaches the enemy front line. Reload stays 13 seconds, as asked for in 1.26.0. Sieges and open battles of equal cost come out the same at 270, 300, 330 and 350.
 - **Lands, Train** (`landsPanel`, `trainsHere`): all lands that can train, each with its units and prices ready. A button stays in place, so it can be tapped many times.
 - Checks: `hit_guns_check.js`, `endgame_check.js`.
+- **Recorded men and horses** (`offline/sound/men.mp3`): cheers, the yell of an attack, men answering an order and a gallop, loaded with the first battle. The words of the orders are still made on the device.

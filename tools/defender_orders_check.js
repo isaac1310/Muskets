@@ -25,5 +25,5 @@ const wreck=r=>{for(const m of r.men)if(m.crew)for(const c of m.crew)c.alive=fal
  wreck(e);assert(e.n>0&&silent(e));assert.equal(pickTarget(B,g),h,'On to the next enemy gun');wreck(h);assert(isFoot(pickTarget(B,g).type),'No guns left: ordinary targets');
  g.forced=e;assert.notEqual(pickTarget(B,g),e);assert.equal(g.forced,null);
  const f=B.regs.find(r=>r.side===1&&r.type==='inf');g.forced=f;f.broken=true;f.x=g.x;f.y=g.y-BT.artRange-40;pickTarget(B,g);assert.equal(g.forced,null,'Guns let a fled unit go')}
-assert(BT.howRange>BT.artRange&&BT.howRange===270);
+assert(BT.howRange>BT.artRange&&BT.howRange===350);
 console.log('Defender orders: town militia, gates, held posts, finished batteries and howitzer range pass.');

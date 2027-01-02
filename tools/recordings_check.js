@@ -25,7 +25,8 @@ for(const[k,q]of Object.entries(ctx.REELS)){const u=read(k),n=ctx.mp3Frames(u).l
 assert(bytes<12e6,'All recordings together stay under 12 MB: '+bytes);
 // a battle
 const r=(side,n,n0=100)=>({side,n,n0,men:[],type:'inf'}),v={ps:0,B:{regs:[r(0,100),r(1,100)],routing:-1,breaches:[]}};
-assert(!asked.length);Q.init();assert.deepEqual(asked,['ui','calls'],'Only the small files before they are needed');Q.syncBattle(v);assert.deepEqual(asked,['ui','calls','battle']);await rest();await rest();
+assert(!asked.length);Q.init();assert.deepEqual(asked,['ui','calls'],'Only the small files before they are needed');Q.syncBattle(v);assert.deepEqual(asked,['ui','calls','battle','men']);await rest();await rest();
+for(const k of['cheer','rush','order','gallop'])assert(Q.real[k]?.length,'Real men and horses: '+k);
 for(const n in ctx.TAPES.battle){assert.equal(Q.bank[n].length,ctx.TAPES.battle[n].length);}
 const count={concert:0,drumSign:0};for(const k in count){const f=Q[k];Q[k]=function(...a){count[k]++;return f.apply(this,a)}}
 let t=now+.2,step=0;Q.music(true,true);

@@ -11,6 +11,9 @@ All music in this folder is our own, written for Musket & Crown and played with 
 | Paper, coins, leather and steel under the buttons | RPG Audio, Kenney (kenney.nl), same collection | CC0 1.0 |
 | Ship's cannon | "Cannon fire", Thimras (opengameart.org/content/cannon-fire) | CC0 1.0 |
 | Burning wood | "Fireplace sound loop", PagDev (opengameart.org/content/fireplace-sound-loop) | CC0 1.0 |
+| Men cheering and storming forward | "Crowd Yells Charge, Continues", ShaneVincent / ShangusBurger (freesound.org/s/763823); "People screaming in agony when charging into battle", florianreichelt (freesound.org/s/563011) | CC0 1.0 |
+| Men answering an order | "Men Shouting Hey", Jace (freesound.org/s/57204); "Hey - Men Shouting together", khenshom (freesound.org/s/527740) | CC0 1.0 |
+| Galloping horses | "Gallops", EgilSG (freesound.org/s/573910); "Wild Horses Galopp", D4XX (freesound.org/s/564626); "6 horses gallop", bruno.auzet (freesound.org/s/527430) | CC0 1.0 |
 | Owl | "Owl hoot", Breviceps (freesound.org/people/Breviceps/sounds/465697) | CC0 1.0 |
 | Men, horses, swords, footsteps, gear, forest, crickets, wind, creaking wood | "Oculus Audio Pack 01" by Oculus VR, LLC (developers.meta.com/vr/downloads/package/oculus-audio-pack-1) | **CC BY 4.0**, changed: cut, mixed, pitched and filtered |
 
