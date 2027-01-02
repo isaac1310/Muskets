@@ -27,7 +27,7 @@ const weakBorder=(men=0)=>g(`{const cap=capitalOf(1),p=nbrs(cap).find(q=>T(q).t!
  // What the season promises is what comes.
  for(const p of[3,22,50,88]){fresh();g(`S.fac[0].popl=${p}`);const say=g('income(0).popl');g('tickMood(0)');assert.equal(pop()-p,say)}
  // War, treason, militia, marriage, peace.
- fresh();g(`declareWar(0,1);S.turn+=14`);assert.equal(g('moodAims(0).war'),-6);g(`S.armies.filter(a=>a.f===0)[0].u.inf+=30;makePeace(0,1)`);assert.equal(pop(),65);assert.equal(g('moodAims(0).war'),0);
+ fresh();g(`giveCause(0,1);declareWar(0,1);S.turn+=14`);assert.equal(g('moodAims(0).war'),-6);g(`S.armies.filter(a=>a.f===0)[0].u.inf+=30;makePeace(0,1)`);assert.equal(pop(),65);assert.equal(g('moodAims(0).war'),0);
  {const was=pop();g('declareWar(0,1)');assert.equal(pop(),was-10,'A broken promise');}
  fresh();g(`setRel(0,2,'peace');makeMarriage(0,2)`);assert.equal(pop(),66);assert(g('popHtml()').includes('Royal marriage with'));
  // ---- treaties run out

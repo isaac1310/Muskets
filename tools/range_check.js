@@ -12,5 +12,5 @@ for(const [type,range] of [['inf',130],['mil',105],['cav',80],['hus',45]])for(co
 const regular=fixture('inf',0,120),militia=fixture('mil',0,120);foot(regular.B,regular.r,regular.e,120,1/30);foot(militia.B,militia.r,militia.e,120,1/30);assert(regular.r.fired&&!militia.r.fired,'Line infantry must outrange militia');
 assert(!battleAdvice(regular.B,regular.r).some(x=>x.includes('beyond musket range')));assert(battleAdvice(militia.B,militia.r).some(x=>x.includes('beyond musket range')));
 for(const [type,range] of [['inf',130],['mil',105]]){const {B,r,e}=fixture(type,0,range+5),near={...e,id:999,x:r.x+35,y:r.y-40};B.regs.push(near);assert.equal(pickTarget(B,r),near,'Fire when ready must choose the available in-range target');}
-assert.equal(rangeOf({type:'art'}),200);assert.equal(rangeOf({type:'how'}),350);
-console.log('Ranges: infantry 130, militia 105, dragoons 80; both-side boundaries, approach distances, ready targeting, advice and unchanged hussar/artillery ranges pass.');
+assert.equal(rangeOf({type:'art'}),260);assert.equal(rangeOf({type:'how'}),350);
+console.log('Ranges: infantry 130, militia 105, dragoons 80; both-side boundaries, approach distances, ready targeting, advice and hussar, cannon 260 and howitzer 350 ranges pass.');

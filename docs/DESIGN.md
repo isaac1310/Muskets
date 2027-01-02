@@ -781,3 +781,31 @@ A shot gives a thick puff for about a second, then a light veil that clears in a
 - **Lands, Train** (`landsPanel`, `trainsHere`): all lands that can train, each with its units and prices ready. A button stays in place, so it can be tapped many times.
 - Checks: `hit_guns_check.js`, `endgame_check.js`.
 - **Recorded men and horses** (`offline/sound/men.mp3`): cheers, the yell of an attack, men answering an order and a gallop, loaded with the first battle. The words of the orders are still made on the device.
+
+## 1.31.0: statecraft, and orders that hold
+
+Battle:
+- **Hold & fire** (`formLines`): the infantry spreads into one line first, so every musket can fire, and keeps it.
+- **Guard the side** and **Square**: orders for infantry. A guard stands at the end of the line and turns to what comes around it. A square stops horsemen and is an easy target for guns. Rivals use both.
+- **Pursuit** is automatic: horsemen and nearby infantry run after an enemy that flees, fire, and come back.
+- **Reach**: muskets 130, cannons 260 (was 200), howitzers 350. Beyond 200 a standing line is a sure target, a marching one is hard to hit (`marching`, `farMissMarch`, `farAimMarch`); otherwise the longer reach helps only the side that waits. In the open an attacking battery opens fire at 260 and rolls on between the shots to 200.
+- Check: `square_check.js`.
+
+Diplomacy, all in `diplomacy.part.js`:
+- **One screen per crown** (`crownScreen`): talk, ask, its wars, pressure, end. An action that is not possible says why. Open screens are drawn again after every action (`openScreen`, `REDRAW`), so no button outlives what it did.
+- **Any sum** (`goldSlider`, `paySum`): every sum starts where the other side started. A crown takes less than it asked for down to a smallest sum (`leastSum`), and names it when the offer is lower.
+- **Barter** (`counterOffers`, `barterIdea`, `crownsBarter`): a crown that says no says what it would sign instead, and every such offer passes `judgeDeal`. Rivals open barters themselves; the player can change them before signing.
+- **Causes for war** (`giveCause`, `causesOf`, `hasCause`, `CAUSE`): insult, sparked rising, broken promise, taken city, refused warning, help for the enemy, blockade, old claims, a crown that is too strong. Without one a war costs −5 popularity and −8 with the other crowns, also for rivals. Claims and fear are causes but never excuse a broken treaty.
+- **Harm** (`harms`): what a crown does now that hurts another: courts its city, helps its enemy, takes part in a blockade, stands at the border, spies. Each can be asked to stop (`askPromise`), threatened about (`demandsOn`) and promised away. Rivals ask and threaten for the same reasons.
+- **Promises** (`S.promises`, 8 seasons). A broken one is a cause for war and costs trust. Most rivals keep their word.
+- **Help in a war** (`S.backs`): 30 gold for six seasons. The side with help tires half as fast, the other half as fast again (`warTire`).
+- **Trade blockade** (`S.block`): at least two crowns against one that grew too strong, 8 seasons.
+- **Free cities** (`cityContest`, `suitors`): from 40 influence, 15 more for each city it already protects, the crown with the most becomes protector. Nobody protects more than three (`MAX_WARDS`). Each character of city gives its protector something (`MINDS[].gives`).
+- **Events** (`EVENTS`): 18 letters with two answers, about one in five seasons, none twice before all were used. They never block the end of a season.
+
+People:
+- **Popularity list** (`popRows`): every reason with its value now and its change next season. Both columns add up to what the top bar shows.
+- **Great victory and rout** ±12, fading over nine seasons: the loser lost at least 8 units, more than half of its men, and three times the winner's losses. A war longer than 8 seasons weighs up to −15, and is remembered as it fades once peace is made.
+- Churches stand in every kind of land. The camp is in the menu of the fort. Messages stay 4.5 to 14 seconds and appear at the top, away from the buttons.
+- Over 30 campaigns wars and conquests are as frequent as in 1.30.0. A campaign of 100 seasons sees about 7 cases of help in a war, 5 promises, one blockade and 18 events.
+- Check: `statecraft_check.js`.

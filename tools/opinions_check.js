@@ -50,6 +50,6 @@ const rnd=v=>g(`Math.random=()=>${v};1`),op=f=>JSON.parse(g(`JSON.stringify(R(0,
  // Older saves without reasons keep their number.
  fresh();g(`makePeace(0,1);R(0,1).score=37;for(const k in S.rel)delete S.rel[k].op;start({S:JSON.parse(JSON.stringify(S))});1`);assert.equal(score(1),37);assert.equal(sum(1),37);
  // The screen draws every state.
- fresh();g(`setRel(0,2,'war');makePeace(0,3);makeMarriage(0,3);S.fac[4].alive=false;1`);for(const f of [1,2,3,4])assert(g(`UI.court=${f};crownHtml(${f}).length`)>100);assert(g('threatHtml(1)').includes('Ultimatum'));assert(g('diploPanel().length')>1000);
+ fresh();g(`setRel(0,2,'war');makePeace(0,3);makeMarriage(0,3);S.fac[4].alive=false;1`);for(const f of [1,2,3,4])assert(g(`UI.court=${f};crownHtml(${f}).length`)>100);assert(g('threatHtml(1)').includes('Threaten'));assert(g('diploPanel().length')>1000);
  console.log('Opinions: reasons add up, fade, decide; marriages, insults, ultimatums, requests and old saves pass.');
 })().catch(e=>{console.error(e);process.exit(1)});

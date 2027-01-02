@@ -2,8 +2,8 @@
 // Popularity is a sum of named reasons, like an opinion: 55 to begin with, what taxes, churches and a long war do to it
 // for as long as they last, and what happened lately, which is slowly forgotten.
 const POP_BASE=55,POP_TAX=[20,10,0,-20],LONG_WAR=8,REVOLT_AT=20;
-const POP_STAND={tax:'Taxes',church:'Churches',war:'Long war'};
-const POP_WHY={reign:'A new reign',won:n=>`Victory at ${n}`,lost:n=>`Defeat at ${n}`,losses:n=>`Heavy losses at ${n}`,regain:n=>`${n} is ours again`,land:n=>`Lost ${n}`,capital:n=>`Lost our capital, ${n}`,wed:n=>`Royal marriage with ${n}`,peace:n=>`Peace with ${n}`,cheer:'Proud words and feasts',levy:'Militia called up',oath:n=>`Broken promise to ${n}`,caught:'Caught sparking an uprising',joined:n=>`${n} joined us`,wages:'Unpaid wages',past:'Older events'};
+const POP_STAND={tax:'Taxes',church:'Churches',war:'Long war',ward:'A faithful city looks up to us'},LONG_MAX=15;
+const POP_WHY={great:n=>`Great victory at ${n}`,rout:n=>`Great defeat at ${n}`,weary:'The long war',unjust:n=>`War on ${n} without a reason`,event:n=>n,reign:'A new reign',won:n=>`Victory at ${n}`,lost:n=>`Defeat at ${n}`,losses:n=>`Heavy losses at ${n}`,regain:n=>`${n} is ours again`,land:n=>`Lost ${n}`,capital:n=>`Lost our capital, ${n}`,wed:n=>`Royal marriage with ${n}`,peace:n=>`Peace with ${n}`,cheer:'Proud words and feasts',levy:'Militia called up',oath:n=>`Broken promise to ${n}`,caught:'Caught sparking an uprising',joined:n=>`${n} joined us`,wages:'Unpaid wages',past:'Older events'};
 // Each church adds less than the one before it.
 const churchLift=n=>Math.min(20,[0,8,13,16,18,19][Math.min(5,n)]+(n>5?1:0));
 const moodSum=L=>clamp(POP_BASE+L.reduce((n,x)=>n+x.v,0),0,100);
@@ -13,36 +13,52 @@ function moodOf(F){const L=F.mood=F.mood||[],gap=F.popl-moodSum(L);if(gap){const
 function feel(f,k,v,n){
   const F=S.fac[f];if(!F||!v)return;const L=moodOf(F);
   // The third victory in a row excites nobody: one kind of news moves the people by 15 at most.
-  const same=L.filter(x=>x.k===k).reduce((s,x)=>s+x.v,0),room=(k==='levy'?24:15)-Math.abs(same);if(Math.sign(same)===Math.sign(v)&&Math.abs(v)>room)v=Math.sign(v)*Math.max(1,room);
+  const same=L.filter(x=>x.k===k&&(k!=='event'||x.n===n)).reduce((s,x)=>s+x.v,0),room=(k==='levy'?24:15)-Math.abs(same);if(Math.sign(same)===Math.sign(v)&&Math.abs(v)>room)v=Math.sign(v)*Math.max(1,room);
   const x=L.find(x=>x.k===k&&x.n===n);if(x)x.v+=v;else L.unshift(n==null?{k,v}:{k,v,n});F.popl=moodSum(L);
 }
 function moodAims(f){
   const F=S.fac[f];let churches=0,age=0;for(const t of S.prov)if(t.o===f)churches+=lvlB(t,'church');
-  for(const O of S.fac)if(O.alive&&atWar(f,O.id))age=Math.max(age,S.turn-R(f,O.id).since);
-  return{tax:POP_TAX[F.tax],church:churchLift(churches),war:-clamp(age-LONG_WAR,0,12)};
+  for(const O of S.fac)if(O.alive&&atWar(f,O.id))age=Math.max(age,warAge(f,O.id));
+  return{tax:POP_TAX[F.tax],church:churchLift(churches),war:-clamp(Math.round(age)-LONG_WAR,0,LONG_MAX),ward:S.cities.some(c=>c.patron===f&&c.mind==='loyal'&&T(c.p).o==null)?3:0};
 }
+// Big events shake the people, and the first shock passes fast.
+const BIG=new Set(['great','rout','weary']);
 // The mood one season later: lasting reasons grow to what they deserve, 4 points a season; news fades.
 function nextMood(f){
   const F=S.fac[f],aim=moodAims(f),out=[];
-  for(const x of moodOf(F)){if(POP_STAND[x.k])continue;const a=Math.abs(x.v),v=Math.sign(x.v)*Math.max(0,a-(a>20?2:x.k==='oath'&&S.turn%2?0:1));if(v)out.push({...x,v})}
+  for(const x of moodOf(F)){if(POP_STAND[x.k])continue;const a=Math.abs(x.v),v=Math.sign(x.v)*Math.max(0,a-(a>20||BIG.has(x.k)&&a>6?2:x.k==='oath'&&S.turn%2?0:1));if(v)out.push({...x,v})}
   for(const k in POP_STAND){const v=F.mood.find(x=>x.k===k)?.v||0,w=v+clamp(aim[k]-v,-4,4);if(w)out.push({k,v:w})}
   return out;
 }
 const popNext=f=>moodSum(nextMood(f));
-function tickMood(f){const F=S.fac[f];F.mood=nextMood(f);F.popl=moodSum(F.mood)}
+function tickMood(f){const F=S.fac[f],was=F.mood?.find(x=>x.k==='war')?.v||0;F.mood=nextMood(f);F.popl=moodSum(F.mood);
+  const now=F.mood.find(x=>x.k==='war')?.v||0;if(f===0&&!was&&now)log('The war has gone on for two years. Your people are tired of it.',true);
+  // Once the war is over, what it cost the people is one more memory that fades.
+  if(was&&!anyWar(f)){F.mood=F.mood.filter(x=>x.k!=='war');if(now){F.mood.unshift({k:'weary',v:now});F.popl=moodSum(F.mood)}}}
 const popWhy=x=>POP_STAND[x.k]||(typeof POP_WHY[x.k]==='function'?POP_WHY[x.k](x.n||'the front'):POP_WHY[x.k])||POP_WHY.past;
-const popSettles=f=>{const a=moodAims(f);return clamp(POP_BASE+a.tax+a.church+a.war,0,100)};
-function popRows(f){const F=S.fac[f],aim=moodAims(f),L=[...moodOf(F)];for(const k in POP_STAND)if(aim[k]&&!L.some(x=>x.k===k))L.push({k,v:0});
-  return L.map(x=>({text:popWhy(x),v:x.v,to:POP_STAND[x.k]?aim[x.k]:0,lasts:!!POP_STAND[x.k]})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)||Math.abs(b.to)-Math.abs(a.to))}
+const popSettles=f=>{const a=moodAims(f);return clamp(POP_BASE+Object.values(a).reduce((n,v)=>n+v,0),0,100)};
+// Every reason with its size now and what it does next season. Both columns add up to the numbers the player sees.
+function popRows(f){const F=S.fac[f],aim=moodAims(f),L=[...moodOf(F)],N=nextMood(f);for(const k in POP_STAND)if(aim[k]&&!L.some(x=>x.k===k))L.push({k,v:0});
+  const next=x=>N.find(y=>y.k===x.k&&y.n===x.n)?.v||0,rows=L.map(x=>({text:popWhy(x),v:x.v,d:next(x)-x.v,to:POP_STAND[x.k]?aim[x.k]:0,lasts:!!POP_STAND[x.k]}))
+    .sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)||Math.abs(b.d)-Math.abs(a.d));
+  // It cannot go above 100 or below 0: what does not count is a row of its own.
+  const raw=POP_BASE+L.reduce((n,x)=>n+x.v,0),to=POP_BASE+N.reduce((n,x)=>n+x.v,0),cut=clamp(raw,0,100)-raw,cut2=clamp(to,0,100)-to;if(cut||cut2)rows.push({text:cut<0||cut2<0?'More than 100 does not count':'It cannot fall below 0',v:cut,d:cut2-cut,to:0,lasts:true,cap:true});
+  return rows}
 function popHtml(){
-  const P=S.fac[0],L=popRows(0),end=popSettles(0);
+  const P=S.fac[0],all=popRows(0),cap=all.filter(x=>x.cap),list=all.filter(x=>!x.cap),MAX=11,L=list.slice(0,list.length>MAX?MAX-1:MAX),rest=list.slice(L.length),end=popSettles(0),d=popNext(0)-P.popl;
+  if(rest.length)L.push({text:`${rest.length} smaller things`,v:rest.reduce((n,x)=>n+x.v,0),d:rest.reduce((n,x)=>n+x.d,0)});
+  const num=n=>`<b class="${n>0?'pos':n<0?'neg':''}">${n?signed(n):'0'}</b>`;
   return `<div class="meter"><i style="width:${P.popl}%;background:${P.popl<30?'var(--danger)':P.popl<50?'var(--warn)':'var(--good)'}"></i></div>
-  <div class="whys"><span>The people, to begin with</span><b>${POP_BASE}</b><i></i>${L.slice(0,9).map(x=>`<span>${esc(x.text)}</span><b class="${x.v>0?'pos':x.v<0?'neg':''}">${x.v?signed(x.v):'0'}</b><i>${x.to===x.v?'':x.lasts&&x.to?`to ${signed(x.to)}`:'fades'}</i>`).join('')}</div>
-  <p class="fine">With time it settles at ${end}. From 60 people come faster, below 40 few come, below ${REVOLT_AT} a land may revolt.</p>`}
+  <div class="whys pop"><span></span><i>now</i><i>next season</i><span>The people, to begin with</span><b>${POP_BASE}</b><b></b>${[...L,...cap].map(x=>`<span>${esc(x.text)}</span>${num(x.v)}${x.d?num(x.d):'<b></b>'}`).join('')}<span class="sum">Popularity</span><b class="sum">${P.popl}</b><b class="sum ${d>0?'pos':d<0?'neg':''}">${d?signed(d):'0'}</b></div>
+  <p class="fine">${list.some(x=>!x.lasts&&x.v>0&&x.d<0)?'Good news is forgotten a little every season. ':''}With time it settles at ${end}. From 60 people come faster, below 40 few come, below ${REVOLT_AT} a land may revolt.</p>`}
 // What a battle does to the mood at home.
-function feelBattle(af,df,p,aw,aL,dL){
-  const n=placeName(p),size=clamp(2+Math.round((cnt(aL)+cnt(dL))/3),2,6);
-  for(const [f,won,L] of[[af,aw,aL],[df,!aw,dL]]){if(!real(f))continue;feel(f,won?'won':'lost',won?size:-size,n);if(cnt(L)>=5)feel(f,'losses',-Math.min(5,Math.floor(cnt(L)/3)),n)}
+// A great victory: a real battle in which the other side lost more than half of its men and at least three times yours.
+const GREAT=12,greatWin=(won,lost,men)=>lost>=8&&lost>=(men||0)*.55&&won*3<=lost;
+function feelBattle(af,df,p,aw,aL,dL,men=[0,0]){
+  const n=placeName(p),size=clamp(2+Math.round((cnt(aL)+cnt(dL))/3),2,6),wL=cnt(aw?aL:dL),lL=cnt(aw?dL:aL),big=greatWin(wL,lL,men[aw?1:0]);
+  for(const [f,won,L] of[[af,aw,aL],[df,!aw,dL]]){if(!real(f))continue;
+    if(big){feel(f,won?'great':'rout',won?GREAT:-GREAT,n);if(af===0||df===0){if(f===0)log(won?`A great victory at ${n}! The bells ring in every town.`:`A terrible defeat at ${n}. The whole country mourns.`,true)}continue}
+    feel(f,won?'won':'lost',won?size:-size,n);if(cnt(L)>=5)feel(f,'losses',-Math.min(5,Math.floor(cnt(L)/3)),n)}
 }
 
 /* ============ ties that run out ============ */
@@ -151,7 +167,7 @@ function spark(f,p){
   // The crown it rises against gets two seasons to answer, whoever's turn it was.
   t.rise={by:f,from:o,n,until:S.turn+RISE_HOLD+(f===0?0:1)};delete t.grow;
   log(`Uprising in ${placeName(p)}! ${n} militia take up arms against ${fname(o)}${wallsOf(t)?' behind its walls':''}.`,f===0||o===0);if(f===0)campaignEffect(p,'Uprising!');
-  if(Math.random()<RISE_SEEN){t.rise.seen=true;addRel(f,o,-25,'sparked');if(!atWar(f,o))giveCause(o,f);feel(f,'caught',-6);
+  if(Math.random()<RISE_SEEN){t.rise.seen=true;addRel(f,o,-25,'sparked');if(!atWar(f,o))giveCause(o,f,'sparked');feel(f,'caught',-6);
     for(const X of S.fac)if(X.alive&&X.id!==f&&X.id!==o)addRel(f,X.id,-4,'sparked');
     log(f===0?`${fname(o)} found your gold among the rebels. It now has a cause for war.`:`The rebels were paid by ${fname(f)}.${o===0?' You now have a cause for war.':''}`,f===0||o===0);return'seen'}
   return true;
